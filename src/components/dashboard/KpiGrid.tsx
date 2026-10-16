@@ -1,4 +1,3 @@
-import { DollarSign, ShoppingCart, Box, Users } from "lucide-react";
 import type { DashboardKpis } from "@/services/dashboard.service";
 import { formatCurrency, formatNumber } from "@/utils/format";
 import { KpiCard } from "./KpiCard";
@@ -15,7 +14,7 @@ export function KpiGrid({ kpis }: KpiGridProps) {
         testId="kpi-revenue"
         title="Tổng doanh thu"
         value={formatCurrency(kpis.revenue.total)}
-        icon={DollarSign}
+        iconName="dollar-sign"
         iconTone="emerald"
         trend={{
           percent: kpis.revenue.trendPercent,
@@ -29,7 +28,7 @@ export function KpiGrid({ kpis }: KpiGridProps) {
         testId="kpi-orders"
         title="Đơn hàng"
         value={`${formatNumber(kpis.orders.total)} đơn`}
-        icon={ShoppingCart}
+        iconName="orders"
         iconTone="indigo"
         subtitle={`${kpis.orders.pendingDispatch} đơn CONFIRMED chờ giao`}
       />
@@ -39,7 +38,7 @@ export function KpiGrid({ kpis }: KpiGridProps) {
         testId="kpi-products"
         title="Sản phẩm đang bán"
         value={`${kpis.products.totalProducts} SP (${kpis.products.totalSkus} SKUs)`}
-        icon={Box}
+        iconName="products"
         iconTone="violet"
         subtitle={`${kpis.products.draftCount} bản nháp DRAFT`}
       />
@@ -49,7 +48,7 @@ export function KpiGrid({ kpis }: KpiGridProps) {
         testId="kpi-users"
         title="Khách hàng"
         value={`${formatNumber(kpis.users.totalCustomers)} KH`}
-        icon={Users}
+        iconName="users"
         iconTone="amber"
         subtitle={`${kpis.users.suspendedCount} tài khoản bị khóa`}
       />

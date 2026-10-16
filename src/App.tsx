@@ -1,4 +1,6 @@
 import { BrowserRouter, Routes, Route } from "react-router";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { queryClient } from "@/libs/queryClient";
 import { AdminUIProvider } from "@/context/AdminUIContext";
 import { AdminLayout } from "@/layouts/AdminLayout";
 import { DashboardPage } from "@/pages/DashboardPage";
@@ -6,8 +8,9 @@ import { PlaceholderPage } from "@/pages/PlaceholderPage";
 
 export function App() {
   return (
-    <AdminUIProvider>
-      <BrowserRouter>
+    <QueryClientProvider client={queryClient}>
+      <AdminUIProvider>
+        <BrowserRouter>
         <Routes>
           <Route path="/" element={<AdminLayout />}>
             <Route index element={<DashboardPage />} />
@@ -78,6 +81,7 @@ export function App() {
         </Routes>
       </BrowserRouter>
     </AdminUIProvider>
+  </QueryClientProvider>
   );
 }
 

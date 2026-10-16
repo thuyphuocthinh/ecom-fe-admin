@@ -1,5 +1,5 @@
 import { Link } from "react-router";
-import { ArrowRight, AlertTriangle, AlertCircle, Info } from "lucide-react";
+import { Icon, type IconName } from "@/components/common/Icon";
 import type { TodoItem } from "@/services/dashboard.service";
 
 export interface TodoListCardProps {
@@ -16,12 +16,12 @@ export function TodoListCard({ items }: TodoListCardProps) {
 
       <div className="space-y-2">
         {items.map((item) => {
-          const Icon =
+          const iconName: IconName =
             item.tone === "warn"
-              ? AlertTriangle
+              ? "alert-triangle"
               : item.tone === "bad"
-              ? AlertCircle
-              : Info;
+              ? "alert-circle"
+              : "info";
 
           const toneClass =
             item.tone === "warn"
@@ -38,7 +38,7 @@ export function TodoListCard({ items }: TodoListCardProps) {
             >
               <div className="flex items-center gap-2.5 min-w-0">
                 <span className={`w-6 h-6 rounded-md grid place-items-center shrink-0 ${toneClass}`}>
-                  <Icon className="w-3.5 h-3.5" />
+                  <Icon name={iconName} className="w-3.5 h-3.5" />
                 </span>
                 <span className="font-medium text-[var(--fg)] truncate">{item.title}</span>
               </div>
@@ -47,7 +47,7 @@ export function TodoListCard({ items }: TodoListCardProps) {
                 <span className={`px-1.5 py-0.5 rounded-full font-bold text-[11px] ${toneClass}`}>
                   {item.count}
                 </span>
-                <ArrowRight className="w-3.5 h-3.5 text-[var(--muted)] group-hover:translate-x-0.5 transition-transform" />
+                <Icon name="arrow-right" className="w-3.5 h-3.5 text-[var(--muted)] group-hover:translate-x-0.5 transition-transform" />
               </div>
             </Link>
           );

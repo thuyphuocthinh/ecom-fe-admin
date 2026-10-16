@@ -1,32 +1,23 @@
 import { NavLink } from "react-router";
-import {
-  LayoutDashboard,
-  ShoppingBag,
-  Package,
-  FolderTree,
-  Boxes,
-  Users,
-  Settings,
-  Database,
-} from "lucide-react";
+import { Icon, type IconName } from "@/components/common/Icon";
 import { useAdminUI } from "@/context/AdminUIContext";
 
 interface NavItem {
   name: string;
   to: string;
-  icon: React.ComponentType<{ className?: string }>;
+  iconName: IconName;
   badge?: string | number;
   badgeTone?: "warn" | "neutral";
 }
 
 const NAV_ITEMS: NavItem[] = [
-  { name: "Tổng quan", to: "/", icon: LayoutDashboard },
-  { name: "Đơn hàng", to: "/orders", icon: ShoppingBag, badge: 3, badgeTone: "warn" },
-  { name: "Sản phẩm & SKU", to: "/products", icon: Package, badge: 24, badgeTone: "neutral" },
-  { name: "Danh mục", to: "/categories", icon: FolderTree },
-  { name: "Kho hàng (Inventory)", to: "/inventory", icon: Boxes },
-  { name: "Khách hàng & Khóa", to: "/users", icon: Users },
-  { name: "Cấu hình & Kết nối", to: "/settings", icon: Settings },
+  { name: "Tổng quan", to: "/", iconName: "dashboard" },
+  { name: "Đơn hàng", to: "/orders", iconName: "orders", badge: 3, badgeTone: "warn" },
+  { name: "Sản phẩm & SKU", to: "/products", iconName: "products", badge: 24, badgeTone: "neutral" },
+  { name: "Danh mục", to: "/categories", iconName: "categories" },
+  { name: "Kho hàng (Inventory)", to: "/inventory", iconName: "inventory" },
+  { name: "Khách hàng & Khóa", to: "/users", iconName: "users" },
+  { name: "Cấu hình & Kết nối", to: "/settings", iconName: "settings" },
 ];
 
 export function Sidebar() {
@@ -60,7 +51,6 @@ export function Sidebar() {
         className="flex-1 overflow-y-auto overflow-x-hidden p-2 space-y-1"
       >
         {NAV_ITEMS.map((item) => {
-          const Icon = item.icon;
           return (
             <NavLink
               key={item.to}
@@ -75,7 +65,7 @@ export function Sidebar() {
                 } ${isCollapsed ? "justify-center px-0" : ""}`
               }
             >
-              <Icon className="w-4 h-4 shrink-0" />
+              <Icon name={item.iconName} className="w-4 h-4 shrink-0" />
               {!isCollapsed && (
                 <span className="flex-1 truncate">{item.name}</span>
               )}
@@ -115,7 +105,7 @@ export function Sidebar() {
           title={isCollapsed ? "Trạng thái kết nối" : undefined}
           className="flex items-center gap-2.5 h-9 px-2.5 rounded-lg text-xs text-[var(--muted)] hover:bg-[var(--subtle)] hover:text-[var(--fg)] transition-colors"
         >
-          <Database className="w-4 h-4 shrink-0 text-[var(--ok)]" />
+          <Icon name="database" className="w-4 h-4 shrink-0 text-[var(--ok)]" />
           {!isCollapsed && <span className="truncate">Chế độ Mock Data</span>}
         </NavLink>
       </div>

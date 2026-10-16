@@ -1,5 +1,5 @@
 import { useLocation, Link } from "react-router";
-import { ChevronRight } from "lucide-react";
+import { Icon } from "@/components/common/Icon";
 
 const ROUTE_NAMES: Record<string, string> = {
   "": "Tổng quan",
@@ -26,7 +26,7 @@ export function Breadcrumbs() {
       </Link>
       {pathnames.length === 0 ? (
         <>
-          <ChevronRight className="w-3.5 h-3.5 shrink-0 opacity-40" />
+          <Icon name="chevron-right" className="w-3.5 h-3.5 shrink-0 opacity-40" />
           <span className="text-[var(--fg)] font-semibold">Tổng quan</span>
         </>
       ) : (
@@ -37,7 +37,7 @@ export function Breadcrumbs() {
 
           return (
             <span key={to} className="flex items-center gap-1.5">
-              <ChevronRight className="w-3.5 h-3.5 shrink-0 opacity-40" />
+              <Icon name="chevron-right" className="w-3.5 h-3.5 shrink-0 opacity-40" />
               {isLast ? (
                 <span className="text-[var(--fg)] font-semibold">{name}</span>
               ) : (

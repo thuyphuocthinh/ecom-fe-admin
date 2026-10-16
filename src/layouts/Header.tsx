@@ -1,4 +1,4 @@
-import { PanelLeft, Search, Sun, Moon, Bell } from "lucide-react";
+import { Icon } from "@/components/common/Icon";
 import { useAdminUI } from "@/context/AdminUIContext";
 import { Breadcrumbs } from "./Breadcrumbs";
 
@@ -24,7 +24,7 @@ export function Header() {
           title="Thu gọn hoặc mở thanh bên ( [ )"
           className="inline-flex items-center justify-center w-8 h-8 rounded-md text-[var(--muted)] hover:bg-[var(--subtle)] hover:text-[var(--fg)] cursor-pointer transition-colors"
         >
-          <PanelLeft className="w-4 h-4" />
+          <Icon name="panel-left" className="w-4 h-4" />
         </button>
 
         <span className="w-px h-4 bg-[var(--line)] hidden sm:block" aria-hidden="true" />
@@ -41,7 +41,7 @@ export function Header() {
           className="hidden md:flex items-center gap-2 h-8 w-60 px-2.5 rounded-md border border-[var(--line-strong)] bg-[var(--surface)] text-[var(--muted)] text-xs hover:bg-[var(--subtle)] hover:text-[var(--fg)] transition-colors cursor-pointer"
           aria-label="Tìm kiếm nhanh (Ctrl K)"
         >
-          <Search className="w-3.5 h-3.5" />
+          <Icon name="search" className="w-3.5 h-3.5" />
           <span className="flex-1 text-left truncate">Tìm kiếm nhanh…</span>
           <kbd className="px-1 py-0.2 rounded text-[10px] font-mono border border-[var(--line)] bg-[var(--subtle)]">
             Ctrl K
@@ -54,7 +54,7 @@ export function Header() {
           className="md:hidden inline-flex items-center justify-center w-8 h-8 rounded-md text-[var(--muted)] hover:bg-[var(--subtle)]"
           aria-label="Tìm kiếm nhanh"
         >
-          <Search className="w-4 h-4" />
+          <Icon name="search" className="w-4 h-4" />
         </button>
 
         {/* Notifications */}
@@ -63,7 +63,7 @@ export function Header() {
           className="relative inline-flex items-center justify-center w-8 h-8 rounded-md text-[var(--muted)] hover:bg-[var(--subtle)] hover:text-[var(--fg)] cursor-pointer transition-colors"
           aria-label="Thông báo"
         >
-          <Bell className="w-4 h-4" />
+          <Icon name="bell" className="w-4 h-4" />
           <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[var(--bad)] ring-2 ring-[var(--surface)]" />
         </button>
 
@@ -76,9 +76,9 @@ export function Header() {
           className="inline-flex items-center justify-center w-8 h-8 rounded-md text-[var(--muted)] hover:bg-[var(--subtle)] hover:text-[var(--fg)] cursor-pointer transition-colors"
         >
           {theme === "dark" ? (
-            <Sun className="w-4 h-4 text-amber-400" />
+            <Icon name="sun" className="w-4 h-4 text-amber-400" />
           ) : (
-            <Moon className="w-4 h-4 text-slate-700" />
+            <Icon name="moon" className="w-4 h-4 text-slate-700" />
           )}
         </button>
 

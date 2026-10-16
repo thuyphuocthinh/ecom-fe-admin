@@ -1,4 +1,4 @@
-import { Sparkles } from "lucide-react";
+import { Icon } from "@/components/common/Icon";
 
 interface PlaceholderPageProps {
   title: string;
@@ -15,7 +15,7 @@ export function PlaceholderPage({ title, description }: PlaceholderPageProps) {
 
       <div className="p-8 rounded-2xl border border-[var(--line)] bg-[var(--surface)] text-center flex flex-col items-center justify-center space-y-3 min-h-[360px]">
         <div className="w-12 h-12 rounded-xl bg-[var(--accent-soft)] text-[var(--accent)] flex items-center justify-center">
-          <Sparkles className="w-6 h-6" />
+          <Icon name="sparkles" size={24} />
         </div>
         <div className="max-w-md">
           <h3 className="font-semibold text-sm text-[var(--fg)]">Trạng thái phân hệ</h3>

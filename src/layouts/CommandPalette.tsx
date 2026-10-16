@@ -1,16 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
-import {
-  LayoutDashboard,
-  ShoppingBag,
-  Package,
-  FolderTree,
-  Boxes,
-  Users,
-  Settings,
-  Search,
-  CornerDownLeft,
-} from "lucide-react";
+import { Icon, type IconName } from "@/components/common/Icon";
 import { useAdminUI } from "@/context/AdminUIContext";
 
 interface NavCommand {
@@ -18,17 +8,17 @@ interface NavCommand {
   title: string;
   path: string;
   category: string;
-  icon: React.ComponentType<{ className?: string }>;
+  iconName: IconName;
 }
 
 const COMMANDS: NavCommand[] = [
-  { id: "nav-dash", title: "Bảng điều khiển (Dashboard)", path: "/", category: "Trang", icon: LayoutDashboard },
-  { id: "nav-orders", title: "Quản lý Đơn hàng (Orders)", path: "/orders", category: "Trang", icon: ShoppingBag },
-  { id: "nav-prods", title: "Sản phẩm & Biến thể SKU", path: "/products", category: "Trang", icon: Package },
-  { id: "nav-cats", title: "Cây Danh mục Sản phẩm", path: "/categories", category: "Trang", icon: FolderTree },
-  { id: "nav-inv", title: "Quản lý Kho hàng (Inventory)", path: "/inventory", category: "Trang", icon: Boxes },
-  { id: "nav-users", title: "Khách hàng & Khóa tài khoản", path: "/users", category: "Trang", icon: Users },
-  { id: "nav-settings", title: "Cấu hình & Kết nối API", path: "/settings", category: "Cài đặt", icon: Settings },
+  { id: "nav-dash", title: "Bảng điều khiển (Dashboard)", path: "/", category: "Trang", iconName: "dashboard" },
+  { id: "nav-orders", title: "Quản lý Đơn hàng (Orders)", path: "/orders", category: "Trang", iconName: "orders" },
+  { id: "nav-prods", title: "Sản phẩm & Biến thể SKU", path: "/products", category: "Trang", iconName: "products" },
+  { id: "nav-cats", title: "Cây Danh mục Sản phẩm", path: "/categories", category: "Trang", iconName: "categories" },
+  { id: "nav-inv", title: "Quản lý Kho hàng (Inventory)", path: "/inventory", category: "Trang", iconName: "inventory" },
+  { id: "nav-users", title: "Khách hàng & Khóa tài khoản", path: "/users", category: "Trang", iconName: "users" },
+  { id: "nav-settings", title: "Cấu hình & Kết nối API", path: "/settings", category: "Cài đặt", iconName: "settings" },
 ];
 
 export function CommandPalette() {
@@ -100,7 +90,7 @@ export function CommandPalette() {
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center gap-3 px-4 h-12 border-b border-[var(--line)]">
-          <Search className="w-4 h-4 text-[var(--muted)] shrink-0" />
+          <Icon name="search" className="w-4 h-4 text-[var(--muted)] shrink-0" />
           <input
             ref={inputRef}
             type="text"
@@ -129,7 +119,6 @@ export function CommandPalette() {
             </div>
           ) : (
             filtered.map((cmd, idx) => {
-              const Icon = cmd.icon;
               const isSelected = idx === selectedIndex;
               return (
                 <div
@@ -145,13 +134,12 @@ export function CommandPalette() {
                   }`}
                 >
                   <div className="flex items-center gap-2.5">
-                    <Icon className="w-4 h-4 shrink-0 opacity-80" />
+                    <Icon name={cmd.iconName} className="w-4 h-4 shrink-0 opacity-80" />
                     <span>{cmd.title}</span>
                   </div>
                   {isSelected && (
                     <span className="flex items-center gap-1 text-[10px] text-[var(--muted)] font-mono">
-                      <span>Mở</span>
-                      <CornerDownLeft className="w-3 h-3" />
+                      <span>Mở ↵</span>
                     </span>
                   )}
                 </div>

@@ -1,6 +1,5 @@
 import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
-import { DollarSign } from "lucide-react";
 import { KpiCard } from "./KpiCard";
 
 describe("KpiCard Component", () => {
@@ -9,7 +8,7 @@ describe("KpiCard Component", () => {
       <KpiCard
         title="Tổng doanh thu"
         value="₫145,280,000"
-        icon={DollarSign}
+        iconName="dollar-sign"
         subtitle="Dữ liệu hôm nay"
         testId="test-kpi"
       />
@@ -25,7 +24,7 @@ describe("KpiCard Component", () => {
       <KpiCard
         title="Doanh thu tuần"
         value="₫50,000,000"
-        icon={DollarSign}
+        iconName="dollar-sign"
         trend={{
           percent: 12.5,
           isUp: true,

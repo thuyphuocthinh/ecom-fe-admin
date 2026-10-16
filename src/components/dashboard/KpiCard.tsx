@@ -1,9 +1,9 @@
-import { TrendingUp, TrendingDown } from "lucide-react";
+import { Icon, type IconName } from "@/components/common/Icon";
 
 export interface KpiCardProps {
   title: string;
   value: string | number;
-  icon: React.ComponentType<{ className?: string }>;
+  iconName: IconName;
   iconTone?: "emerald" | "indigo" | "violet" | "amber";
   trend?: {
     percent: number;
@@ -24,7 +24,7 @@ const TONE_CLASSES = {
 export function KpiCard({
   title,
   value,
-  icon: Icon,
+  iconName,
   iconTone = "indigo",
   trend,
   subtitle,
@@ -40,7 +40,7 @@ export function KpiCard({
         <div
           className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${TONE_CLASSES[iconTone]}`}
         >
-          <Icon className="w-4 h-4" />
+          <Icon name={iconName} className="w-4 h-4" />
         </div>
       </div>
 
@@ -56,9 +56,9 @@ export function KpiCard({
             }`}
           >
             {trend.isUp ? (
-              <TrendingUp className="w-3.5 h-3.5" />
+              <Icon name="trending-up" className="w-3.5 h-3.5" />
             ) : (
-              <TrendingDown className="w-3.5 h-3.5" />
+              <Icon name="trending-down" className="w-3.5 h-3.5" />
             )}
             <span>{trend.isUp ? "+" : ""}{trend.percent}%</span>
           </span>
