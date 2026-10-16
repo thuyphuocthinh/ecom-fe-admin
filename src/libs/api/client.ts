@@ -45,11 +45,7 @@ function isTokenExpired(
   message: string | undefined,
 ): boolean {
   if (code === EXPIRED_TOKEN_CODE) return true;
-  if (
-    code === "AUTH-004" &&
-    typeof message === "string" &&
-    message.toLowerCase().includes("expired")
-  ) {
+  if (typeof message === "string" && message.toLowerCase().includes("expired")) {
     return true;
   }
   return false;

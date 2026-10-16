@@ -4,10 +4,11 @@ import {
   useEffect,
   useState,
   useCallback,
+  useMemo,
   type ReactNode,
 } from "react";
 import { toast } from "sonner";
-import { session } from "@/libs/api";
+import { session, ApiError } from "@/libs/api";
 import type {
   AdminUser,
   AuthContextValue,
@@ -43,10 +44,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         } else {
           setUser(me);
         }
-      } catch {
+      } catch (error) {
         if (isMounted) {
-          session.clear();
-          setUser(null);
+          // Only invalidate session if authentication is explicitly rejected (401/403)
+          // Preserves session during transient network failures or 5xx temporary server drops
+          const isExplicitAuthFailure =
+            error instanceof ApiError &&
+            (error.status === 401 || error.status === 403);
+
+          if (isExplicitAuthFailure) {
+            session.clear();
+            setUser(null);
+          } else {
+            console.warn("Phiên làm việc tạm thời không thể xác thực qua máy chủ:", error);
+          }
         }
       } finally {
         if (isMounted) {
@@ -107,13 +118,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  const value: AuthContextValue = {
-    user,
-    isAuthenticated: Boolean(user && user.role === "ADMIN"),
-    isLoading,
-    login,
-    logout,
-  };
+  // Memoize context value to prevent unnecessary re-renders across all consumer components
+  const value = useMemo<AuthContextValue>(
+    () => ({
+      user,
+      isAuthenticated: Boolean(user && user.role === "ADMIN"),
+      isLoading,
+      login,
+      logout,
+    }),
+    [user, isLoading, login, logout]
+  );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

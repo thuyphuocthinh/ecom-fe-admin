@@ -21,7 +21,8 @@ export function LoginPage() {
   const [authError, setAuthError] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
 
-  const redirectTarget = searchParams.get("redirect") || "/";
+  const rawRedirect = searchParams.get("redirect") || "/";
+  const redirectTarget = rawRedirect.startsWith("/login") ? "/" : rawRedirect;
 
   const {
     register,
