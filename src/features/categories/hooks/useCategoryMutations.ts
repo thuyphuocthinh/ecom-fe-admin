@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { queryKeys } from "@/constants/queryKeys";
 import { categoryService } from "../services/category.service";
 import type { CategoryFormData } from "../types/category.types";
@@ -12,27 +13,37 @@ export function useCategoryMutations() {
   };
 
   const createMutation = useMutation({
-    mutationFn: (data: CategoryFormData) =>
-      Promise.resolve(categoryService.createCategory(data)),
-    onSuccess: invalidate,
+    mutationFn: (data: CategoryFormData) => categoryService.createCategory(data),
+    onSuccess: (cat) => {
+      invalidate();
+      toast.success(`Đã tạo danh mục “${cat.name}”`);
+    },
   });
 
   const updateMutation = useMutation({
     mutationFn: ({ id, name }: { id: string; name: string }) =>
-      Promise.resolve(categoryService.updateCategory(id, name)),
-    onSuccess: invalidate,
+      categoryService.updateCategory(id, name),
+    onSuccess: (cat) => {
+      invalidate();
+      toast.success(`Đã đổi tên thành “${cat.name}”`);
+    },
   });
 
   const moveMutation = useMutation({
     mutationFn: ({ id, newParentId }: { id: string; newParentId: string | null }) =>
-      Promise.resolve(categoryService.moveCategory(id, newParentId)),
-    onSuccess: invalidate,
+      categoryService.moveCategory(id, newParentId),
+    onSuccess: () => {
+      invalidate();
+      toast.success("Đã di chuyển danh mục thành công.");
+    },
   });
 
   const deleteMutation = useMutation({
-    mutationFn: (id: string) =>
-      Promise.resolve(categoryService.deleteCategory(id)),
-    onSuccess: invalidate,
+    mutationFn: (id: string) => categoryService.deleteCategory(id),
+    onSuccess: () => {
+      invalidate();
+      toast.success("Đã xóa danh mục.");
+    },
   });
 
   return {

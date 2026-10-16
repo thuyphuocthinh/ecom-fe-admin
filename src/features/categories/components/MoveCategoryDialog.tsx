@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Icon } from "@/components/common/Icon";
 import { Button } from "@/components/ui/Button";
-import { categoryService } from "../services/category.service";
+import { getDescendantIds } from "../utils/category-tree";
 import type { Category, CategoryNode } from "../types/category.types";
 
 export interface MoveCategoryDialogProps {
@@ -45,7 +45,7 @@ export function MoveCategoryDialog({
     if (!category) return categories;
     const excluded = new Set([
       category.id,
-      ...categoryService.getDescendantIds(category.id, categories),
+      ...getDescendantIds(category.id, categories),
     ]);
     return categories.filter((c) => !excluded.has(c.id));
   }, [category, categories]);

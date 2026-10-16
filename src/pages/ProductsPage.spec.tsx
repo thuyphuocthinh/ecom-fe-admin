@@ -4,6 +4,7 @@ import { BrowserRouter } from "react-router";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ProductsPage } from "./ProductsPage";
 import { productService } from "@/features/products";
+import { categoryService } from "@/features/categories";
 import type { Product } from "@/features/products/types/product.types";
 
 const MOCK_PRODUCTS: Product[] = [
@@ -74,7 +75,7 @@ describe("ProductsPage Integration", () => {
       }
       return MOCK_PRODUCTS;
     });
-    vi.spyOn(productService, "getCategories").mockResolvedValue([]);
+    vi.spyOn(categoryService, "getCategories").mockResolvedValue([]);
   });
 
   it("renders page header and products table with initial mock data", async () => {

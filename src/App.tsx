@@ -8,10 +8,13 @@ import { ProductsPage } from "@/pages/ProductsPage";
 import { CategoriesPage } from "@/pages/CategoriesPage";
 import { PlaceholderPage } from "@/pages/PlaceholderPage";
 
+import { ToastHost } from "@/components/common/ToastHost";
+
 export function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <AdminUIProvider>
+        <ToastHost />
         <BrowserRouter>
         <Routes>
           <Route path="/" element={<AdminLayout />}>

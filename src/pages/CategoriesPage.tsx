@@ -6,7 +6,7 @@ import {
   CategoryTreeList,
   CategoryDialog,
   MoveCategoryDialog,
-  categoryService,
+  canDeleteCategory,
   useCategoriesTreeQuery,
   useCategoriesListQuery,
   useCategoryMutations,
@@ -64,54 +64,47 @@ export function CategoriesPage() {
     try {
       if (data.id) {
         await updateCategory({ id: data.id, name: data.name });
-        toast.success(`Đã đổi tên thành “${data.name}”`);
       } else {
         await createCategory({ name: data.name, parentId: data.parentId });
-        toast.success(`Đã tạo danh mục “${data.name}”`);
       }
       setIsCategoryDialogOpen(false);
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Thao tác thất bại.";
-      toast.error(msg);
+    } catch {
+      // Backend error is intercepted by api.onError (ToastHost)
     }
   };
 
   const handleMoveCategory = async (id: string, newParentId: string | null) => {
     try {
       await moveCategory({ id, newParentId });
-      toast.success("Đã di chuyển danh mục thành công.");
       setIsMoveDialogOpen(false);
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Thao tác thất bại.";
-      toast.error(msg);
+    } catch {
+      // Backend error is intercepted by api.onError (ToastHost)
     }
   };
 
   const handleDeleteCategory = async (node: CategoryNode) => {
-    try {
-      const check = categoryService.canDeleteCategory(node.id);
-      if (!check.canDelete) {
-        const parts = [
-          check.productCount > 0 ? `${check.productCount} sản phẩm` : "",
-          check.childCount > 0 ? `${check.childCount} danh mục con` : "",
-        ].filter(Boolean);
-        toast.error(
-          `Không thể xóa “${check.name}” vì còn ${parts.join(" và ")}. Hãy chuyển chúng đi trước.`
-        );
-        return;
-      }
+    const check = canDeleteCategory(node);
+    if (!check.canDelete) {
+      const parts = [
+        check.productCount > 0 ? `${check.productCount} sản phẩm` : "",
+        check.childCount > 0 ? `${check.childCount} danh mục con` : "",
+      ].filter(Boolean);
+      toast.error(
+        `Không thể xóa “${check.name}” vì còn ${parts.join(" và ")}. Hãy chuyển chúng đi trước.`
+      );
+      return;
+    }
 
-      if (
-        window.confirm(
-          `Xóa danh mục “${node.name}”? Thao tác này không hoàn tác được.`
-        )
-      ) {
+    if (
+      window.confirm(
+        `Xóa danh mục “${node.name}”? Thao tác này không hoàn tác được.`
+      )
+    ) {
+      try {
         await deleteCategory(node.id);
-        toast.success(`Đã xóa danh mục “${node.name}”`);
+      } catch {
+        // Backend error is intercepted by api.onError (ToastHost)
       }
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Không thể xóa danh mục.";
-      toast.error(msg);
     }
   };
 

@@ -4,40 +4,7 @@ import { BrowserRouter } from "react-router";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { CategoriesPage } from "./CategoriesPage";
 import { categoryService } from "@/features/categories";
-import type { CategoryNode, Category } from "@/features/categories/types/category.types";
-
-const MOCK_NODES: CategoryNode[] = [
-  {
-    id: "cat-nam",
-    name: "Thời trang nam",
-    parentId: null,
-    depth: 0,
-    childrenCount: 1,
-    directProductCount: 0,
-    totalProductCount: 0,
-    hasChildren: true,
-  },
-  {
-    id: "cat-somi",
-    name: "Áo sơ mi",
-    parentId: "cat-nam",
-    depth: 1,
-    childrenCount: 0,
-    directProductCount: 0,
-    totalProductCount: 0,
-    hasChildren: false,
-  },
-  {
-    id: "cat-nu",
-    name: "Thời trang nữ",
-    parentId: null,
-    depth: 0,
-    childrenCount: 0,
-    directProductCount: 0,
-    totalProductCount: 0,
-    hasChildren: false,
-  },
-];
+import type { Category } from "@/features/categories/types/category.types";
 
 const MOCK_CATEGORIES: Category[] = [
   { id: "cat-nam", name: "Thời trang nam", parentId: null },
@@ -66,7 +33,6 @@ function renderWithProviders() {
 describe("CategoriesPage Integration", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
-    vi.spyOn(categoryService, "getCategoryNodes").mockResolvedValue(MOCK_NODES);
     vi.spyOn(categoryService, "getCategories").mockResolvedValue(MOCK_CATEGORIES);
   });
 

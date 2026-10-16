@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { queryKeys } from "@/constants/queryKeys";
 import { productService } from "../services/product.service";
 import type {
@@ -14,28 +15,73 @@ export function useProductMutations() {
     queryClient.invalidateQueries({ queryKey: queryKeys.products.all });
   };
 
-  const setStatusMutation = useMutation({
-    mutationFn: ({ ids, status }: { ids: string[]; status: ProductStatus }) =>
-      Promise.resolve(productService.setProductStatus(ids, status)),
-    onSuccess: invalidate,
-  });
-
   const createProductMutation = useMutation({
-    mutationFn: (data: ProductFormData) =>
-      Promise.resolve(productService.createProduct(data)),
-    onSuccess: invalidate,
+    mutationFn: (data: ProductFormData) => productService.createProduct(data),
+    onSuccess: (product) => {
+      invalidate();
+      toast.success(`Đã tạo "${product.name}"`);
+    },
   });
 
   const updateProductMutation = useMutation({
     mutationFn: ({ id, data }: { id: string; data: Partial<ProductFormData> }) =>
-      Promise.resolve(productService.updateProduct(id, data)),
-    onSuccess: invalidate,
+      productService.updateProduct(id, data),
+    onSuccess: (product) => {
+      invalidate();
+      toast.success(`Đã lưu "${product.name}"`);
+    },
+  });
+
+  const setStatusMutation = useMutation({
+    mutationFn: async ({ ids, status }: { ids: string[]; status: ProductStatus }) => {
+      let updatedCount = 0;
+      let blockedCount = 0;
+
+      for (const id of ids) {
+        try {
+          if (status === "PUBLISHED") {
+            await productService.publishProduct(id);
+          } else {
+            await productService.unpublishProduct(id);
+          }
+          updatedCount++;
+        } catch {
+          blockedCount++;
+        }
+      }
+
+      return { updatedCount, blockedCount };
+    },
+    onSuccess: (res, { status }) => {
+      invalidate();
+      const verb =
+        status === "PUBLISHED"
+          ? "đã đăng bán"
+          : status === "DRAFT"
+          ? "đã gỡ bán"
+          : "đã lưu trữ";
+
+      if (res.updatedCount > 0) {
+        toast.success(
+          `${res.updatedCount} sản phẩm ${verb}${
+            res.blockedCount > 0
+              ? `. ${res.blockedCount} sản phẩm chưa đủ điều kiện nên chưa thể cập nhật`
+              : ""
+          }`
+        );
+      } else if (res.blockedCount > 0) {
+        toast.error("Không thể cập nhật trạng thái các sản phẩm đã chọn.");
+      }
+    },
   });
 
   const addSkuMutation = useMutation({
     mutationFn: ({ productId, data }: { productId: string; data: SkuFormData }) =>
-      Promise.resolve(productService.addSku(productId, data)),
-    onSuccess: invalidate,
+      productService.addSku(productId, data),
+    onSuccess: (sku) => {
+      invalidate();
+      toast.success(`Đã thêm biến thể SKU "${sku.skuCode}"`);
+    },
   });
 
   const updateSkuPriceMutation = useMutation({
@@ -47,14 +93,20 @@ export function useProductMutations() {
       productId: string;
       skuId: string;
       price: number;
-    }) => Promise.resolve(productService.updateSkuPrice(productId, skuId, price)),
-    onSuccess: invalidate,
+    }) => productService.updateSkuPrice(productId, skuId, price),
+    onSuccess: () => {
+      invalidate();
+      toast.success("Đã cập nhật giá biến thể SKU");
+    },
   });
 
   const deleteSkuMutation = useMutation({
     mutationFn: ({ productId, skuId }: { productId: string; skuId: string }) =>
-      Promise.resolve(productService.deleteSku(productId, skuId)),
-    onSuccess: invalidate,
+      productService.deleteSku(productId, skuId),
+    onSuccess: () => {
+      invalidate();
+      toast.success("Đã xóa biến thể SKU");
+    },
   });
 
   return {

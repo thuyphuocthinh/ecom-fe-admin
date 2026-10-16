@@ -10,13 +10,13 @@ import {
   SkuDialog,
   useProductsQuery,
   useProductCountsQuery,
-  useCategoriesQuery,
   useProductMutations,
   type Product,
   type ProductStatus,
   type ProductFormData,
   type SkuFormData,
 } from "@/features/products";
+import { useCategoriesListQuery } from "@/features/categories";
 
 export function ProductsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -41,7 +41,7 @@ export function ProductsPage() {
   const { data: statusCounts = { "": 0, PUBLISHED: 0, DRAFT: 0, ARCHIVED: 0 } } =
     useProductCountsQuery();
 
-  const { data: categories = [] } = useCategoriesQuery();
+  const { data: categories = [] } = useCategoriesListQuery();
 
   // Mutations
   const {
@@ -86,49 +86,30 @@ export function ProductsPage() {
     try {
       if (editingProduct) {
         await updateProduct({ id: editingProduct.id, data: formData });
-        toast.success(`Đã lưu "${formData.name}"`);
       } else {
         await createProduct(formData);
-        toast.success(`Đã tạo "${formData.name}" ở trạng thái bản nháp`);
       }
       setIsProductDialogOpen(false);
       setEditingProduct(null);
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Không thể lưu sản phẩm.";
-      toast.error(msg);
+    } catch {
+      // Backend error is intercepted by api.onError (ToastHost)
     }
   };
 
   const handleBulkStatusChange = async (ids: string[], status: ProductStatus) => {
     try {
-      const res = await setStatus({ ids, status });
-      const verb =
-        status === "PUBLISHED"
-          ? "đã đăng bán"
-          : status === "DRAFT"
-          ? "đã gỡ bán"
-          : "đã lưu trữ";
-
-      if (res.updatedCount > 0) {
-        toast.success(
-          `${res.updatedCount} sản phẩm ${verb}${
-            res.blockedCount > 0
-              ? `. ${res.blockedCount} sản phẩm chưa có biến thể có giá nên chưa thể đăng bán`
-              : ""
-          }`
-        );
-      } else if (res.blockedCount > 0) {
-        toast.error("Cần ít nhất một biến thể có giá trước khi đăng bán.");
-      }
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Thao tác thất bại.";
-      toast.error(msg);
+      await setStatus({ ids, status });
+    } catch {
+      // Handled by ToastHost
     }
   };
 
   const handleAddSku = async (productId: string, data: SkuFormData) => {
-    await addSku({ productId, data });
-    toast.success(`Đã thêm biến thể ${data.skuCode}`);
+    try {
+      await addSku({ productId, data });
+    } catch {
+      // Handled by ToastHost
+    }
   };
 
   const handleUpdateSkuPrice = async (
@@ -136,13 +117,21 @@ export function ProductsPage() {
     skuId: string,
     price: number
   ) => {
-    await updateSkuPrice({ productId, skuId, price });
-    toast.success("Đã cập nhật giá biến thể.");
+    try {
+      await updateSkuPrice({ productId, skuId, price });
+    } catch {
+      // Handled by ToastHost
+    }
   };
 
   const handleDeleteSku = async (productId: string, skuId: string) => {
-    await deleteSku({ productId, skuId });
-    toast.success("Đã xóa biến thể.");
+    if (window.confirm("Bạn có chắc chắn muốn xóa biến thể SKU này?")) {
+      try {
+        await deleteSku({ productId, skuId });
+      } catch {
+        // Handled by ToastHost
+      }
+    }
   };
 
   const handleExportCsv = () => {

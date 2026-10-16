@@ -1,6 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
 import { Icon } from "@/components/common/Icon";
 import { Button } from "@/components/ui/Button";
+import { categoryFormSchema, type CategoryFormValues } from "../schemas/category.schema";
 import type { Category, CategoryNode } from "../types/category.types";
 
 export interface CategoryDialogProps {
@@ -22,25 +25,30 @@ export function CategoryDialog({
   onSubmit,
   isSubmitting = false,
 }: CategoryDialogProps) {
-  const [name, setName] = useState("");
-  const [parentId, setParentId] = useState("");
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
-
-  const nameInputRef = useRef<HTMLInputElement>(null);
+  const {
+    register,
+    handleSubmit,
+    reset,
+    setFocus,
+    formState: { errors },
+  } = useForm<CategoryFormValues>({
+    resolver: zodResolver(categoryFormSchema),
+    mode: "onTouched",
+    defaultValues: {
+      name: "",
+      parentId: "",
+    },
+  });
 
   useEffect(() => {
     if (isOpen) {
-      setErrorMsg(null);
-      if (editingCategory) {
-        setName(editingCategory.name);
-        setParentId(editingCategory.parentId || "");
-      } else {
-        setName("");
-        setParentId(initialParentId || "");
-      }
-      setTimeout(() => nameInputRef.current?.focus(), 50);
+      reset({
+        name: editingCategory?.name || "",
+        parentId: editingCategory?.parentId || initialParentId || "",
+      });
+      setTimeout(() => setFocus("name"), 50);
     }
-  }, [isOpen, editingCategory, initialParentId]);
+  }, [isOpen, editingCategory, initialParentId, reset, setFocus]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -53,26 +61,16 @@ export function CategoryDialog({
 
   if (!isOpen) return null;
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setErrorMsg(null);
-
-    const trimmed = name.trim();
-    if (!trimmed) {
-      setErrorMsg("Vui lòng nhập tên danh mục.");
-      return;
-    }
-
+  const onFormSubmit = async (data: CategoryFormValues) => {
     try {
       await onSubmit({
         id: editingCategory?.id,
-        name: trimmed,
-        parentId: editingCategory ? undefined : parentId || null,
+        name: data.name,
+        parentId: editingCategory ? undefined : data.parentId || null,
       });
       onClose();
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Có lỗi xảy ra khi lưu danh mục.";
-      setErrorMsg(msg);
+    } catch {
+      // Backend error is intercepted by api.onError (ToastHost)
     }
   };
 
@@ -112,27 +110,27 @@ export function CategoryDialog({
         </div>
 
         {/* Form Body */}
-        <form onSubmit={handleSubmit} className="flex flex-col min-h-0 flex-1">
+        <form onSubmit={handleSubmit(onFormSubmit)} noValidate className="flex flex-col min-h-0 flex-1">
           <div className="p-4 space-y-4">
-            {errorMsg && (
-              <div className="p-2.5 rounded-md bg-[var(--bad-bg)] text-[var(--bad)] text-xs font-medium">
-                {errorMsg}
-              </div>
-            )}
-
             <div>
               <label htmlFor="fCategoryName" className="block text-[13px] font-medium text-[var(--fg)] mb-1.5">
                 Tên danh mục <span className="text-[var(--bad)]">*</span>
               </label>
               <input
                 id="fCategoryName"
-                ref={nameInputRef}
-                required
-                value={name}
-                onChange={(e) => setName(e.target.value)}
+                {...register("name")}
                 placeholder="Ví dụ: Giày thể thao"
-                className="w-full h-8 px-2.5 rounded-md border border-[var(--line-strong)] bg-[var(--surface)] text-[13px] text-[var(--fg)] placeholder:text-[var(--muted)] focus:outline-none focus:border-[var(--accent)] focus:ring-1 focus:ring-[var(--accent)]"
+                className={`w-full h-8 px-2.5 rounded-md border bg-[var(--surface)] text-[13px] text-[var(--fg)] placeholder:text-[var(--muted)] focus:outline-none focus:ring-1 ${
+                  errors.name
+                    ? "border-[var(--bad)] focus:border-[var(--bad)] focus:ring-[var(--bad)]"
+                    : "border-[var(--line-strong)] focus:border-[var(--accent)] focus:ring-[var(--accent)]"
+                }`}
               />
+              {errors.name && (
+                <p className="mt-1 text-xs text-[var(--bad)] font-medium">
+                  {errors.name.message}
+                </p>
+              )}
             </div>
 
             {/* Parent Category selector - hidden when renaming */}
@@ -143,8 +141,7 @@ export function CategoryDialog({
                 </label>
                 <select
                   id="fCategoryParent"
-                  value={parentId}
-                  onChange={(e) => setParentId(e.target.value)}
+                  {...register("parentId")}
                   className="w-full h-8 px-2.5 rounded-md border border-[var(--line-strong)] bg-[var(--surface)] text-[13px] text-[var(--fg)] focus:outline-none focus:border-[var(--accent)] cursor-pointer pr-7"
                 >
                   <option value="">Không có (danh mục gốc)</option>
