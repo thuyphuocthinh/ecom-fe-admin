@@ -4,6 +4,7 @@ import { queryClient } from "@/libs/queryClient";
 import { AdminUIProvider } from "@/context/AdminUIContext";
 import { AdminLayout } from "@/layouts/AdminLayout";
 import { DashboardPage } from "@/pages/DashboardPage";
+import { ProductsPage } from "@/pages/ProductsPage";
 import { PlaceholderPage } from "@/pages/PlaceholderPage";
 
 export function App() {
@@ -23,15 +24,7 @@ export function App() {
                 />
               }
             />
-            <Route
-              path="products"
-              element={
-                <PlaceholderPage
-                  title="Sản phẩm & Biến thể (Products & SKUs)"
-                  description="Quản lý danh mục sản phẩm, biến thể, giá bán và xuất bản"
-                />
-              }
-            />
+            <Route path="products" element={<ProductsPage />} />
             <Route
               path="categories"
               element={

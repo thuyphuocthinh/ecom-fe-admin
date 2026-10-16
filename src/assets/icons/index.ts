@@ -25,6 +25,8 @@ import { CheckIcon } from "./check";
 import { XIcon } from "./x";
 import { PlusIcon } from "./plus";
 import { DatabaseIcon } from "./database";
+import { PencilIcon } from "./pencil";
+import { TrashIcon } from "./trash";
 
 export const icons = {
   dashboard: DashboardIcon,
@@ -54,6 +56,8 @@ export const icons = {
   x: XIcon,
   plus: PlusIcon,
   database: DatabaseIcon,
+  pencil: PencilIcon,
+  trash: TrashIcon,
 } as const;
 
 export type IconName = keyof typeof icons;
@@ -86,4 +90,6 @@ export {
   XIcon,
   PlusIcon,
   DatabaseIcon,
+  PencilIcon,
+  TrashIcon,
 };
