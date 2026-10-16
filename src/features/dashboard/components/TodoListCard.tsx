@@ -1,6 +1,6 @@
 import { Link } from "react-router";
 import { Icon, type IconName } from "@/components/common/Icon";
-import type { TodoItem } from "@/services/dashboard.service";
+import type { TodoItem } from "../services/dashboard.service";
 
 export interface TodoListCardProps {
   items: TodoItem[];

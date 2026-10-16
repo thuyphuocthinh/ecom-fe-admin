@@ -1,10 +1,12 @@
 import { useState } from "react";
-import { getDashboardData } from "@/services/dashboard.service";
-import { KpiGrid } from "@/components/dashboard/KpiGrid";
-import { RevenueChart } from "@/components/dashboard/RevenueChart";
-import { TopProductsCard } from "@/components/dashboard/TopProductsCard";
-import { TodoListCard } from "@/components/dashboard/TodoListCard";
-import { RecentOrdersCard } from "@/components/dashboard/RecentOrdersCard";
+import {
+  getDashboardData,
+  KpiGrid,
+  RevenueChart,
+  TopProductsCard,
+  TodoListCard,
+  RecentOrdersCard,
+} from "@/features/dashboard";
 
 type TimeRange = 7 | 14 | 30;
 

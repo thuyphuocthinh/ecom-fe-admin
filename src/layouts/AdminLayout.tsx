@@ -2,7 +2,7 @@ import { Outlet } from "react-router";
 import { Toaster } from "sonner";
 import { Sidebar } from "./Sidebar";
 import { Header } from "./Header";
-import { CommandPalette } from "./CommandPalette";
+import { CommandPalette } from "@/components/common/CommandPalette";
 
 export function AdminLayout() {
   return (

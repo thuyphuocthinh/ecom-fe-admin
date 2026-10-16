@@ -1,4 +1,4 @@
-import type { TopProduct } from "@/services/dashboard.service";
+import type { TopProduct } from "../services/dashboard.service";
 import { formatCurrency, formatNumber } from "@/utils/format";
 
 export interface TopProductsCardProps {

@@ -1,4 +1,4 @@
-import type { DashboardKpis } from "@/services/dashboard.service";
+import type { DashboardKpis } from "../services/dashboard.service";
 import { formatCurrency, formatNumber } from "@/utils/format";
 import { KpiCard } from "./KpiCard";
 

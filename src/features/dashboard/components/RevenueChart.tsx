@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { ChartDataPoint } from "@/services/dashboard.service";
+import type { ChartDataPoint } from "../services/dashboard.service";
 import { formatCurrency } from "@/utils/format";
 
 export interface RevenueChartProps {
