@@ -5,6 +5,7 @@ import { AdminUIProvider } from "@/context/AdminUIContext";
 import { AdminLayout } from "@/layouts/AdminLayout";
 import { DashboardPage } from "@/pages/DashboardPage";
 import { ProductsPage } from "@/pages/ProductsPage";
+import { CategoriesPage } from "@/pages/CategoriesPage";
 import { PlaceholderPage } from "@/pages/PlaceholderPage";
 
 export function App() {
@@ -25,15 +26,7 @@ export function App() {
               }
             />
             <Route path="products" element={<ProductsPage />} />
-            <Route
-              path="categories"
-              element={
-                <PlaceholderPage
-                  title="Cây Danh mục Sản phẩm"
-                  description="Phân cấp danh mục cha - con và điều hướng di chuyển nhánh"
-                />
-              }
-            />
+            <Route path="categories" element={<CategoriesPage />} />
             <Route
               path="inventory"
               element={

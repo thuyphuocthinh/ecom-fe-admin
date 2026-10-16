@@ -27,6 +27,9 @@ import { PlusIcon } from "./plus";
 import { DatabaseIcon } from "./database";
 import { PencilIcon } from "./pencil";
 import { TrashIcon } from "./trash";
+import { FolderIcon } from "./folder";
+import { FolderOpenIcon } from "./folder-open";
+import { TagIcon } from "./tag";
 
 export const icons = {
   dashboard: DashboardIcon,
@@ -58,6 +61,9 @@ export const icons = {
   database: DatabaseIcon,
   pencil: PencilIcon,
   trash: TrashIcon,
+  folder: FolderIcon,
+  "folder-open": FolderOpenIcon,
+  tag: TagIcon,
 } as const;
 
 export type IconName = keyof typeof icons;
@@ -92,4 +98,7 @@ export {
   DatabaseIcon,
   PencilIcon,
   TrashIcon,
+  FolderIcon,
+  FolderOpenIcon,
+  TagIcon,
 };
