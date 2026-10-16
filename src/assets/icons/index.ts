@@ -38,6 +38,7 @@ import { UserXIcon } from "./user-x";
 import { UserCheckIcon } from "./user-check";
 import { ShoppingBagIcon } from "./shopping-bag";
 import { DownloadIcon } from "./download";
+import { TicketIcon } from "./ticket";
 
 export const icons = {
   dashboard: DashboardIcon,
@@ -47,6 +48,7 @@ export const icons = {
   inventory: InventoryIcon,
   users: UsersIcon,
   settings: SettingsIcon,
+  ticket: TicketIcon,
   "panel-left": PanelLeftIcon,
   search: SearchIcon,
   bell: BellIcon,
@@ -123,4 +125,5 @@ export {
   UserCheckIcon,
   ShoppingBagIcon,
   DownloadIcon,
+  TicketIcon,
 };
