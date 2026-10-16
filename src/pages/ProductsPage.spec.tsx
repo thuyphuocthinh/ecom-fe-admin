@@ -1,9 +1,49 @@
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, vi } from "vitest";
 import { BrowserRouter } from "react-router";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ProductsPage } from "./ProductsPage";
 import { productService } from "@/features/products";
+import type { Product } from "@/features/products/types/product.types";
+
+const MOCK_PRODUCTS: Product[] = [
+  {
+    id: "prod-1",
+    name: "Áo sơ mi Oxford Classic Fit",
+    categoryId: "cat-somi",
+    categoryName: "Áo sơ mi",
+    status: "PUBLISHED",
+    createdAt: "2026-10-10T08:30:00.000Z",
+    skus: [
+      {
+        id: "sku-1",
+        skuCode: "OXF-WHT-M",
+        price: 350000,
+        compareAtPrice: 450000,
+        totalStock: 45,
+        reserved: 2,
+      },
+    ],
+  },
+  {
+    id: "prod-2",
+    name: "Quần denim slim selvedge",
+    categoryId: "cat-jeans",
+    categoryName: "Quần Jeans",
+    status: "PUBLISHED",
+    createdAt: "2026-10-11T10:15:00.000Z",
+    skus: [
+      {
+        id: "sku-2",
+        skuCode: "JNS-SLIM-30",
+        price: 650000,
+        compareAtPrice: 800000,
+        totalStock: 20,
+        reserved: 1,
+      },
+    ],
+  },
+];
 
 function renderWithProviders() {
   const queryClient = new QueryClient({
@@ -25,7 +65,16 @@ function renderWithProviders() {
 
 describe("ProductsPage Integration", () => {
   beforeEach(() => {
-    productService.resetStore();
+    vi.restoreAllMocks();
+    vi.spyOn(productService, "getProducts").mockImplementation(async (filters) => {
+      if (filters?.query) {
+        return MOCK_PRODUCTS.filter((p) =>
+          p.name.toLowerCase().includes(filters.query!.toLowerCase())
+        );
+      }
+      return MOCK_PRODUCTS;
+    });
+    vi.spyOn(productService, "getCategories").mockResolvedValue([]);
   });
 
   it("renders page header and products table with initial mock data", async () => {

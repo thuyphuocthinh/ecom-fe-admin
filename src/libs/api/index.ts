@@ -1,5 +1,28 @@
-export { api, createApiClient, type ApiClient, type ApiClientConfig, type RequestOptions } from "./client";
-export { session, createSession, type Session, type TokenPair } from "./session";
-export { ApiError, CLIENT_ERROR_CODES, type ApiErrorInit } from "./errors";
-export { userMessageFor, MESSAGES, type ErrorInfo } from "./error-messages";
+import { createApiClient } from "./client";
+
+/** The client every app uses: it shares one login through `session`. */
+export const api = createApiClient();
+
+export {
+  createApiClient,
+  type ApiClient,
+  type ApiClientConfig,
+} from "./client";
+export {
+  session,
+  createSession,
+  type Session,
+  type TokenPair,
+} from "./session";
+export { ApiError, CLIENT_ERROR_CODES } from "./errors";
 export { createIdempotencyKey } from "./idempotency";
+export { userMessageFor, MESSAGES } from "./error-messages";
+export type {
+  ApiResult,
+  ApiSuccess,
+  PageMeta,
+  RequestOptions,
+  ApiPath,
+  ResponseData,
+} from "./types";
+export type { paths, components } from "./generated/schema";

@@ -1,10 +1,49 @@
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, vi } from "vitest";
 import { BrowserRouter } from "react-router";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { CategoriesPage } from "./CategoriesPage";
 import { categoryService } from "@/features/categories";
-import { productService } from "@/features/products";
+import type { CategoryNode, Category } from "@/features/categories/types/category.types";
+
+const MOCK_NODES: CategoryNode[] = [
+  {
+    id: "cat-nam",
+    name: "Thời trang nam",
+    parentId: null,
+    depth: 0,
+    childrenCount: 1,
+    directProductCount: 0,
+    totalProductCount: 0,
+    hasChildren: true,
+  },
+  {
+    id: "cat-somi",
+    name: "Áo sơ mi",
+    parentId: "cat-nam",
+    depth: 1,
+    childrenCount: 0,
+    directProductCount: 0,
+    totalProductCount: 0,
+    hasChildren: false,
+  },
+  {
+    id: "cat-nu",
+    name: "Thời trang nữ",
+    parentId: null,
+    depth: 0,
+    childrenCount: 0,
+    directProductCount: 0,
+    totalProductCount: 0,
+    hasChildren: false,
+  },
+];
+
+const MOCK_CATEGORIES: Category[] = [
+  { id: "cat-nam", name: "Thời trang nam", parentId: null },
+  { id: "cat-somi", name: "Áo sơ mi", parentId: "cat-nam" },
+  { id: "cat-nu", name: "Thời trang nữ", parentId: null },
+];
 
 function renderWithProviders() {
   const queryClient = new QueryClient({
@@ -26,8 +65,9 @@ function renderWithProviders() {
 
 describe("CategoriesPage Integration", () => {
   beforeEach(() => {
-    categoryService.resetStore();
-    productService.resetStore();
+    vi.restoreAllMocks();
+    vi.spyOn(categoryService, "getCategoryNodes").mockResolvedValue(MOCK_NODES);
+    vi.spyOn(categoryService, "getCategories").mockResolvedValue(MOCK_CATEGORIES);
   });
 
   it("renders page header and categories tree list", async () => {

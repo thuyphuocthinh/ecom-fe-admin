@@ -1,3 +1,6 @@
+// What the customer reads when a call fails. Every sentence is for the customer: no error codes and no
+// technical words. The backend's own English sentence stays in ApiError.message for the logs.
+
 export interface ErrorInfo {
   status: number;
   code: string;
@@ -6,48 +9,163 @@ export interface ErrorInfo {
   traceId?: string;
 }
 
+const STOCK =
+  "Một số sản phẩm không còn đủ hàng. Hãy giảm số lượng hoặc bỏ sản phẩm đó khỏi giỏ.";
+const REGISTRATION_EXPIRED =
+  "Phiên đăng ký đã hết hạn hoặc đã thay đổi. Hãy đăng ký lại.";
+const RELOAD_AND_RETRY =
+  "Không gửi được yêu cầu. Hãy tải lại trang rồi thử lại.";
+const SOON = "Hãy thử lại sau ít giây.";
+
+/** Messages by the backend's error code. A code that is not here gets the sentence for its HTTP status. */
 export const MESSAGES: Record<string, string> = {
   // Shared
   "SYS-001": "Hệ thống đang gặp sự cố. Hãy thử lại sau.",
-  "SYS-002": "Hệ thống đang xử lý yêu cầu khác của bạn. Vui lòng chờ ít giây.",
-  "VAL-001": "Dữ liệu nhập chưa hợp lệ. Vui lòng kiểm tra lại.",
+  "SYS-002": `Hệ thống đang xử lý một yêu cầu khác của bạn. ${SOON}`,
+  "VAL-001": "Thông tin chưa hợp lệ. Hãy kiểm tra lại rồi thử lại.",
 
-  // Auth & Admin
+  // Sign in, register, sessions
+  "AUTH-000": "Yêu cầu chưa hợp lệ, hãy kiểm tra lại.",
   "AUTH-001": "Email hoặc mật khẩu chưa đúng.",
-  "AUTH-002": "Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.",
-  "AUTH-003": "Phiên làm việc không còn hiệu lực.",
-  "AUTH-004": "Bạn cần quyền quản trị viên (Admin) để thực hiện thao tác này.",
-  "AUTH-005": "Từ chối truy cập. Bạn không có quyền hạn tương ứng.",
+  "AUTH-002": "Phiên đăng nhập đã hết hạn, hãy đăng nhập lại.",
+  "AUTH-003": "Phiên đăng nhập không còn hiệu lực, hãy đăng nhập lại.",
+  "AUTH-004": "Bạn cần đăng nhập để tiếp tục.",
+  "AUTH-005": "Bạn không có quyền thực hiện việc này.",
+  "AUTH-006": "Bạn thao tác quá nhanh. Hãy thử lại sau ít phút.",
+  "AUTH-007": "Không tìm thấy thiết bị đăng nhập này.",
+  "AUTH-008": "Mã chưa đúng hoặc đã hết hạn.",
+  "AUTH-009": REGISTRATION_EXPIRED,
+  "AUTH-010": "Mật khẩu này quá dễ đoán, hãy chọn mật khẩu khác.",
+  "AUTH-011": REGISTRATION_EXPIRED,
+  "AUTH-012": "Mật khẩu hiện tại chưa đúng.",
+  "AUTH-013": "Mật khẩu vừa được thay đổi ở nơi khác. Hãy thử lại.",
+  "AUTH-014": "Không đăng nhập được bằng Google. Hãy thử lại.",
+  "AUTH-015": "Email của tài khoản Google này chưa được xác minh.",
+  "AUTH-016": "Tài khoản này đã liên kết với một tài khoản Google khác.",
+  "AUTH-017": "Đây là cách đăng nhập duy nhất của tài khoản nên không thể gỡ.",
+  "AUTH-018": "Đăng nhập bằng Google hiện chưa dùng được.",
+  "AUTH-019": "Chưa có tài khoản Google nào được liên kết.",
+  "AUTH-020": "Tài khoản này đã bị tạm khóa. Vui lòng liên hệ hỗ trợ.",
 
-  // Catalog Products & Categories
-  "CAT-001": "Không tìm thấy sản phẩm này.",
-  "CAT-002": "Mã SKU này đã tồn tại trong hệ thống.",
-  "CAT-003": "Không thể xóa danh mục đang có sản phẩm hoặc danh mục con.",
-  "CAT-004": "Không tìm thấy danh mục được yêu cầu.",
+  // Account, addresses, locations
+  "USR-000": "Thông tin tài khoản chưa hợp lệ.",
+  "USR-001": "Không tìm thấy tài khoản này.",
+  "USR-002": "Email này đã có tài khoản. Hãy đăng nhập.",
+  "USR-003": "Ảnh đại diện phải là ảnh JPEG, PNG hoặc WebP và không quá 2 MB.",
+  "USR-006": "Tên hiển thị phải từ 1 đến 100 ký tự.",
+  "ADDR-000": "Địa chỉ chưa hợp lệ.",
+  "ADDR-001": "Không tìm thấy địa chỉ này.",
+  "ADDR-002": "Bạn chỉ lưu được tối đa 10 địa chỉ. Hãy xóa bớt một địa chỉ cũ.",
+  "ADDR-003": "Địa chỉ chưa hợp lệ. Hãy kiểm tra lại tỉnh, phường và số nhà.",
+  "LOC-001": "Không tìm thấy tỉnh hoặc thành phố này.",
+  "LOC-002": "Không tìm thấy phường hoặc xã này.",
 
-  // Orders & Inventory
-  "ORD-001": "Không tìm thấy đơn hàng này.",
-  "ORD-002": "Trạng thái đơn hàng không hợp lệ để thực hiện thao tác này.",
-  "ORD-003": "Đơn hàng đã được xác nhận hoặc đang vận chuyển.",
-  "INV-001": "Tồn kho không đủ để thực hiện yêu cầu xuất hàng.",
+  // Catalog (the codes a customer can meet)
+  "CAT-010": "Không tìm thấy sản phẩm này.",
+  "CAT-017":
+    "Không tìm được với tổ hợp bộ lọc này. Hãy bớt bộ lọc hoặc đổi cách tìm.",
+  "CAT-018": "Giá gốc phải lớn hơn giá bán.",
+
+  // Cart
+  "CART-000": "Giỏ hàng chưa xử lý được yêu cầu này.",
+  "CART-001": "Giỏ hàng chỉ chứa được tối đa 50 sản phẩm khác nhau.",
+  "CART-002": "Mỗi sản phẩm chỉ mua được tối đa 99 cái.",
+  "CART-003": "Sản phẩm này hiện không còn bán.",
+  "CART-004": "Sản phẩm này không còn trong giỏ hàng.",
+  "CART-005": "Giỏ hàng tạm thời chưa dùng được. Hãy thử lại sau.",
+
+  // Orders
+  "ORD-000": "Đơn hàng chưa xử lý được yêu cầu này.",
+  "ORD-001": STOCK,
+  "ORD-002": "Không tìm thấy đơn hàng này.",
+  "ORD-003": "Giỏ hàng của bạn đang trống.",
+  "ORD-004":
+    "Một số sản phẩm trong giỏ không còn bán. Hãy bỏ chúng khỏi giỏ rồi đặt lại.",
+  "ORD-005": RELOAD_AND_RETRY,
+  "ORD-006":
+    "Không thực hiện được việc này với đơn hàng ở trạng thái hiện tại.",
+
+  // Payments
+  "PAY-000": "Thanh toán chưa xử lý được yêu cầu này.",
+  "PAY-001": RELOAD_AND_RETRY,
+  "PAY-002": "Đơn hàng này thanh toán khi nhận hàng, không cần trả trước.",
+  "PAY-003":
+    "Đơn hàng này hiện chưa thanh toán được: đơn không còn chờ thanh toán hoặc đang có một giao dịch khác.",
+  "PAY-004": "Đơn hàng này đã dùng hết số lần thanh toán. Hãy đặt đơn mới.",
+  "PAY-005": "Đã hết thời gian thanh toán cho đơn này. Hãy đặt đơn mới.",
+  "PAY-006": "Cổng thanh toán đang tạm gián đoạn. Hãy thử lại sau ít phút.",
+
+  // Stock
+  "INV-001": STOCK,
+  "INV-002": "Yêu cầu giữ hàng chưa hợp lệ. Hãy thử lại.",
+  "INV-003": "Đơn hàng này chưa được giữ hàng.",
+  "INV-004": `Đơn hàng đang được xử lý. ${SOON}`,
+  "INV-005": "Hàng giữ cho đơn này đã thay đổi. Hãy đặt đơn mới.",
+  "INV-006": "Hàng giữ cho đơn này đã được trả lại. Hãy đặt đơn mới.",
+  "INV-007": "Kho hàng tạm thời chưa dùng được. Hãy thử lại sau.",
+  "INV-008": "Không thực hiện được việc này với đơn hàng hiện tại.",
+  "INV-009": "Không thể gia hạn thời gian giữ hàng cho đơn này.",
 };
 
-const STATUS_MESSAGES: Record<number, string> = {
-  400: "Yêu cầu không hợp lệ. Vui lòng kiểm tra lại thông tin.",
-  401: "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.",
-  403: "Bạn không có quyền thực hiện thao tác này.",
-  404: "Không tìm thấy dữ liệu yêu cầu.",
-  409: "Dữ liệu đã bị thay đổi hoặc trùng lặp với bản ghi khác.",
-  422: "Thông tin gửi lên không đáp ứng quy chuẩn.",
-  429: "Thao tác quá nhanh, vui lòng chờ trong giây lát.",
-  500: "Máy chủ quản trị gặp sự cố nội bộ. Hãy thử lại sau.",
-  502: "Cổng kết nối dịch vụ backend không phản hồi.",
-  503: "Hệ thống đang bảo trì. Vui lòng quay lại sau.",
+/** Why the backend refused a password (AUTH-010), as `errors.reason` says. */
+const WEAK_PASSWORD_REASONS: Record<string, string> = {
+  COMMON: "Mật khẩu này quá phổ biến, hãy chọn mật khẩu khác.",
+  REPEATED_OR_SEQUENTIAL:
+    "Mật khẩu không được là chuỗi lặp hoặc dãy liên tiếp.",
+  CONTAINS_EMAIL: "Mật khẩu không được chứa email của bạn.",
+  CONTAINS_APP_NAME: "Mật khẩu không được chứa tên cửa hàng.",
 };
 
-export function userMessageFor(error: ErrorInfo): string {
-  if (error.code && MESSAGES[error.code]) {
-    return MESSAGES[error.code];
+const NETWORK = "Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.";
+const BAD_RESPONSE = "Hệ thống trả về dữ liệu không đọc được. Hãy thử lại sau.";
+
+/** The sentence for a status when the code has none of its own. */
+function byStatus(status: number): string {
+  if (status >= 500) return "Hệ thống đang bận, hãy thử lại sau.";
+  switch (status) {
+    case 400:
+      return "Yêu cầu chưa hợp lệ, hãy kiểm tra lại.";
+    case 401:
+      return "Bạn cần đăng nhập để tiếp tục.";
+    case 403:
+      return "Bạn không có quyền thực hiện việc này.";
+    case 404:
+      return "Không tìm thấy nội dung bạn cần.";
+    case 409:
+      return "Thao tác bị xung đột, hãy thử lại.";
+    default:
+      return "Chưa thực hiện được yêu cầu này. Hãy thử lại.";
   }
-  return STATUS_MESSAGES[error.status] ?? "Có lỗi xảy ra khi kết nối máy chủ.";
+}
+
+function tooFast(retryAfterSeconds?: number): string {
+  if (!retryAfterSeconds || retryAfterSeconds <= 0)
+    return "Bạn thao tác quá nhanh. Hãy thử lại sau ít phút.";
+  if (retryAfterSeconds < 60)
+    return `Bạn thao tác quá nhanh. Thử lại sau ${Math.ceil(retryAfterSeconds)} giây.`;
+  return `Bạn thao tác quá nhanh. Thử lại sau ${Math.ceil(retryAfterSeconds / 60)} phút.`;
+}
+
+function weakPasswordReason(errors: unknown): string | undefined {
+  const reason = (errors as { reason?: unknown } | null | undefined)?.reason;
+  return typeof reason === "string" ? WEAK_PASSWORD_REASONS[reason] : undefined;
+}
+
+/** The sentence a customer reads for a failed call. Pure: the same error always gives the same words. */
+export function userMessageFor(error: ErrorInfo): string {
+  if (error.code === "NETWORK") return NETWORK;
+  if (error.code === "BAD_RESPONSE") return BAD_RESPONSE;
+  if (error.status === 429) return tooFast(error.retryAfterSeconds);
+
+  const known =
+    error.code === "AUTH-010"
+      ? (weakPasswordReason(error.errors) ?? MESSAGES[error.code])
+      : MESSAGES[error.code];
+  const message = known ?? byStatus(error.status);
+
+  // A reference the customer can read out to support, only when the fault is ours or unknown
+  const unknownOrServerFault = known === undefined || error.status >= 500;
+  return unknownOrServerFault && error.traceId
+    ? `${message} Mã tham chiếu: ${error.traceId}`
+    : message;
 }

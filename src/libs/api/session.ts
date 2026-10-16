@@ -1,16 +1,17 @@
-const ACCESS_TOKEN_KEY = "ecom.admin.accessToken";
-const REFRESH_TOKEN_KEY = "ecom.admin.refreshToken";
+const ACCESS_TOKEN_KEY = "ecom.accessToken";
+const REFRESH_TOKEN_KEY = "ecom.refreshToken";
 
 export interface TokenPair {
   accessToken: string;
   refreshToken: string;
 }
 
+/** The stored value, null when nothing is stored, undefined when storage cannot be used at all. */
 function readStorage(key: string): string | null | undefined {
   try {
     return localStorage.getItem(key);
   } catch {
-    return undefined;
+    return undefined; // blocked storage (private window, site data off)
   }
 }
 
@@ -19,16 +20,23 @@ function writeStorage(key: string, value: string | null): void {
     if (value === null) localStorage.removeItem(key);
     else localStorage.setItem(key, value);
   } catch {
-    // Fallback: in-memory only
+    // The token then lives only in memory: the login is lost when the page reloads
   }
 }
 
+/**
+ * Where the login lives: both tokens are kept in localStorage, so a reload or a second tab stays
+ * logged in and every tab sees the tokens another tab renewed. Memory is the fallback when storage
+ * is blocked.
+ */
 export interface Session {
   getAccessToken(): string | null;
   getRefreshToken(): string | null;
   set(tokens: TokenPair): void;
   clear(): void;
+  /** The shell registers what to do when the login can no longer be renewed (go to the login page). */
   onExpired(listener: () => void): () => void;
+  /** Called by the client only. */
   notifyExpired(): void;
 }
 
@@ -37,6 +45,7 @@ export function createSession(): Session {
   let refreshToken: string | null = null;
   const listeners = new Set<() => void>();
 
+  // Storage is the truth while it works (another tab may have renewed or cleared the tokens)
   const read = (key: string, inMemory: string | null) => {
     const stored = readStorage(key);
     return stored === undefined ? inMemory : stored;
@@ -59,20 +68,13 @@ export function createSession(): Session {
     },
     onExpired(listener) {
       listeners.add(listener);
-      return () => {
-        listeners.delete(listener);
-      };
+      return () => listeners.delete(listener);
     },
     notifyExpired() {
-      for (const listener of listeners) {
-        try {
-          listener();
-        } catch {
-          // ignore listener errors
-        }
-      }
+      for (const listener of [...listeners]) listener();
     },
   };
 }
 
-export const session = createSession();
+/** The one session every app shares (this module is a Module Federation singleton). */
+export const session: Session = createSession();
