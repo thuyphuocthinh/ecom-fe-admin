@@ -41,4 +41,12 @@ export const queryKeys = {
     counts: () => [...queryKeys.users.all, "counts"] as const,
     detail: (id: string) => [...queryKeys.users.all, "detail", id] as const,
   },
+  vouchers: {
+    all: ["admin", "vouchers"] as const,
+    list: (filters?: unknown) =>
+      [...queryKeys.vouchers.all, "list", (filters ?? {}) as object] as const,
+    counts: () => [...queryKeys.vouchers.all, "counts"] as const,
+    kpis: () => [...queryKeys.vouchers.all, "kpis"] as const,
+    detail: (id: string) => [...queryKeys.vouchers.all, "detail", id] as const,
+  },
 } as const;

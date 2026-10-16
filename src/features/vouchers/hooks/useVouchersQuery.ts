@@ -1,27 +1,38 @@
 import { useQuery } from "@tanstack/react-query";
+import { queryKeys } from "@/constants/queryKeys";
 import { voucherService } from "../services/voucher.service";
-import type { Voucher, VoucherFilterParams, VoucherKpiSummary } from "../types/voucher.types";
+import type {
+  Voucher,
+  VoucherFilterParams,
+  VoucherKpiSummary,
+} from "../types/voucher.types";
 
-export const VOUCHERS_QUERY_KEY = ["admin", "vouchers"] as const;
-export const VOUCHER_KPIS_QUERY_KEY = ["admin", "vouchers", "kpis"] as const;
-
+/**
+ * Hook to retrieve vouchers matching the specified filters.
+ */
 export function useVouchersQuery(filters: VoucherFilterParams = {}) {
   return useQuery<Voucher[]>({
-    queryKey: [...VOUCHERS_QUERY_KEY, filters],
+    queryKey: queryKeys.vouchers.list(filters),
     queryFn: () => voucherService.getVouchers(filters),
   });
 }
 
+/**
+ * Hook to retrieve voucher KPI summary cards data.
+ */
 export function useVoucherKpisQuery() {
   return useQuery<VoucherKpiSummary>({
-    queryKey: VOUCHER_KPIS_QUERY_KEY,
+    queryKey: queryKeys.vouchers.kpis(),
     queryFn: () => voucherService.getVoucherKpis(),
   });
 }
 
+/**
+ * Hook to retrieve voucher status counts for filter tabs.
+ */
 export function useVoucherCountsQuery() {
   return useQuery<Voucher[], Error, Record<string, number>>({
-    queryKey: VOUCHERS_QUERY_KEY,
+    queryKey: queryKeys.vouchers.counts(),
     queryFn: () => voucherService.getVouchers(),
     select: (vouchers) => ({
       "": vouchers.length,

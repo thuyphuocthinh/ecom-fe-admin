@@ -1,15 +1,14 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { queryKeys } from "@/constants/queryKeys";
 import { voucherService } from "../services/voucher.service";
 import type { VoucherFormValues } from "../schemas/voucher.schema";
-import { VOUCHERS_QUERY_KEY, VOUCHER_KPIS_QUERY_KEY } from "./useVouchersQuery";
 
 export function useVoucherMutations() {
   const queryClient = useQueryClient();
 
   const invalidate = () => {
-    queryClient.invalidateQueries({ queryKey: VOUCHERS_QUERY_KEY });
-    queryClient.invalidateQueries({ queryKey: VOUCHER_KPIS_QUERY_KEY });
+    queryClient.invalidateQueries({ queryKey: queryKeys.vouchers.all });
   };
 
   const createVoucher = useMutation({
