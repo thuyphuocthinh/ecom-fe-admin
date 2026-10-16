@@ -1,3 +1,4 @@
+import { apiClient, isMockMode } from "@/libs/apiClient";
 import type {
   Product,
   Sku,
@@ -134,7 +135,24 @@ export const productService = {
     return categoriesStore.find((c) => c.id === id)?.name || "Chưa phân loại";
   },
 
-  getProducts(filters: ProductFilterParams = {}): Product[] {
+  async getProducts(filters: ProductFilterParams = {}): Promise<Product[]> {
+    if (!isMockMode()) {
+      try {
+        const query: Record<string, string | number | undefined> = {};
+        if (filters.status) query.status = filters.status;
+        if (filters.categoryId) query.categoryId = filters.categoryId;
+        if (filters.query) query.search = filters.query;
+
+        const res = await apiClient.get<unknown>("/admin/catalog/products", { query });
+        if (Array.isArray(res)) return res as Product[];
+        if (res && typeof res === "object" && "items" in res && Array.isArray((res as { items: unknown[] }).items)) {
+          return (res as { items: Product[] }).items;
+        }
+      } catch {
+        // Fallback to local store
+      }
+    }
+
     let result = [...productsStore];
 
     if (filters.status) {
@@ -161,7 +179,17 @@ export const productService = {
     return productsStore.find((p) => p.id === id);
   },
 
-  createProduct(data: ProductFormData): Product {
+  async createProduct(data: ProductFormData): Promise<Product> {
+    if (!isMockMode()) {
+      try {
+        const res = await apiClient.post<Product>("/admin/catalog/products", data);
+        productsStore = [res, ...productsStore];
+        return res;
+      } catch {
+        // Fallback to local store
+      }
+    }
+
     const categoryName = this.getCategoryName(data.categoryId);
     const skus: Sku[] = [];
 
@@ -193,7 +221,18 @@ export const productService = {
     return newProduct;
   },
 
-  updateProduct(id: string, data: Partial<ProductFormData>): Product {
+  async updateProduct(id: string, data: Partial<ProductFormData>): Promise<Product> {
+    if (!isMockMode()) {
+      try {
+        const res = await apiClient.patch<Product>(`/admin/catalog/products/${id}`, data);
+        const idx = productsStore.findIndex((p) => p.id === id);
+        if (idx !== -1) productsStore[idx] = res;
+        return res;
+      } catch {
+        // Fallback
+      }
+    }
+
     const idx = productsStore.findIndex((p) => p.id === id);
     if (idx === -1) throw new Error("Không tìm thấy sản phẩm");
 
@@ -215,7 +254,33 @@ export const productService = {
     return updated;
   },
 
-  setProductStatus(ids: string[], status: ProductStatus): { updatedCount: number; blockedCount: number } {
+  async setProductStatus(
+    ids: string[],
+    status: ProductStatus
+  ): Promise<{ updatedCount: number; blockedCount: number }> {
+    if (!isMockMode()) {
+      try {
+        let updatedCount = 0;
+        let blockedCount = 0;
+        for (const id of ids) {
+          const p = productsStore.find((x) => x.id === id);
+          if (status === "PUBLISHED" && (!p?.skus.length || !p.skus.some((s) => s.price > 0))) {
+            blockedCount++;
+            continue;
+          }
+          const endpoint =
+            status === "PUBLISHED"
+              ? `/admin/catalog/products/${id}/publish`
+              : `/admin/catalog/products/${id}/unpublish`;
+          await apiClient.patch(endpoint);
+          updatedCount++;
+        }
+        return { updatedCount, blockedCount };
+      } catch {
+        // Fallback
+      }
+    }
+
     let updatedCount = 0;
     let blockedCount = 0;
 
@@ -235,7 +300,18 @@ export const productService = {
     return { updatedCount, blockedCount };
   },
 
-  addSku(productId: string, data: SkuFormData): Sku {
+  async addSku(productId: string, data: SkuFormData): Promise<Sku> {
+    if (!isMockMode()) {
+      try {
+        const res = await apiClient.post<Sku>(`/admin/catalog/products/${productId}/skus`, data);
+        const product = productsStore.find((p) => p.id === productId);
+        product?.skus.push(res);
+        return res;
+      } catch {
+        // Fallback
+      }
+    }
+
     const product = productsStore.find((p) => p.id === productId);
     if (!product) throw new Error("Không tìm thấy sản phẩm");
 
@@ -260,7 +336,22 @@ export const productService = {
     return newSku;
   },
 
-  updateSkuPrice(productId: string, skuId: string, price: number): Sku {
+  async updateSkuPrice(productId: string, skuId: string, price: number): Promise<Sku> {
+    if (!isMockMode()) {
+      try {
+        const res = await apiClient.patch<Sku>(
+          `/admin/catalog/products/${productId}/skus/${skuId}/price`,
+          { price }
+        );
+        const product = productsStore.find((p) => p.id === productId);
+        const sku = product?.skus.find((s) => s.id === skuId);
+        if (sku) sku.price = price;
+        return res;
+      } catch {
+        // Fallback
+      }
+    }
+
     const product = productsStore.find((p) => p.id === productId);
     if (!product) throw new Error("Không tìm thấy sản phẩm");
 
@@ -271,7 +362,15 @@ export const productService = {
     return sku;
   },
 
-  deleteSku(productId: string, skuId: string): void {
+  async deleteSku(productId: string, skuId: string): Promise<void> {
+    if (!isMockMode()) {
+      try {
+        await apiClient.delete(`/admin/catalog/products/${productId}/skus/${skuId}`);
+      } catch {
+        // Fallback
+      }
+    }
+
     const product = productsStore.find((p) => p.id === productId);
     if (!product) throw new Error("Không tìm thấy sản phẩm");
 

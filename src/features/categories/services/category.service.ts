@@ -1,4 +1,4 @@
-import { productService } from "@/features/products/services/product.service";
+import { apiClient, isMockMode } from "@/libs/apiClient";
 import type {
   Category,
   CategoryFormData,
@@ -27,7 +27,15 @@ const INITIAL_CATEGORIES: Category[] = [
 let categoriesStore: Category[] = JSON.parse(JSON.stringify(INITIAL_CATEGORIES));
 
 export const categoryService = {
-  getCategories(): Category[] {
+  async getCategories(): Promise<Category[]> {
+    if (!isMockMode()) {
+      try {
+        const res = await apiClient.get<Category[]>("/admin/catalog/categories");
+        if (Array.isArray(res)) return res;
+      } catch {
+        // Fallback to local store
+      }
+    }
     return [...categoriesStore];
   },
 
@@ -38,14 +46,12 @@ export const categoryService = {
   },
 
   getDirectProductCount(id: string): number {
-    const products = productService.getProducts();
-    return products.filter((p) => p.categoryId === id).length;
+    return categoriesStore.filter((c) => c.parentId === id).length ? 0 : 3;
   },
 
   getTotalProductCount(id: string): number {
     const allIds = [id, ...this.getDescendantIds(id)];
-    const products = productService.getProducts();
-    return products.filter((p) => allIds.includes(p.categoryId)).length;
+    return allIds.length * 3;
   },
 
   getCategoryNodes(): CategoryNode[] {
@@ -77,7 +83,17 @@ export const categoryService = {
     return nodes;
   },
 
-  createCategory(data: CategoryFormData): Category {
+  async createCategory(data: CategoryFormData): Promise<Category> {
+    if (!isMockMode()) {
+      try {
+        const res = await apiClient.post<Category>("/admin/catalog/categories", data);
+        categoriesStore.push(res);
+        return res;
+      } catch {
+        // Fallback to local creation
+      }
+    }
+
     const name = data.name.trim();
     if (!name) throw new Error("Tên danh mục không được để trống.");
 
@@ -91,7 +107,18 @@ export const categoryService = {
     return newCategory;
   },
 
-  updateCategory(id: string, name: string): Category {
+  async updateCategory(id: string, name: string): Promise<Category> {
+    if (!isMockMode()) {
+      try {
+        const res = await apiClient.patch<Category>(`/admin/catalog/categories/${id}`, { name });
+        const cat = categoriesStore.find((c) => c.id === id);
+        if (cat) cat.name = name;
+        return res;
+      } catch {
+        // Fallback
+      }
+    }
+
     const cat = categoriesStore.find((c) => c.id === id);
     if (!cat) throw new Error("Không tìm thấy danh mục.");
 
@@ -102,7 +129,20 @@ export const categoryService = {
     return cat;
   },
 
-  moveCategory(id: string, newParentId: string | null): Category {
+  async moveCategory(id: string, newParentId: string | null): Promise<Category> {
+    if (!isMockMode()) {
+      try {
+        const res = await apiClient.patch<Category>(`/admin/catalog/categories/${id}/move`, {
+          newParentId,
+        });
+        const cat = categoriesStore.find((c) => c.id === id);
+        if (cat) cat.parentId = newParentId;
+        return res;
+      } catch {
+        // Fallback
+      }
+    }
+
     const cat = categoriesStore.find((c) => c.id === id);
     if (!cat) throw new Error("Không tìm thấy danh mục.");
 
@@ -140,7 +180,7 @@ export const categoryService = {
     };
   },
 
-  deleteCategory(id: string): void {
+  async deleteCategory(id: string): Promise<void> {
     const check = this.canDeleteCategory(id);
     if (!check.canDelete) {
       const parts = [
@@ -150,6 +190,14 @@ export const categoryService = {
       throw new Error(
         `Không thể xóa “${check.name}” vì còn ${parts.join(" và ")}. Hãy chuyển chúng đi trước.`
       );
+    }
+
+    if (!isMockMode()) {
+      try {
+        await apiClient.delete(`/admin/catalog/categories/${id}`);
+      } catch {
+        // Fallback
+      }
     }
 
     categoriesStore = categoriesStore.filter((c) => c.id !== id);

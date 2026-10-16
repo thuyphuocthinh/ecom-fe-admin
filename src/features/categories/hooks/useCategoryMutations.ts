@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { queryKeys } from "@/constants/queryKeys";
 import { categoryService } from "../services/category.service";
 import type { CategoryFormData } from "../types/category.types";
 
@@ -6,7 +7,8 @@ export function useCategoryMutations() {
   const queryClient = useQueryClient();
 
   const invalidate = () => {
-    queryClient.invalidateQueries({ queryKey: ["admin", "categories"] });
+    queryClient.invalidateQueries({ queryKey: queryKeys.categories.all });
+    queryClient.invalidateQueries({ queryKey: queryKeys.products.all });
   };
 
   const createMutation = useMutation({

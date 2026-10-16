@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { queryKeys } from "@/constants/queryKeys";
 import { productService } from "../services/product.service";
 import type {
   ProductStatus,
@@ -10,7 +11,7 @@ export function useProductMutations() {
   const queryClient = useQueryClient();
 
   const invalidate = () => {
-    queryClient.invalidateQueries({ queryKey: ["admin", "products"] });
+    queryClient.invalidateQueries({ queryKey: queryKeys.products.all });
   };
 
   const setStatusMutation = useMutation({
