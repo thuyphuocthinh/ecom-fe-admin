@@ -34,6 +34,9 @@ import { TagIcon } from "./tag";
 import { TruckIcon } from "./truck";
 import { PackageCheckIcon } from "./package-check";
 import { EllipsisIcon } from "./ellipsis";
+import { UserXIcon } from "./user-x";
+import { UserCheckIcon } from "./user-check";
+import { ShoppingBagIcon } from "./shopping-bag";
 
 export const icons = {
   dashboard: DashboardIcon,
@@ -71,7 +74,10 @@ export const icons = {
   truck: TruckIcon,
   "package-check": PackageCheckIcon,
   ellipsis: EllipsisIcon,
-} as const;
+  "user-x": UserXIcon,
+  "user-check": UserCheckIcon,
+  "shopping-bag": ShoppingBagIcon,
+};
 
 export type IconName = keyof typeof icons;
 
@@ -111,4 +117,7 @@ export {
   TruckIcon,
   PackageCheckIcon,
   EllipsisIcon,
+  UserXIcon,
+  UserCheckIcon,
+  ShoppingBagIcon,
 };
