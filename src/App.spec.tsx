@@ -13,9 +13,9 @@ describe("Admin Shell Integration Test", () => {
     expect(within(sidebar).getByText("Quản trị")).toBeInTheDocument();
     expect(within(sidebar).getByText("Tổng quan")).toBeInTheDocument();
 
-    // Default route content (Dashboard placeholder)
+    // Default route content (Dashboard analytics)
     expect(
-      screen.getByRole("heading", { level: 1, name: /bảng điều khiển \(dashboard\)/i })
+      screen.getByRole("heading", { level: 2, name: /doanh thu theo ngày/i })
     ).toBeInTheDocument();
   });
 

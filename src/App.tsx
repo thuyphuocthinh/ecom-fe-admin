@@ -1,6 +1,7 @@
 import { BrowserRouter, Routes, Route } from "react-router";
 import { AdminUIProvider } from "@/context/AdminUIContext";
 import { AdminLayout } from "@/layouts/AdminLayout";
+import { DashboardPage } from "@/pages/DashboardPage";
 import { PlaceholderPage } from "@/pages/PlaceholderPage";
 
 export function App() {
@@ -9,15 +10,7 @@ export function App() {
       <BrowserRouter>
         <Routes>
           <Route path="/" element={<AdminLayout />}>
-            <Route
-              index
-              element={
-                <PlaceholderPage
-                  title="Bảng điều khiển (Dashboard)"
-                  description="Tổng quan doanh thu, đơn hàng và các chỉ số hoạt động hệ thống"
-                />
-              }
-            />
+            <Route index element={<DashboardPage />} />
             <Route
               path="orders"
               element={
