@@ -8,8 +8,13 @@ import { AdminLayout } from "@/layouts/AdminLayout";
 import { PageLoader } from "@/components/common/PageLoader";
 import { RouteErrorBoundary } from "@/components/common/RouteErrorBoundary";
 import { PlaceholderPage } from "@/pages/PlaceholderPage";
+import { AuthGuard } from "@/features/auth/components/AuthGuard";
+import { PublicOnlyGuard } from "@/features/auth/components/PublicOnlyGuard";
 
 // Dynamic Code Splitting via React.lazy
+export const LoginPage = lazy(() =>
+  import("@/pages/LoginPage").then((m) => ({ default: m.LoginPage }))
+);
 export const DashboardPage = lazy(() =>
   import("@/pages/DashboardPage").then((m) => ({ default: m.DashboardPage }))
 );
@@ -46,8 +51,23 @@ export function LazyRoute({ children }: { children: ReactNode }) {
  */
 export const routes: RouteObject[] = [
   {
+    path: "/login",
+    element: (
+      <PublicOnlyGuard>
+        <LazyRoute>
+          <LoginPage />
+        </LazyRoute>
+      </PublicOnlyGuard>
+    ),
+    errorElement: <RouteErrorBoundary />,
+  },
+  {
     path: "/",
-    element: <AdminLayout />,
+    element: (
+      <AuthGuard>
+        <AdminLayout />
+      </AuthGuard>
+    ),
     errorElement: <RouteErrorBoundary />,
     children: [
       {

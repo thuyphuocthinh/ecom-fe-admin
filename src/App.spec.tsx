@@ -1,14 +1,23 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, beforeEach } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { session } from "@/libs/api";
 import { App } from "./App";
 
 describe("Admin Shell Integration Test", () => {
+  beforeEach(() => {
+    // Authenticated admin session for shell navigation testing
+    session.set({
+      accessToken: "mock-admin-access-token",
+      refreshToken: "mock-admin-refresh-token",
+    });
+  });
+
   it("renders Admin Shell layout with sidebar and header", async () => {
     render(<App />);
 
     // Brand and navigation in sidebar
-    const sidebar = screen.getByTestId("sidebar");
+    const sidebar = await screen.findByTestId("sidebar");
     expect(within(sidebar).getByText("Ecom")).toBeInTheDocument();
     expect(within(sidebar).getByText("Quản trị")).toBeInTheDocument();
     expect(within(sidebar).getByText("Tổng quan")).toBeInTheDocument();
@@ -24,7 +33,7 @@ describe("Admin Shell Integration Test", () => {
     render(<App />);
 
     // Click 'Đơn hàng' in sidebar
-    const sidebar = screen.getByTestId("sidebar");
+    const sidebar = await screen.findByTestId("sidebar");
     const ordersLink = within(sidebar).getByRole("link", { name: /đơn hàng/i });
     await user.click(ordersLink);
 

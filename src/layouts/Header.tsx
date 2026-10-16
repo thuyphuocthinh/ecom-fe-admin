@@ -1,9 +1,15 @@
+import { useState, useRef, useEffect } from "react";
 import { Icon } from "@/components/common/Icon";
+import { Badge } from "@/components/ui";
 import { useAdminUI } from "@/context/AdminUIContext";
+import { useAuth } from "@/features/auth/context/AuthContext";
 import { Breadcrumbs } from "./Breadcrumbs";
 
 export function Header() {
   const { toggleSidebar, isCollapsed, toggleCmd, theme, setTheme } = useAdminUI();
+  const { user, logout } = useAuth();
+  const [isProfileOpen, setIsProfileOpen] = useState(false);
+  const profileRef = useRef<HTMLDivElement>(null);
 
   const handleToggleTheme = () => {
     if (theme === "dark") {
@@ -12,6 +18,33 @@ export function Header() {
       setTheme("dark");
     }
   };
+
+  // Close profile dropdown on click outside
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (
+        profileRef.current &&
+        !profileRef.current.contains(event.target as Node)
+      ) {
+        setIsProfileOpen(false);
+      }
+    }
+    if (isProfileOpen) {
+      document.addEventListener("mousedown", handleClickOutside);
+    }
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, [isProfileOpen]);
+
+  const displayName = user?.displayName || "Quản trị viên";
+  const userEmail = user?.email || "admin@ecom.local";
+  const initials = displayName
+    .split(" ")
+    .filter(Boolean)
+    .slice(-2)
+    .map((w) => w[0]?.toUpperCase())
+    .join("") || "AD";
 
   return (
     <header className="h-12 shrink-0 bg-[var(--surface)] border-b border-[var(--line)] flex items-center justify-between px-4 z-20">
@@ -82,11 +115,71 @@ export function Header() {
           )}
         </button>
 
-        {/* Profile Avatar */}
-        <div className="flex items-center gap-2 pl-1 cursor-pointer">
-          <div className="w-7 h-7 rounded-full bg-[var(--accent-soft)] text-[var(--accent-text)] grid place-items-center text-xs font-bold ring-1 ring-[var(--line)]">
-            AD
-          </div>
+        {/* Profile Avatar & Dropdown */}
+        <div className="relative pl-1" ref={profileRef}>
+          <button
+            type="button"
+            onClick={() => setIsProfileOpen((prev) => !prev)}
+            aria-expanded={isProfileOpen}
+            aria-haspopup="true"
+            aria-label="Menu tài khoản quản trị"
+            className="flex items-center gap-2 p-0.5 rounded-full hover:ring-2 hover:ring-[var(--accent)] cursor-pointer transition-all focus:outline-none"
+          >
+            {user?.avatarUrl ? (
+              <img
+                src={user.avatarUrl}
+                alt={displayName}
+                className="w-7 h-7 rounded-full object-cover ring-1 ring-[var(--line)]"
+              />
+            ) : (
+              <div className="w-7 h-7 rounded-full bg-[var(--accent-soft)] text-[var(--accent-text)] grid place-items-center text-xs font-bold ring-1 ring-[var(--line)]">
+                {initials}
+              </div>
+            )}
+          </button>
+
+          {/* Account Dropdown Menu */}
+          {isProfileOpen && (
+            <div
+              role="menu"
+              className="absolute right-0 top-full mt-2 w-64 rounded-xl bg-[var(--surface)] border border-[var(--line-strong)] shadow-xl p-2 z-50 animate-in fade-in zoom-in-95 duration-150"
+            >
+              {/* User info header */}
+              <div className="px-3 py-2.5 border-b border-[var(--line)] mb-1">
+                <div className="flex items-center gap-2">
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-1.5">
+                      <p className="text-xs font-semibold text-[var(--fg)] truncate">
+                        {displayName}
+                      </p>
+                      <Badge tone="info" className="text-[10px] px-1 py-0">
+                        {user?.role || "ADMIN"}
+                      </Badge>
+                    </div>
+                    <p className="text-[11px] text-[var(--muted)] truncate mt-0.5">
+                      {userEmail}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Menu items */}
+              <div className="py-1">
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setIsProfileOpen(false);
+                    logout();
+                  }}
+                  className="w-full flex items-center gap-2 px-3 py-2 text-xs font-medium text-[var(--bad)] rounded-md hover:bg-[var(--bad-bg)] cursor-pointer transition-colors"
+                >
+                  <Icon name="x" className="w-3.5 h-3.5" />
+                  <span>Đăng xuất</span>
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </header>
