@@ -1,0 +1,173 @@
+import { useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router";
+import {
+  LayoutDashboard,
+  ShoppingBag,
+  Package,
+  FolderTree,
+  Boxes,
+  Users,
+  Settings,
+  Search,
+  CornerDownLeft,
+} from "lucide-react";
+import { useAdminUI } from "@/context/AdminUIContext";
+
+interface NavCommand {
+  id: string;
+  title: string;
+  path: string;
+  category: string;
+  icon: React.ComponentType<{ className?: string }>;
+}
+
+const COMMANDS: NavCommand[] = [
+  { id: "nav-dash", title: "Bảng điều khiển (Dashboard)", path: "/", category: "Trang", icon: LayoutDashboard },
+  { id: "nav-orders", title: "Quản lý Đơn hàng (Orders)", path: "/orders", category: "Trang", icon: ShoppingBag },
+  { id: "nav-prods", title: "Sản phẩm & Biến thể SKU", path: "/products", category: "Trang", icon: Package },
+  { id: "nav-cats", title: "Cây Danh mục Sản phẩm", path: "/categories", category: "Trang", icon: FolderTree },
+  { id: "nav-inv", title: "Quản lý Kho hàng (Inventory)", path: "/inventory", category: "Trang", icon: Boxes },
+  { id: "nav-users", title: "Khách hàng & Khóa tài khoản", path: "/users", category: "Trang", icon: Users },
+  { id: "nav-settings", title: "Cấu hình & Kết nối API", path: "/settings", category: "Cài đặt", icon: Settings },
+];
+
+export function CommandPalette() {
+  const { isCmdOpen, setIsCmdOpen } = useAdminUI();
+  const [query, setQuery] = useState("");
+  const [selectedIndex, setSelectedIndex] = useState(0);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const navigate = useNavigate();
+
+  const filtered = COMMANDS.filter((cmd) =>
+    cmd.title.toLowerCase().includes(query.toLowerCase())
+  );
+
+  useEffect(() => {
+    if (!isCmdOpen) return;
+    const handleGlobalKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setIsCmdOpen(false);
+      }
+    };
+    window.addEventListener("keydown", handleGlobalKeyDown);
+    return () => window.removeEventListener("keydown", handleGlobalKeyDown);
+  }, [isCmdOpen, setIsCmdOpen]);
+
+  useEffect(() => {
+    if (isCmdOpen) {
+      setQuery("");
+      setSelectedIndex(0);
+      setTimeout(() => inputRef.current?.focus(), 50);
+    }
+  }, [isCmdOpen]);
+
+  useEffect(() => {
+    setSelectedIndex(0);
+  }, [query]);
+
+  const handleSelect = (cmd: NavCommand) => {
+    setIsCmdOpen(false);
+    navigate(cmd.path);
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === "Escape") {
+      setIsCmdOpen(false);
+    } else if (e.key === "ArrowDown") {
+      e.preventDefault();
+      setSelectedIndex((prev) => (prev + 1) % (filtered.length || 1));
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      setSelectedIndex((prev) => (prev - 1 + filtered.length) % (filtered.length || 1));
+    } else if (e.key === "Enter" && filtered[selectedIndex]) {
+      e.preventDefault();
+      handleSelect(filtered[selectedIndex]);
+    }
+  };
+
+  if (!isCmdOpen) return null;
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Tìm kiếm nhanh"
+      className="fixed inset-0 z-50 flex items-start justify-center pt-20 px-4 bg-black/50 backdrop-blur-sm"
+      onClick={() => setIsCmdOpen(false)}
+    >
+      <div
+        className="w-full max-w-xl rounded-xl border border-[var(--line-strong)] bg-[var(--surface)] text-[var(--fg)] shadow-2xl overflow-hidden flex flex-col"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-center gap-3 px-4 h-12 border-b border-[var(--line)]">
+          <Search className="w-4 h-4 text-[var(--muted)] shrink-0" />
+          <input
+            ref={inputRef}
+            type="text"
+            role="combobox"
+            aria-expanded="true"
+            aria-controls="palette-list"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={handleKeyDown}
+            placeholder="Tìm trang, sản phẩm, đơn hàng, khách hàng…"
+            className="flex-1 bg-transparent text-sm text-[var(--fg)] placeholder:text-[var(--muted)] outline-none"
+          />
+          <kbd className="px-1.5 py-0.5 rounded text-[11px] font-mono border border-[var(--line)] bg-[var(--subtle)] text-[var(--muted)]">
+            Esc
+          </kbd>
+        </div>
+
+        <div
+          id="palette-list"
+          role="listbox"
+          className="p-2 max-h-72 overflow-y-auto space-y-1"
+        >
+          {filtered.length === 0 ? (
+            <div className="py-8 text-center text-xs text-[var(--muted)]">
+              Không tìm thấy lệnh hoặc trang phù hợp.
+            </div>
+          ) : (
+            filtered.map((cmd, idx) => {
+              const Icon = cmd.icon;
+              const isSelected = idx === selectedIndex;
+              return (
+                <div
+                  key={cmd.id}
+                  role="option"
+                  aria-selected={isSelected}
+                  onClick={() => handleSelect(cmd)}
+                  onMouseEnter={() => setSelectedIndex(idx)}
+                  className={`flex items-center justify-between px-3 py-2.5 rounded-lg text-xs font-medium cursor-pointer transition-colors ${
+                    isSelected
+                      ? "bg-[var(--accent-soft)] text-[var(--accent-text)]"
+                      : "text-[var(--fg)] hover:bg-[var(--subtle)]"
+                  }`}
+                >
+                  <div className="flex items-center gap-2.5">
+                    <Icon className="w-4 h-4 shrink-0 opacity-80" />
+                    <span>{cmd.title}</span>
+                  </div>
+                  {isSelected && (
+                    <span className="flex items-center gap-1 text-[10px] text-[var(--muted)] font-mono">
+                      <span>Mở</span>
+                      <CornerDownLeft className="w-3 h-3" />
+                    </span>
+                  )}
+                </div>
+              );
+            })
+          )}
+        </div>
+
+        <div className="px-4 h-9 border-t border-[var(--line)] flex items-center justify-between text-[11px] text-[var(--muted)] bg-[var(--subtle)]">
+          <div className="flex items-center gap-3">
+            <span><kbd className="font-mono">↑</kbd> <kbd className="font-mono">↓</kbd> để di chuyển</span>
+            <span><kbd className="font-mono">Enter</kbd> để chọn</span>
+          </div>
+          <span>Ecom Navigation</span>
+        </div>
+      </div>
+    </div>
+  );
+}

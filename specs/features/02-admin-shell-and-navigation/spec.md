@@ -1,0 +1,101 @@
+# Spec: Admin Shell Layout & Global Navigation
+
+> **Decisions**:
+> **Contracts**:
+
+## Overview
+
+Xây dựng hệ thống khung giao diện toàn cục (Admin Shell Layout) và điều hướng chuẩn Enterprise UX cho ứng dụng quản trị Ecom:
+Bao gồm thanh bên Sidebar thông minh có thể thu gọn (với phím tắt `[`), thanh Header tích hợp Breadcrumbs động, hộp tìm kiếm lệnh Command Palette (`Ctrl + K`), hệ thống chuyển đổi chủ đề (Sáng / Tối / Hệ thống) và mật độ bảng (Comfortable / Compact).
+
+## Feature Type
+
+<!-- Check one to determine which review steps are required -->
+- [ ] Small bugfix (< 30 min) — commit message only, no spec needed
+- [x] Simple UI / Logic feature — basic review
+- [ ] Feature with API / business logic — + test review
+- [ ] Sensitive feature (auth, payment, data export) — + security review
+- [ ] Large refactor — + performance review
+
+## User Stories
+
+- Là một Quản trị viên, tôi muốn có một thanh bên hiển thị rõ các phân hệ (Dashboard, Đơn hàng, Sản phẩm, Danh mục, Kho, Khách hàng, Cài đặt) và có thể thu gọn bằng nút hoặc phím tắt `[` để mở rộng không gian hiển thị bảng dữ liệu.
+- Là một Quản trị viên, tôi muốn nhấn `Ctrl + K` (hoặc `Cmd + K`) ở bất kỳ đâu để mở hộp tìm kiếm và nhảy nhanh đến trang mong muốn bằng bàn phím.
+- Là một Quản trị viên, tôi muốn chuyển đổi giao diện Sáng / Tối và chế độ hiển thị bảng Gọn (Compact) / Thoải mái (Comfortable) và lựa chọn này được lưu lại trên máy của tôi.
+
+## User Journey & Navigation Flow
+
+```mermaid
+flowchart TD
+    User["Quản trị viên"] --> Shell["AdminLayout (Shell)"]
+    Shell --> Sidebar["Sidebar Nav (Phím tắt '[')"]
+    Shell --> Header["Top Header & Breadcrumbs"]
+    Header --> CmdK["Command Palette ('Ctrl+K')"]
+    Header --> ThemeSwitch["Theme & Density Switcher"]
+    Sidebar --> NavRoute["Chuyển Route (React Router)"]
+    CmdK --> NavRoute
+```
+
+## Component Architecture
+
+```
+src/
+├── layouts/
+│   ├── AdminLayout.tsx         ← Shell container (Sidebar + Header + Breadcrumbs + Outlet)
+│   ├── Sidebar.tsx             ← Collapsible sidebar with navigation items & badges
+│   ├── Header.tsx              ← Top navbar with search trigger, theme switcher, breadcrumbs
+│   ├── Breadcrumbs.tsx         ← Dynamic path indicators
+│   └── CommandPalette.tsx      ← Ctrl+K modal for rapid keyboard navigation
+├── context/
+│   └── AdminUIContext.tsx      ← State: isCollapsed, theme, density, activeTab
+└── components/
+    └── ui/
+        ├── Badge.tsx           ← Status badge primitive
+        └── Popover.tsx         ← Flyout / Menu popover primitive
+```
+
+## Acceptance Criteria
+
+### AC-1: Khung Shell & Điều hướng Sidebar
+Given người dùng truy cập trang quản trị
+When AdminLayout được render
+Then Sidebar hiển thị đầy đủ các mục: Dashboard, Đơn hàng, Sản phẩm, Danh mục, Kho hàng, Khách hàng, Cài đặt kèm icon tương ứng và mục đang chọn có style active nổi bật.
+
+### AC-2: Thu gọn Sidebar & Phím tắt '['
+Given người dùng đang ở giao diện Admin
+When bấm nút toggle hoặc gõ phím `[` trên bàn phím
+Then Sidebar chuyển đổi trạng thái giữa mở rộng (`w-60`) và thu gọn (`w-16`), ẩn/hiện nhãn văn bản và lưu trạng thái vào `localStorage`.
+
+### AC-3: Command Palette (`Ctrl + K`)
+Given người dùng nhấn tổ hợp phím `Ctrl+K` (hoặc `Cmd+K`) hoặc click vào ô tìm kiếm nhanh
+When modal Command Palette mở ra
+Then ô input được tự động focus, người dùng có thể gõ từ khóa tìm trang và điều hướng bằng phím mũi tên `↑` `↓` và `Enter`.
+
+### AC-4: Chuyển đổi Theme Sáng / Tối / Hệ thống
+Given người dùng tương tác với nút chuyển đổi Theme
+When chọn chế độ "dark" hoặc "light"
+Then class `dark` được cập nhật trên thẻ `<html>`, màu sắc biến CSS thay đổi tức thì và giá trị được lưu vào `localStorage`.
+
+### AC-5: Cấu hình Mật độ hiển thị Bảng (Density)
+Given người dùng chọn chế độ mật độ dòng
+When chọn "compact" hoặc "comfortable"
+Then biến CSS `--row-y` thay đổi (6px cho compact, 10px cho comfortable) giúp tối ưu số dòng hiển thị trên một màn hình.
+
+## Technical Constraints
+
+- Sử dụng `react-router` cho cơ chế định tuyến client-side.
+- Bắt sự kiện phím tắt toàn cục an toàn (`keydown`), không can thiệp khi người dùng đang nhập liệu trong `<input>` hoặc `<textarea>`.
+- Đảm bảo tính tiếp cận (Accessibility - a11y): các nút có nhãn `aria-label`, phím tắt `Esc` đóng modal, và focus trap khi mở Command Palette.
+
+## Out of Scope
+
+- Dữ liệu chi tiết từ server backend (sẽ được tích hợp trong các feature phân hệ tiếp theo).
+
+## Open Questions
+
+- Không còn câu hỏi tồn đọng.
+
+## Changelog
+
+<!-- Lines are appended by `speckit-ai done`. Do not edit by hand. -->
+- 2026-10-16 · 02-admin-shell-and-navigation · Trang quản trị cần khung điều hướng thống nhất, chuẩn Enterprise UX như thiết kế tại ecom-admin.html: · review: code, test, security, performance · chi tiết: .history/2026-10-16-02-admin-shell-and-navigation
