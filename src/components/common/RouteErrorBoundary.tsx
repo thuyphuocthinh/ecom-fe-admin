@@ -3,7 +3,7 @@ import { Icon } from "./Icon";
 import { Button } from "@/components/ui/Button";
 
 export interface RouteErrorBoundaryProps {
-  children: ReactNode;
+  children?: ReactNode;
   fallback?: ReactNode;
 }
 

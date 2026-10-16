@@ -1,5 +1,9 @@
 import { lazy, Suspense, type ReactNode } from "react";
-import { Routes, Route } from "react-router";
+import {
+  createBrowserRouter,
+  useRoutes,
+  type RouteObject,
+} from "react-router";
 import { AdminLayout } from "@/layouts/AdminLayout";
 import { PageLoader } from "@/components/common/PageLoader";
 import { RouteErrorBoundary } from "@/components/common/RouteErrorBoundary";
@@ -36,76 +40,93 @@ export function LazyRoute({ children }: { children: ReactNode }) {
   );
 }
 
+/**
+ * Modern Object-based Router Definitions (RouteObject[]).
+ * Provides clear, centralized, and type-safe route objects configuration.
+ */
+export const routes: RouteObject[] = [
+  {
+    path: "/",
+    element: <AdminLayout />,
+    errorElement: <RouteErrorBoundary />,
+    children: [
+      {
+        index: true,
+        element: (
+          <LazyRoute>
+            <DashboardPage />
+          </LazyRoute>
+        ),
+      },
+      {
+        path: "orders",
+        element: (
+          <LazyRoute>
+            <OrdersPage />
+          </LazyRoute>
+        ),
+      },
+      {
+        path: "products",
+        element: (
+          <LazyRoute>
+            <ProductsPage />
+          </LazyRoute>
+        ),
+      },
+      {
+        path: "categories",
+        element: (
+          <LazyRoute>
+            <CategoriesPage />
+          </LazyRoute>
+        ),
+      },
+      {
+        path: "users",
+        element: (
+          <LazyRoute>
+            <UsersPage />
+          </LazyRoute>
+        ),
+      },
+      {
+        path: "inventory",
+        element: (
+          <LazyRoute>
+            <InventoryPage />
+          </LazyRoute>
+        ),
+      },
+      {
+        path: "settings",
+        element: (
+          <LazyRoute>
+            <SettingsPage />
+          </LazyRoute>
+        ),
+      },
+      {
+        path: "*",
+        element: (
+          <PlaceholderPage
+            title="Không tìm thấy trang"
+            description="Trang bạn tìm kiếm không tồn tại trong hệ thống quản trị"
+          />
+        ),
+      },
+    ],
+  },
+];
+
+/**
+ * Browser Router instance built from the route objects tree.
+ */
+export const router = createBrowserRouter(routes);
+
+/**
+ * Hook-based route renderer for embedding routes inside BrowserRouter/MemoryRouter.
+ */
 export function AppRoutes() {
-  return (
-    <Routes>
-      <Route path="/" element={<AdminLayout />}>
-        <Route
-          index
-          element={
-            <LazyRoute>
-              <DashboardPage />
-            </LazyRoute>
-          }
-        />
-        <Route
-          path="orders"
-          element={
-            <LazyRoute>
-              <OrdersPage />
-            </LazyRoute>
-          }
-        />
-        <Route
-          path="products"
-          element={
-            <LazyRoute>
-              <ProductsPage />
-            </LazyRoute>
-          }
-        />
-        <Route
-          path="categories"
-          element={
-            <LazyRoute>
-              <CategoriesPage />
-            </LazyRoute>
-          }
-        />
-        <Route
-          path="users"
-          element={
-            <LazyRoute>
-              <UsersPage />
-            </LazyRoute>
-          }
-        />
-        <Route
-          path="inventory"
-          element={
-            <LazyRoute>
-              <InventoryPage />
-            </LazyRoute>
-          }
-        />
-        <Route
-          path="settings"
-          element={
-            <LazyRoute>
-              <SettingsPage />
-            </LazyRoute>
-          }
-        />
-        <Route
-          path="*"
-          element={
-            <PlaceholderPage
-              title="Không tìm thấy trang"
-              description="Trang bạn tìm kiếm không tồn tại trong hệ thống quản trị"
-            />
-          }
-        />
-      </Route>
-    </Routes>
-  );
+  return useRoutes(routes);
 }
