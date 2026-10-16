@@ -31,6 +31,10 @@ import { FolderIcon } from "./folder";
 import { FolderOpenIcon } from "./folder-open";
 import { TagIcon } from "./tag";
 
+import { TruckIcon } from "./truck";
+import { PackageCheckIcon } from "./package-check";
+import { EllipsisIcon } from "./ellipsis";
+
 export const icons = {
   dashboard: DashboardIcon,
   orders: OrdersIcon,
@@ -64,6 +68,9 @@ export const icons = {
   folder: FolderIcon,
   "folder-open": FolderOpenIcon,
   tag: TagIcon,
+  truck: TruckIcon,
+  "package-check": PackageCheckIcon,
+  ellipsis: EllipsisIcon,
 } as const;
 
 export type IconName = keyof typeof icons;
@@ -101,4 +108,7 @@ export {
   FolderIcon,
   FolderOpenIcon,
   TagIcon,
+  TruckIcon,
+  PackageCheckIcon,
+  EllipsisIcon,
 };

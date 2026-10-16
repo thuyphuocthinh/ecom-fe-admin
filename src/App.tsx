@@ -4,6 +4,7 @@ import { queryClient } from "@/libs/queryClient";
 import { AdminUIProvider } from "@/context/AdminUIContext";
 import { AdminLayout } from "@/layouts/AdminLayout";
 import { DashboardPage } from "@/pages/DashboardPage";
+import { OrdersPage } from "@/pages/OrdersPage";
 import { ProductsPage } from "@/pages/ProductsPage";
 import { CategoriesPage } from "@/pages/CategoriesPage";
 import { PlaceholderPage } from "@/pages/PlaceholderPage";
@@ -19,15 +20,7 @@ export function App() {
         <Routes>
           <Route path="/" element={<AdminLayout />}>
             <Route index element={<DashboardPage />} />
-            <Route
-              path="orders"
-              element={
-                <PlaceholderPage
-                  title="Quản lý Đơn hàng (Orders)"
-                  description="Theo dõi đơn hàng, trạng thái thanh toán và điều phối vận chuyển"
-                />
-              }
-            />
+            <Route path="orders" element={<OrdersPage />} />
             <Route path="products" element={<ProductsPage />} />
             <Route path="categories" element={<CategoriesPage />} />
             <Route

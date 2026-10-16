@@ -29,7 +29,7 @@ describe("Admin Shell Integration Test", () => {
     await user.click(ordersLink);
 
     expect(
-      screen.getByRole("heading", { level: 1, name: /quản lý đơn hàng \(orders\)/i })
+      screen.getByRole("heading", { level: 1, name: /quản lý đơn hàng/i })
     ).toBeInTheDocument();
   });
 });
