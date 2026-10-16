@@ -16,9 +16,6 @@ export function useUserMutations() {
       invalidate();
       toast.success(`Đã khóa tài khoản ${user.name}`);
     },
-    onError: (error) => {
-      toast.error(error instanceof Error ? error.message : "Không thể khóa tài khoản");
-    },
   });
 
   const reinstateUser = useMutation({
@@ -26,9 +23,6 @@ export function useUserMutations() {
     onSuccess: (user) => {
       invalidate();
       toast.success(`Đã mở khóa tài khoản ${user.name}`);
-    },
-    onError: (error) => {
-      toast.error(error instanceof Error ? error.message : "Không thể mở khóa tài khoản");
     },
   });
 
@@ -38,9 +32,6 @@ export function useUserMutations() {
       invalidate();
       toast.success(`Đã khóa ${count} tài khoản`);
     },
-    onError: (error) => {
-      toast.error(error instanceof Error ? error.message : "Lỗi khi khóa hàng loạt");
-    },
   });
 
   const bulkReinstate = useMutation({
@@ -48,9 +39,6 @@ export function useUserMutations() {
     onSuccess: (count) => {
       invalidate();
       toast.success(`Đã mở khóa ${count} tài khoản`);
-    },
-    onError: (error) => {
-      toast.error(error instanceof Error ? error.message : "Lỗi khi mở khóa hàng loạt");
     },
   });
 

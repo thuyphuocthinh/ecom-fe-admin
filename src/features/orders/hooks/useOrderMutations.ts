@@ -20,9 +20,6 @@ export function useOrderMutations() {
       invalidateOrders();
       toast.success(`Đơn #${order.shortCode} đã chuyển sang đang giao`);
     },
-    onError: (err: Error) => {
-      toast.error(err.message || "Không thể chuyển trạng thái giao hàng");
-    },
   });
 
   const deliverOrder = useMutation({
@@ -30,9 +27,6 @@ export function useOrderMutations() {
     onSuccess: (order) => {
       invalidateOrders();
       toast.success(`Đơn #${order.shortCode} đã giao xong`);
-    },
-    onError: (err: Error) => {
-      toast.error(err.message || "Không thể xác nhận giao hàng");
     },
   });
 
@@ -51,9 +45,6 @@ export function useOrderMutations() {
           ? "chuyển sang đang giao"
           : "xác nhận đã giao xong";
       toast.success(`Đã ${actionText} cho ${ids.length} đơn hàng`);
-    },
-    onError: (err: Error) => {
-      toast.error(err.message || "Không thể thực hiện thao tác hàng loạt");
     },
   });
 
