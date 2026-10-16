@@ -9,6 +9,7 @@ import { ProductsPage } from "@/pages/ProductsPage";
 import { CategoriesPage } from "@/pages/CategoriesPage";
 import { UsersPage } from "@/pages/UsersPage";
 import { InventoryPage } from "@/pages/InventoryPage";
+import { SettingsPage } from "@/pages/SettingsPage";
 import { PlaceholderPage } from "@/pages/PlaceholderPage";
 
 import { ToastHost } from "@/components/common/ToastHost";
@@ -27,15 +28,7 @@ export function App() {
             <Route path="categories" element={<CategoriesPage />} />
             <Route path="users" element={<UsersPage />} />
             <Route path="inventory" element={<InventoryPage />} />
-            <Route
-              path="settings"
-              element={
-                <PlaceholderPage
-                  title="Cấu hình & Kết nối API"
-                  description="Cài đặt kết nối NestJS backend, Admin Token và chế độ dữ liệu"
-                />
-              }
-            />
+            <Route path="settings" element={<SettingsPage />} />
             <Route
               path="*"
               element={
