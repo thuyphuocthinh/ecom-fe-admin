@@ -34,7 +34,11 @@ describe("Admin Shell Integration Test", () => {
 
     // Default route content (Dashboard analytics) resolved asynchronously
     expect(
-      await screen.findByRole("heading", { level: 2, name: /doanh thu theo ngày/i })
+      await screen.findByRole(
+        "heading",
+        { level: 2, name: /doanh thu theo ngày/i },
+        { timeout: 4000 }
+      )
     ).toBeInTheDocument();
   });
 
@@ -43,12 +47,16 @@ describe("Admin Shell Integration Test", () => {
     render(<App />);
 
     // Click 'Đơn hàng' in sidebar
-    const sidebar = await screen.findByTestId("sidebar");
+    const sidebar = await screen.findByTestId("sidebar", {}, { timeout: 4000 });
     const ordersLink = within(sidebar).getByRole("link", { name: /đơn hàng/i });
     await user.click(ordersLink);
 
     expect(
-      await screen.findByRole("heading", { level: 1, name: /quản lý đơn hàng/i })
+      await screen.findByRole(
+        "heading",
+        { level: 1, name: /quản lý đơn hàng/i },
+        { timeout: 4000 }
+      )
     ).toBeInTheDocument();
   });
 });

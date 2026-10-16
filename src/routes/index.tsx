@@ -33,6 +33,9 @@ export const UsersPage = lazy(() =>
 export const InventoryPage = lazy(() =>
   import("@/pages/InventoryPage").then((m) => ({ default: m.InventoryPage }))
 );
+export const VouchersPage = lazy(() =>
+  import("@/pages/VouchersPage").then((m) => ({ default: m.VouchersPage }))
+);
 export const SettingsPage = lazy(() =>
   import("@/pages/SettingsPage").then((m) => ({ default: m.SettingsPage }))
 );
@@ -115,6 +118,14 @@ export const routes: RouteObject[] = [
         element: (
           <LazyRoute>
             <InventoryPage />
+          </LazyRoute>
+        ),
+      },
+      {
+        path: "vouchers",
+        element: (
+          <LazyRoute>
+            <VouchersPage />
           </LazyRoute>
         ),
       },

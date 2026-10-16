@@ -20,6 +20,7 @@ describe("Sidebar Component", () => {
     expect(screen.getByText("Sản phẩm & SKU")).toBeInTheDocument();
     expect(screen.getByText("Danh mục")).toBeInTheDocument();
     expect(screen.getByText("Kho hàng (Inventory)")).toBeInTheDocument();
+    expect(screen.getByText("Voucher & Giảm giá")).toBeInTheDocument();
     expect(screen.getByText("Khách hàng & Khóa")).toBeInTheDocument();
     expect(screen.getByText("Cấu hình & Kết nối")).toBeInTheDocument();
   });
