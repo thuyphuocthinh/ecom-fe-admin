@@ -37,6 +37,7 @@ import { EllipsisIcon } from "./ellipsis";
 import { UserXIcon } from "./user-x";
 import { UserCheckIcon } from "./user-check";
 import { ShoppingBagIcon } from "./shopping-bag";
+import { DownloadIcon } from "./download";
 
 export const icons = {
   dashboard: DashboardIcon,
@@ -77,6 +78,7 @@ export const icons = {
   "user-x": UserXIcon,
   "user-check": UserCheckIcon,
   "shopping-bag": ShoppingBagIcon,
+  download: DownloadIcon,
 };
 
 export type IconName = keyof typeof icons;
@@ -120,4 +122,5 @@ export {
   UserXIcon,
   UserCheckIcon,
   ShoppingBagIcon,
+  DownloadIcon,
 };

@@ -8,6 +8,7 @@ import { OrdersPage } from "@/pages/OrdersPage";
 import { ProductsPage } from "@/pages/ProductsPage";
 import { CategoriesPage } from "@/pages/CategoriesPage";
 import { UsersPage } from "@/pages/UsersPage";
+import { InventoryPage } from "@/pages/InventoryPage";
 import { PlaceholderPage } from "@/pages/PlaceholderPage";
 
 import { ToastHost } from "@/components/common/ToastHost";
@@ -25,15 +26,7 @@ export function App() {
             <Route path="products" element={<ProductsPage />} />
             <Route path="categories" element={<CategoriesPage />} />
             <Route path="users" element={<UsersPage />} />
-            <Route
-              path="inventory"
-              element={
-                <PlaceholderPage
-                  title="Quản lý Kho hàng (Inventory)"
-                  description="Kiểm soát số lượng tồn kho thực tế, số lượng giữ chỗ và cảnh báo hết hàng"
-                />
-              }
-            />
+            <Route path="inventory" element={<InventoryPage />} />
             <Route
               path="settings"
               element={
