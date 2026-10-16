@@ -10,3 +10,9 @@ export const categoryFormSchema = z.object({
 });
 
 export type CategoryFormValues = z.infer<typeof categoryFormSchema>;
+
+export const moveCategorySchema = z.object({
+  parentId: z.string().nullable().optional(),
+});
+
+export type MoveCategoryValues = z.infer<typeof moveCategorySchema>;

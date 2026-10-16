@@ -1,6 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
 import { Icon } from "@/components/common/Icon";
 import { Button, Input, Select, Textarea } from "@/components/ui";
+import { productFormSchema, type ProductFormValues } from "../schemas/product.schema";
 import type { CategoryOption, Product, ProductFormData } from "../types/product.types";
 
 export interface ProductDialogProps {
@@ -20,45 +23,55 @@ export function ProductDialog({
   onSubmit,
   isSubmitting = false,
 }: ProductDialogProps) {
-  const [name, setName] = useState("");
-  const [categoryId, setCategoryId] = useState("");
-  const [thumbnail, setThumbnail] = useState("");
-  const [description, setDescription] = useState("");
-
-  // First SKU (for create mode)
-  const [skuCode, setSkuCode] = useState("");
-  const [price, setPrice] = useState("");
-  const [compareAtPrice, setCompareAtPrice] = useState("");
-  const [totalStock, setTotalStock] = useState("");
-  const [formError, setFormError] = useState<string | null>(null);
-
-  const nameInputRef = useRef<HTMLInputElement>(null);
+  const {
+    register,
+    handleSubmit,
+    reset,
+    setFocus,
+    formState: { errors },
+  } = useForm<ProductFormValues>({
+    resolver: zodResolver(productFormSchema),
+    mode: "onTouched",
+    defaultValues: {
+      name: "",
+      categoryId: "",
+      thumbnail: "",
+      description: "",
+      skuCode: "",
+      price: undefined,
+      compareAtPrice: undefined,
+      totalStock: undefined,
+    },
+  });
 
   useEffect(() => {
     if (isOpen) {
-      setFormError(null);
       if (product) {
-        setName(product.name);
-        setCategoryId(product.categoryId);
-        setThumbnail(product.thumbnail || "");
-        setDescription(product.description || "");
-        setSkuCode("");
-        setPrice("");
-        setCompareAtPrice("");
-        setTotalStock("");
+        reset({
+          name: product.name,
+          categoryId: product.categoryId,
+          thumbnail: product.thumbnail || "",
+          description: product.description || "",
+          skuCode: "",
+          price: undefined,
+          compareAtPrice: undefined,
+          totalStock: undefined,
+        });
       } else {
-        setName("");
-        setCategoryId(categories[0]?.id || "");
-        setThumbnail("");
-        setDescription("");
-        setSkuCode("");
-        setPrice("");
-        setCompareAtPrice("");
-        setTotalStock("");
+        reset({
+          name: "",
+          categoryId: categories[0]?.id || "",
+          thumbnail: "",
+          description: "",
+          skuCode: "",
+          price: undefined,
+          compareAtPrice: undefined,
+          totalStock: undefined,
+        });
       }
-      setTimeout(() => nameInputRef.current?.focus(), 50);
+      setTimeout(() => setFocus("name"), 50);
     }
-  }, [isOpen, product, categories]);
+  }, [isOpen, product, categories, reset, setFocus]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -73,43 +86,23 @@ export function ProductDialog({
 
   if (!isOpen) return null;
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setFormError(null);
-
-    const trimmedName = name.trim();
-    if (!trimmedName) {
-      setFormError("Vui lòng nhập tên sản phẩm.");
-      return;
-    }
-    if (!categoryId) {
-      setFormError("Vui lòng chọn danh mục.");
-      return;
-    }
-
+  const onFormSubmit = async (data: ProductFormValues) => {
     const payload: ProductFormData = {
-      name: trimmedName,
-      categoryId,
-      thumbnail: thumbnail.trim() || undefined,
-      description: description.trim() || undefined,
+      name: data.name.trim(),
+      categoryId: data.categoryId,
+      thumbnail: data.thumbnail?.trim() || undefined,
+      description: data.description?.trim() || undefined,
     };
 
-    if (!product) {
-      const code = skuCode.trim();
-      const p = price ? parseInt(price, 10) : undefined;
-      const cmp = compareAtPrice ? parseInt(compareAtPrice, 10) : undefined;
-      const stock = totalStock ? parseInt(totalStock, 10) : 0;
+    const hasPrice = typeof data.price === "number" && !Number.isNaN(data.price);
+    const hasCompare = typeof data.compareAtPrice === "number" && !Number.isNaN(data.compareAtPrice);
+    const hasStock = typeof data.totalStock === "number" && !Number.isNaN(data.totalStock);
 
-      if (code || p !== undefined) {
-        if (!code || p === undefined || Number.isNaN(p) || p <= 0) {
-          setFormError("Nhập đủ mã SKU và giá bán hợp lệ (> 0), hoặc để trống cả hai.");
-          return;
-        }
-        payload.skuCode = code;
-        payload.price = p;
-        payload.compareAtPrice = cmp;
-        payload.totalStock = stock;
-      }
+    if (!product && data.skuCode && hasPrice) {
+      payload.skuCode = data.skuCode.trim().toUpperCase();
+      payload.price = data.price;
+      payload.compareAtPrice = hasCompare ? data.compareAtPrice : undefined;
+      payload.totalStock = hasStock ? data.totalStock : 0;
     }
 
     await onSubmit(payload);
@@ -144,23 +137,16 @@ export function ProductDialog({
         </div>
 
         {/* Form Body */}
-        <form onSubmit={handleSubmit} className="flex flex-col min-h-0 flex-1">
+        <form onSubmit={handleSubmit(onFormSubmit)} noValidate className="flex flex-col min-h-0 flex-1">
           <div className="p-4 space-y-4 overflow-y-auto flex-1">
-            {formError && (
-              <div className="p-2.5 rounded-md bg-[var(--bad-bg)] text-[var(--bad)] text-xs font-medium">
-                {formError}
-              </div>
-            )}
-
             {/* Product Name */}
             <Input
               id="fProductName"
-              ref={nameInputRef}
               label="Tên sản phẩm"
               required
-              value={name}
-              onChange={(e) => setName(e.target.value)}
               placeholder="Ví dụ: Áo sơ mi Oxford"
+              error={errors.name?.message}
+              {...register("name")}
             />
 
             {/* Category & Thumbnail Grid */}
@@ -169,8 +155,8 @@ export function ProductDialog({
                 id="fProductCategory"
                 label="Danh mục"
                 required
-                value={categoryId}
-                onChange={(e) => setCategoryId(e.target.value)}
+                error={errors.categoryId?.message}
+                {...register("categoryId")}
               >
                 {categories.map((c) => (
                   <option key={c.id} value={c.id}>
@@ -183,9 +169,9 @@ export function ProductDialog({
                 id="fProductThumb"
                 type="url"
                 label="Ảnh đại diện (đường dẫn)"
-                value={thumbnail}
-                onChange={(e) => setThumbnail(e.target.value)}
                 placeholder="https://…"
+                error={errors.thumbnail?.message}
+                {...register("thumbnail")}
               />
             </div>
 
@@ -194,9 +180,9 @@ export function ProductDialog({
               id="fProductDesc"
               label="Mô tả"
               rows={3}
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
               placeholder="Chất liệu, kiểu dáng, hướng dẫn bảo quản…"
+              error={errors.description?.message}
+              {...register("description")}
             />
 
             {/* First SKU Fieldset (Only when creating a new product) */}
@@ -212,11 +198,11 @@ export function ProductDialog({
                   <Input
                     id="fSkuCode"
                     label="Mã SKU"
-                    value={skuCode}
-                    onChange={(e) => setSkuCode(e.target.value.toUpperCase())}
                     placeholder="AO-OXF-M"
                     className="font-mono"
                     containerClassName="col-span-2 sm:col-span-1"
+                    error={errors.skuCode?.message}
+                    {...register("skuCode")}
                   />
 
                   <Input
@@ -224,10 +210,10 @@ export function ProductDialog({
                     type="number"
                     min="1"
                     label="Giá bán (₫)"
-                    value={price}
-                    onChange={(e) => setPrice(e.target.value)}
                     placeholder="350000"
                     className="tabular-nums"
+                    error={errors.price?.message}
+                    {...register("price", { valueAsNumber: true })}
                   />
 
                   <Input
@@ -235,10 +221,10 @@ export function ProductDialog({
                     type="number"
                     min="1"
                     label="Giá gốc (₫)"
-                    value={compareAtPrice}
-                    onChange={(e) => setCompareAtPrice(e.target.value)}
                     placeholder="450000"
                     className="tabular-nums"
+                    error={errors.compareAtPrice?.message}
+                    {...register("compareAtPrice", { valueAsNumber: true })}
                   />
 
                   <Input
@@ -246,10 +232,10 @@ export function ProductDialog({
                     type="number"
                     min="0"
                     label="Tồn kho"
-                    value={totalStock}
-                    onChange={(e) => setTotalStock(e.target.value)}
                     placeholder="0"
                     className="tabular-nums"
+                    error={errors.totalStock?.message}
+                    {...register("totalStock", { valueAsNumber: true })}
                   />
                 </div>
               </fieldset>

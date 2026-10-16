@@ -75,6 +75,53 @@ describe("ProductDialog Component", () => {
     });
   });
 
+  it("validates required name field via Zod and displays error on input", async () => {
+    const handleSubmit = vi.fn();
+
+    render(
+      <ProductDialog
+        isOpen={true}
+        onClose={vi.fn()}
+        categories={MOCK_CATEGORIES}
+        onSubmit={handleSubmit}
+      />
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Lưu sản phẩm" }));
+
+    await waitFor(() => {
+      expect(screen.getByText("Tên sản phẩm không được để trống.")).toBeInTheDocument();
+      expect(handleSubmit).not.toHaveBeenCalled();
+    });
+  });
+
+  it("validates cross-field SKU requirements (SKU code requires price)", async () => {
+    const handleSubmit = vi.fn();
+
+    render(
+      <ProductDialog
+        isOpen={true}
+        onClose={vi.fn()}
+        categories={MOCK_CATEGORIES}
+        onSubmit={handleSubmit}
+      />
+    );
+
+    fireEvent.change(screen.getByLabelText(/Tên sản phẩm/i), {
+      target: { value: "Áo khoác gió" },
+    });
+    fireEvent.change(screen.getByLabelText(/Mã SKU/i), {
+      target: { value: "KHOAC-01" },
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Lưu sản phẩm" }));
+
+    await waitFor(() => {
+      expect(screen.getByText("Vui lòng nhập giá bán khi đã nhập mã SKU.")).toBeInTheDocument();
+      expect(handleSubmit).not.toHaveBeenCalled();
+    });
+  });
+
   it("renders in edit mode and hides first SKU fieldset", () => {
     render(
       <ProductDialog

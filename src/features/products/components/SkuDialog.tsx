@@ -1,7 +1,11 @@
 import { useEffect, useState } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
 import { Icon } from "@/components/common/Icon";
 import { Button, Input } from "@/components/ui";
 import { formatCurrency } from "@/utils/format";
+import { skuFormSchema, type SkuFormValues } from "../schemas/product.schema";
 import type { Product, SkuFormData } from "../types/product.types";
 
 export interface SkuDialogProps {
@@ -23,25 +27,38 @@ export function SkuDialog({
   onDeleteSku,
   isPending = false,
 }: SkuDialogProps) {
-  // New SKU Form state
-  const [skuCode, setSkuCode] = useState("");
-  const [price, setPrice] = useState("");
-  const [barcode, setBarcode] = useState("");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   // Inline price edit state: skuId -> new price string
   const [editingSkuId, setEditingSkuId] = useState<string | null>(null);
   const [editingPrice, setEditingPrice] = useState<string>("");
 
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors },
+  } = useForm<SkuFormValues>({
+    resolver: zodResolver(skuFormSchema),
+    mode: "onTouched",
+    defaultValues: {
+      skuCode: "",
+      price: undefined,
+      barcode: "",
+    },
+  });
+
   useEffect(() => {
     if (isOpen) {
-      setSkuCode("");
-      setPrice("");
-      setBarcode("");
+      reset({
+        skuCode: "",
+        price: undefined,
+        barcode: "",
+      });
       setErrorMsg(null);
       setEditingSkuId(null);
     }
-  }, [isOpen, product]);
+  }, [isOpen, product, reset]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -60,31 +77,20 @@ export function SkuDialog({
 
   if (!isOpen || !product) return null;
 
-  const handleCreateSku = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleCreateSku = async (data: SkuFormValues) => {
     setErrorMsg(null);
-
-    const code = skuCode.trim().toUpperCase();
-    const p = parseInt(price, 10);
-
-    if (!code) {
-      setErrorMsg("Vui lòng nhập mã SKU.");
-      return;
-    }
-    if (Number.isNaN(p) || p <= 0) {
-      setErrorMsg("Vui lòng nhập giá bán hợp lệ (> 0).");
-      return;
-    }
 
     try {
       await onAddSku(product.id, {
-        skuCode: code,
-        price: p,
-        barcode: barcode.trim() || undefined,
+        skuCode: data.skuCode.trim().toUpperCase(),
+        price: data.price,
+        barcode: data.barcode?.trim() || undefined,
       });
-      setSkuCode("");
-      setPrice("");
-      setBarcode("");
+      reset({
+        skuCode: "",
+        price: undefined,
+        barcode: "",
+      });
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Không thể thêm biến thể.";
       setErrorMsg(msg);
@@ -97,12 +103,17 @@ export function SkuDialog({
   };
 
   const handleSavePrice = async (skuId: string) => {
-    const p = parseInt(editingPrice, 10);
-    if (Number.isNaN(p) || p <= 0) {
-      setErrorMsg("Giá bán phải lớn hơn 0.");
+    const priceResult = z
+      .number({ message: "Giá bán phải là số hợp lệ." })
+      .positive("Giá bán phải lớn hơn 0.")
+      .safeParse(Number(editingPrice));
+
+    if (!priceResult.success) {
+      setErrorMsg(priceResult.error.issues[0]?.message ?? "Giá bán không hợp lệ.");
       return;
     }
-    await onUpdateSkuPrice(product.id, skuId, p);
+
+    await onUpdateSkuPrice(product.id, skuId, priceResult.data);
     setEditingSkuId(null);
   };
 
@@ -252,7 +263,8 @@ export function SkuDialog({
 
           {/* Quick Add Sku Form */}
           <form
-            onSubmit={handleCreateSku}
+            onSubmit={handleSubmit(handleCreateSku)}
+            noValidate
             className="p-4 border-t border-[var(--line)] bg-[var(--surface)] shrink-0"
           >
             <h3 className="text-[13px] font-semibold mb-3 text-[var(--fg)]">
@@ -263,10 +275,10 @@ export function SkuDialog({
                 id="nSkuCode"
                 label="Mã SKU"
                 required
-                value={skuCode}
-                onChange={(e) => setSkuCode(e.target.value.toUpperCase())}
                 placeholder="AO-OXF-XL"
                 className="font-mono"
+                error={errors.skuCode?.message}
+                {...register("skuCode")}
               />
 
               <Input
@@ -275,19 +287,19 @@ export function SkuDialog({
                 min="1"
                 label="Giá bán (₫)"
                 required
-                value={price}
-                onChange={(e) => setPrice(e.target.value)}
                 placeholder="350000"
                 className="tabular-nums"
+                error={errors.price?.message}
+                {...register("price", { valueAsNumber: true })}
               />
 
               <Input
                 id="nSkuBarcode"
                 label="Mã vạch"
-                value={barcode}
-                onChange={(e) => setBarcode(e.target.value)}
                 placeholder="893000…"
                 className="font-mono"
+                error={errors.barcode?.message}
+                {...register("barcode")}
               />
 
               <div>

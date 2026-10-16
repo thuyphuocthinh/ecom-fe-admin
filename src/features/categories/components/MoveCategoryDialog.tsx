@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
 import { Icon } from "@/components/common/Icon";
 import { Button, Select } from "@/components/ui";
+import { moveCategorySchema, type MoveCategoryValues } from "../schemas/category.schema";
 import { getDescendantIds } from "../utils/category-tree";
 import type { Category, CategoryNode } from "../types/category.types";
 
@@ -21,15 +24,29 @@ export function MoveCategoryDialog({
   onSubmit,
   isSubmitting = false,
 }: MoveCategoryDialogProps) {
-  const [newParentId, setNewParentId] = useState<string>("");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors },
+  } = useForm<MoveCategoryValues>({
+    resolver: zodResolver(moveCategorySchema),
+    mode: "onTouched",
+    defaultValues: {
+      parentId: "",
+    },
+  });
 
   useEffect(() => {
     if (isOpen && category) {
-      setNewParentId(category.parentId || "");
+      reset({
+        parentId: category.parentId || "",
+      });
       setErrorMsg(null);
     }
-  }, [isOpen, category]);
+  }, [isOpen, category, reset]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -52,11 +69,10 @@ export function MoveCategoryDialog({
 
   if (!isOpen || !category) return null;
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const onFormSubmit = async (data: MoveCategoryValues) => {
     setErrorMsg(null);
 
-    const targetParent = newParentId || null;
+    const targetParent = data.parentId || null;
     if (targetParent === category.parentId) {
       onClose();
       return;
@@ -102,7 +118,7 @@ export function MoveCategoryDialog({
         </div>
 
         {/* Form Body */}
-        <form onSubmit={handleSubmit} className="flex flex-col min-h-0 flex-1">
+        <form onSubmit={handleSubmit(onFormSubmit)} noValidate className="flex flex-col min-h-0 flex-1">
           <div className="p-4 space-y-3">
             {errorMsg && (
               <div className="p-2.5 rounded-md bg-[var(--bad-bg)] text-[var(--bad)] text-xs font-medium">
@@ -114,8 +130,8 @@ export function MoveCategoryDialog({
               id="moveParent"
               label="Danh mục cha mới"
               hint="Các danh mục con đi theo danh mục này."
-              value={newParentId}
-              onChange={(e) => setNewParentId(e.target.value)}
+              error={errors.parentId?.message}
+              {...register("parentId")}
             >
               <option value="">Không có (danh mục gốc)</option>
               {availableParents.map((c) => (

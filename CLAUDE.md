@@ -41,6 +41,13 @@ Hệ thống quản trị Back-Office độc lập cho nền tảng E-commerce (
 - Tự động inject Bearer token từ `src/libs/api/session.ts` (`ecom.admin.accessToken`), tự động bắt lỗi 401 để refresh token.
 - Lỗi được chuẩn hóa qua `ApiError` với thông điệp tiếng Việt thân thiện từ `src/libs/api/error-messages.ts`.
 
+### 2.4. Quy tắc Form State & Validation (CẤM useState thủ công trong Form)
+- **CẤM dùng `useState` thủ công** để lưu trữ giá trị các trường trong Form/Dialog.
+- 100% Form phải dùng `useForm` với `zodResolver(schema)` (`mode: "onTouched"`).
+- Toàn bộ ô nhập liệu phải kết nối qua `{...register("field")}` và `error={errors.field?.message}` để hiển thị lỗi ngay tại chân trường đó.
+- CẤM kiểm tra `if (!name.trim())` trong submit handler. Mọi quy tắc (kể cả cross-field validation) phải chuyển vào Zod Schema bằng `.superRefine()`.
+- Xem chi tiết tại quyết định kiến trúc: [`specs/decisions/0004-mandatory-zod-react-hook-form-integration.md`](specs/decisions/0004-mandatory-zod-react-hook-form-integration.md).
+
 ---
 
 ## 3. Cấu trúc Thư mục Chuẩn (Feature-Driven Architecture)

@@ -75,6 +75,28 @@ describe("SkuDialog Component", () => {
     });
   });
 
+  it("validates required SKU code and price via Zod", async () => {
+    const handleAddSku = vi.fn();
+
+    render(
+      <SkuDialog
+        isOpen={true}
+        onClose={vi.fn()}
+        product={MOCK_PRODUCT}
+        onAddSku={handleAddSku}
+        onUpdateSkuPrice={vi.fn()}
+        onDeleteSku={vi.fn()}
+      />
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Thêm biến thể" }));
+
+    await waitFor(() => {
+      expect(screen.getByText("Mã SKU không được để trống.")).toBeInTheDocument();
+      expect(handleAddSku).not.toHaveBeenCalled();
+    });
+  });
+
   it("enters inline price edit mode and saves new price", async () => {
     const handleUpdateSkuPrice = vi.fn();
 
@@ -100,6 +122,35 @@ describe("SkuDialog Component", () => {
 
     await waitFor(() => {
       expect(handleUpdateSkuPrice).toHaveBeenCalledWith("prod-1", "sku-1", 375000);
+    });
+  });
+
+  it("validates inline price edit via Zod and rejects invalid price", async () => {
+    const handleUpdateSkuPrice = vi.fn();
+
+    render(
+      <SkuDialog
+        isOpen={true}
+        onClose={vi.fn()}
+        product={MOCK_PRODUCT}
+        onAddSku={vi.fn()}
+        onUpdateSkuPrice={handleUpdateSkuPrice}
+        onDeleteSku={vi.fn()}
+      />
+    );
+
+    const editBtn = screen.getByRole("button", { name: "Sửa giá" });
+    fireEvent.click(editBtn);
+
+    const priceInput = screen.getByDisplayValue("350000");
+    fireEvent.change(priceInput, { target: { value: "-100" } });
+
+    const saveBtn = screen.getByRole("button", { name: "Lưu" });
+    fireEvent.click(saveBtn);
+
+    await waitFor(() => {
+      expect(screen.getByText("Giá bán phải lớn hơn 0.")).toBeInTheDocument();
+      expect(handleUpdateSkuPrice).not.toHaveBeenCalled();
     });
   });
 });
