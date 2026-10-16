@@ -1,24 +1,10 @@
 import { Link } from "react-router";
-import type { Order, OrderStatus } from "@/types";
+import type { Order } from "@/types";
 import { formatCurrency, formatDate } from "@/utils/format";
+import { OrderStatusBadge } from "@/features/orders";
 
 export interface RecentOrdersCardProps {
   orders: Order[];
-}
-
-function getStatusBadge(status: OrderStatus) {
-  switch (status) {
-    case "CONFIRMED":
-      return <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-[var(--warn-bg)] text-[var(--warn)]">CONFIRMED</span>;
-    case "SHIPPING":
-      return <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-[var(--info-bg)] text-[var(--info)]">SHIPPING</span>;
-    case "DELIVERED":
-      return <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-[var(--ok-bg)] text-[var(--ok)]">DELIVERED</span>;
-    case "CANCELLED":
-      return <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-[var(--bad-bg)] text-[var(--bad)]">CANCELLED</span>;
-    default:
-      return <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-[var(--subtle)] text-[var(--muted)]">{status}</span>;
-  }
 }
 
 export function RecentOrdersCard({ orders }: RecentOrdersCardProps) {
@@ -61,7 +47,9 @@ export function RecentOrdersCard({ orders }: RecentOrdersCardProps) {
                   <div className="text-[10px] text-[var(--muted)]">{ord.customerPhone}</div>
                 </td>
                 <td className="py-2.5 px-2 text-[var(--muted)]">{formatDate(ord.createdAt)}</td>
-                <td className="py-2.5 px-2">{getStatusBadge(ord.status)}</td>
+                <td className="py-2.5 px-2">
+                  <OrderStatusBadge status={ord.status} />
+                </td>
                 <td className="py-2.5 px-2 font-semibold text-right tabular-nums text-[var(--fg)]">
                   {formatCurrency(ord.totalAmount)}
                 </td>

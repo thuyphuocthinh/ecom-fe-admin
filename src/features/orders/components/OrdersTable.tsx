@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { Icon } from "@/components/common/Icon";
-import { Badge, type BadgeTone, Button, Checkbox } from "@/components/ui";
+import { Button, Checkbox } from "@/components/ui";
 import { formatCurrency, formatDate } from "@/utils/format";
-import { PAYMENT_LABELS, type Order, type OrderStatus } from "../types/order.types";
+import { PAYMENT_LABELS, type Order } from "../types/order.types";
+import { OrderStatusBadge } from "./OrderStatusBadge";
 
 export interface OrdersTableProps {
   orders: Order[];
@@ -12,32 +13,6 @@ export interface OrdersTableProps {
   onDeliverOrder: (order: Order) => void;
   onBulkDispatch: (ids: string[], targetStatus: "SHIPPING" | "DELIVERED") => void;
   isPending?: boolean;
-}
-
-function getStatusBadge(status: OrderStatus) {
-  let tone: BadgeTone = "neutral";
-  let label = "Đang xử lý";
-
-  switch (status) {
-    case "CONFIRMED":
-      tone = "warn";
-      label = "Chờ giao";
-      break;
-    case "SHIPPING":
-      tone = "info";
-      label = "Đang giao";
-      break;
-    case "DELIVERED":
-      tone = "ok";
-      label = "Đã giao";
-      break;
-    case "CANCELLED":
-      tone = "bad";
-      label = "Đã hủy";
-      break;
-  }
-
-  return <Badge tone={tone}>{label}</Badge>;
 }
 
 export function OrdersTable({
@@ -207,7 +182,9 @@ export function OrdersTable({
                     </td>
 
                     {/* Status Badge */}
-                    <td className="py-2.5 px-3">{getStatusBadge(o.status)}</td>
+                    <td className="py-2.5 px-3">
+                      <OrderStatusBadge status={o.status} />
+                    </td>
 
                     {/* Total Amount */}
                     <td className="py-2.5 px-3 text-right font-semibold tabular-nums text-[var(--fg)] whitespace-nowrap">

@@ -46,11 +46,12 @@ export const productService = {
 
     const res = await api.get("/admin/catalog/products", { query });
     const data = res?.data;
-    const dtoList: ProductDto[] = Array.isArray(data)
-      ? (data as ProductDto[])
-      : (data && typeof data === "object" && "data" in data && Array.isArray((data as any).data))
-        ? (data as any).data
-        : [];
+    let dtoList: ProductDto[] = [];
+    if (Array.isArray(data)) {
+      dtoList = data;
+    } else if (data && "data" in data && Array.isArray(data.data)) {
+      dtoList = data.data;
+    }
 
     return dtoList.map(mapDtoToProduct);
   },

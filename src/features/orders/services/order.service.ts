@@ -1,5 +1,54 @@
 import { api } from "@/libs/api";
-import type { Order, OrderFilterParams } from "../types/order.types";
+import type { components } from "@/libs/api";
+import type { Order, OrderFilterParams, OrderStatus } from "../types/order.types";
+
+export type OrderSummaryDto = components["schemas"]["OrderSummaryResponseDto"];
+export type OrderResponseDto = components["schemas"]["OrderResponseDto"];
+
+export function mapSummaryDtoToOrder(dto: OrderSummaryDto): Order {
+  return {
+    id: dto.id,
+    shortCode: dto.id.slice(0, 8),
+    customerName: "Khách hàng",
+    customerPhone: "",
+    shippingAddress: "",
+    items: (dto.items || []).map((it) => ({
+      name: it.productName,
+      sku: "",
+      price: Math.round(dto.total / Math.max(1, dto.itemCount)),
+      quantity: it.quantity,
+    })),
+    totalAmount: dto.total,
+    paymentMethod: dto.paymentMethod === "ONLINE" ? "BANKING" : "COD",
+    status: (dto.status as OrderStatus) || "CONFIRMED",
+    createdAt: dto.createdAt,
+  };
+}
+
+export function mapOrderResponseDtoToOrder(dto: OrderResponseDto): Order {
+  const addr = dto.shippingAddress;
+  const fullAddress = addr
+    ? [addr.street, addr.wardName, addr.provinceName].filter(Boolean).join(", ")
+    : "";
+
+  return {
+    id: dto.id,
+    shortCode: dto.id.slice(0, 8),
+    customerName: addr?.recipientName || "Khách hàng",
+    customerPhone: addr?.phone || "",
+    shippingAddress: fullAddress,
+    items: (dto.items || []).map((it) => ({
+      name: it.productName,
+      sku: it.skuId,
+      price: it.unitPrice,
+      quantity: it.quantity,
+    })),
+    totalAmount: dto.total,
+    paymentMethod: dto.paymentMethod === "ONLINE" ? "BANKING" : "COD",
+    status: (dto.status as OrderStatus) || "CONFIRMED",
+    createdAt: dto.createdAt,
+  };
+}
 
 export const INITIAL_ORDERS: Order[] = [
   {
@@ -108,8 +157,8 @@ export const orderService = {
   async getOrders(filters: OrderFilterParams = {}): Promise<Order[]> {
     try {
       const res = await api.get("/orders");
-      if (res?.data && Array.isArray((res.data as any).data)) {
-        return (res.data as any).data;
+      if (Array.isArray(res.data) && res.data.length > 0) {
+        return res.data.map(mapSummaryDtoToOrder);
       }
     } catch {
       // Offline / dev fallback mode
@@ -145,7 +194,10 @@ export const orderService = {
 
   async shipOrder(id: string): Promise<Order> {
     try {
-      await api.post("/admin/orders/{id}/ship", { params: { id } });
+      const res = await api.post("/admin/orders/{id}/ship", { params: { id } });
+      if (res?.data) {
+        return mapOrderResponseDtoToOrder(res.data);
+      }
     } catch {
       // Dev fallback
     }
@@ -160,7 +212,10 @@ export const orderService = {
 
   async deliverOrder(id: string): Promise<Order> {
     try {
-      await api.post("/admin/orders/{id}/deliver", { params: { id } });
+      const res = await api.post("/admin/orders/{id}/deliver", { params: { id } });
+      if (res?.data) {
+        return mapOrderResponseDtoToOrder(res.data);
+      }
     } catch {
       // Dev fallback
     }

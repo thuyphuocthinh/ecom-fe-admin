@@ -1,5 +1,8 @@
 import { api, createIdempotencyKey } from "@/libs/api";
+import type { components } from "@/libs/api";
 import type { Category, CategoryFormData } from "../types/category.types";
+
+export type MoveCategoryDto = components["schemas"]["MoveCategoryDto"];
 
 export interface CategoryApiResponse {
   id: string;
@@ -72,7 +75,7 @@ export const categoryService = {
       {
         params: { id },
         body: {
-          newParentId: (newParentId as any) ?? null,
+          newParentId: (newParentId ?? null) as unknown as MoveCategoryDto["newParentId"],
         },
       }
     );

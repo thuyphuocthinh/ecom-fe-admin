@@ -1,8 +1,9 @@
 import { useEffect } from "react";
 import { Icon } from "@/components/common/Icon";
-import { Badge, type BadgeTone, Button } from "@/components/ui";
+import { Button } from "@/components/ui";
 import { formatCurrency, formatDate } from "@/utils/format";
-import { PAYMENT_LABELS, type Order, type OrderStatus } from "../types/order.types";
+import { PAYMENT_LABELS, type Order } from "../types/order.types";
+import { OrderStatusBadge } from "./OrderStatusBadge";
 
 export interface OrderDrawerProps {
   isOpen: boolean;
@@ -11,32 +12,6 @@ export interface OrderDrawerProps {
   onShipOrder: (order: Order) => void;
   onDeliverOrder: (order: Order) => void;
   isPending?: boolean;
-}
-
-function getStatusBadge(status: OrderStatus) {
-  let tone: BadgeTone = "neutral";
-  let label = "Đang xử lý";
-
-  switch (status) {
-    case "CONFIRMED":
-      tone = "warn";
-      label = "Chờ giao";
-      break;
-    case "SHIPPING":
-      tone = "info";
-      label = "Đang giao";
-      break;
-    case "DELIVERED":
-      tone = "ok";
-      label = "Đã giao";
-      break;
-    case "CANCELLED":
-      tone = "bad";
-      label = "Đã hủy";
-      break;
-  }
-
-  return <Badge tone={tone}>{label}</Badge>;
 }
 
 const STEP_NAMES = ["Đặt hàng", "Xác nhận", "Đang giao", "Đã giao"] as const;
@@ -87,7 +62,7 @@ export function OrderDrawer({
             <h2 id="orderDrawerTitle" className="text-sm font-semibold tabular-nums text-[var(--fg)]">
               Đơn #{order.shortCode}
             </h2>
-            {getStatusBadge(order.status)}
+            <OrderStatusBadge status={order.status} />
           </div>
           <Button
             type="button"
