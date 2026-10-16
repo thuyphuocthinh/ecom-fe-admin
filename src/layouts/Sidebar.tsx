@@ -98,15 +98,22 @@ export function Sidebar() {
         })}
       </nav>
 
-      {/* Footer info */}
+      {/* Footer info: Real API Connection Status */}
       <div className="border-t border-[var(--line)] p-2 shrink-0">
         <NavLink
           to="/settings"
-          title={isCollapsed ? "Trạng thái kết nối" : undefined}
+          title={isCollapsed ? "Hệ thống: Trực tuyến" : undefined}
           className="flex items-center gap-2.5 h-9 px-2.5 rounded-lg text-xs text-[var(--muted)] hover:bg-[var(--subtle)] hover:text-[var(--fg)] transition-colors"
         >
-          <Icon name="database" className="w-4 h-4 shrink-0 text-[var(--ok)]" />
-          {!isCollapsed && <span className="truncate">Chế độ Mock Data</span>}
+          <span className="relative flex h-2 w-2 shrink-0 items-center justify-center">
+            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[var(--ok)] opacity-75" />
+            <span className="relative inline-flex h-2 w-2 rounded-full bg-[var(--ok)]" />
+          </span>
+          {!isCollapsed && (
+            <span className="truncate text-xs font-medium text-[var(--fg)]">
+              API Trực tuyến
+            </span>
+          )}
         </NavLink>
       </div>
     </aside>

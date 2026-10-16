@@ -1,6 +1,14 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { Icon } from "@/components/common/Icon";
-import { Badge, type BadgeTone, Button, Checkbox } from "@/components/ui";
+import {
+  Badge,
+  type BadgeTone,
+  Button,
+  Checkbox,
+  DropdownMenu,
+  Pagination,
+  type DropdownMenuItem,
+} from "@/components/ui";
 import { formatCurrency, formatDate, formatNumber } from "@/utils/format";
 import type { Product, ProductStatus } from "../types/product.types";
 
@@ -10,6 +18,10 @@ export interface ProductTableProps {
   onEditProduct: (product: Product) => void;
   onOpenSkuDialog: (product: Product) => void;
   onBulkStatusChange: (ids: string[], status: ProductStatus) => void;
+  page?: number;
+  limit?: number;
+  onPageChange?: (page: number) => void;
+  onLimitChange?: (limit: number) => void;
 }
 
 function getStatusBadge(status: ProductStatus) {
@@ -37,7 +49,10 @@ function getPriceDisplay(product: Product): string {
 }
 
 function getAvailableStock(product: Product): number {
-  return product.skus.reduce((sum, s) => sum + Math.max(0, s.totalStock - s.reserved), 0);
+  return product.skus.reduce(
+    (sum, s) => sum + Math.max(0, s.totalStock - s.reserved),
+    0
+  );
 }
 
 export function ProductTable({
@@ -46,18 +61,58 @@ export function ProductTable({
   onEditProduct,
   onOpenSkuDialog,
   onBulkStatusChange,
+  page: controlledPage,
+  limit: controlledLimit,
+  onPageChange,
+  onLimitChange,
 }: ProductTableProps) {
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
-  const [activeMenuId, setActiveMenuId] = useState<string | null>(null);
 
-  const allSelected = products.length > 0 && selectedIds.length === products.length;
-  const isIndeterminate = selectedIds.length > 0 && selectedIds.length < products.length;
+  // Internal pagination fallback if not controlled by parent
+  const [internalPage, setInternalPage] = useState(1);
+  const [internalLimit, setInternalLimit] = useState(10);
+
+  const currentPage = controlledPage ?? internalPage;
+  const currentLimit = controlledLimit ?? internalLimit;
+
+  const handlePageChange = (p: number) => {
+    if (onPageChange) {
+      onPageChange(p);
+    } else {
+      setInternalPage(p);
+    }
+  };
+
+  const handleLimitChange = (l: number) => {
+    if (onLimitChange) {
+      onLimitChange(l);
+    } else {
+      setInternalLimit(l);
+      setInternalPage(1);
+    }
+  };
+
+  // Slice products for current page if not server-paginated
+  const paginatedProducts = useMemo(() => {
+    if (controlledPage !== undefined) {
+      return products;
+    }
+    const start = (currentPage - 1) * currentLimit;
+    return products.slice(start, start + currentLimit);
+  }, [products, controlledPage, currentPage, currentLimit]);
+
+  const allSelected =
+    paginatedProducts.length > 0 &&
+    selectedIds.length === paginatedProducts.length;
+
+  const isIndeterminate =
+    selectedIds.length > 0 && selectedIds.length < paginatedProducts.length;
 
   const toggleSelectAll = () => {
     if (allSelected) {
       setSelectedIds([]);
     } else {
-      setSelectedIds(products.map((p) => p.id));
+      setSelectedIds(paginatedProducts.map((p) => p.id));
     }
   };
 
@@ -73,10 +128,10 @@ export function ProductTable({
   };
 
   return (
-    <div className="rounded-xl border border-[var(--line)] bg-[var(--surface)] text-[var(--fg)] shadow-xs overflow-hidden">
+    <div className="rounded-xl border border-[var(--line)] bg-[var(--surface)] text-[var(--fg)] shadow-xs">
       {/* Bulk Action Bar (when rows are selected) */}
       {selectedIds.length > 0 && (
-        <div className="flex items-center justify-between gap-3 px-4 py-2 bg-[var(--accent-soft)] border-b border-[var(--line)] text-xs">
+        <div className="flex items-center justify-between gap-3 px-4 py-2 bg-[var(--accent-soft)] border-b border-[var(--line)] text-xs first:rounded-t-xl">
           <span className="font-semibold text-[var(--accent-text)]">
             Đã chọn {selectedIds.length} sản phẩm
           </span>
@@ -96,127 +151,163 @@ export function ProductTable({
               Gỡ bán
             </Button>
             <Button
-              variant="secondary"
+              variant="danger"
               size="sm"
               onClick={() => handleBulkAction("ARCHIVED")}
             >
               Lưu trữ
             </Button>
-            <button
-              type="button"
-              onClick={() => setSelectedIds([])}
-              className="text-[var(--muted)] hover:text-[var(--fg)] underline ml-2 cursor-pointer"
-            >
-              Bỏ chọn
-            </button>
           </div>
         </div>
       )}
 
       {/* Table Container */}
       <div className="overflow-x-auto">
-        <table className="w-full text-left text-xs min-w-[850px]">
+        <table className="w-full text-left text-xs border-collapse">
           <thead>
-            <tr className="border-b border-[var(--line)] bg-[var(--subtle)] text-[var(--muted)]">
-              <th className="py-2.5 px-3 w-10">
+            <tr className="border-b border-[var(--line)] bg-[var(--subtle)] text-[var(--muted)] font-medium">
+              <th className="py-2.5 px-3 w-10 text-center">
                 <Checkbox
-                  aria-label="Chọn tất cả sản phẩm"
                   checked={allSelected}
                   indeterminate={isIndeterminate}
                   onChange={toggleSelectAll}
+                  aria-label="Chọn tất cả sản phẩm"
                 />
               </th>
-              <th className="py-2.5 px-3 font-medium">Sản phẩm</th>
-              <th className="py-2.5 px-3 font-medium">Trạng thái</th>
-              <th className="py-2.5 px-3 font-medium text-right">Tồn kho khả dụng</th>
-              <th className="py-2.5 px-3 font-medium">Danh mục</th>
-              <th className="py-2.5 px-3 font-medium">Biến thể</th>
-              <th className="py-2.5 px-3 font-medium text-right">Giá bán</th>
-              <th className="py-2.5 px-3 font-medium">Ngày tạo</th>
+              <th className="py-2.5 px-3 font-semibold text-[var(--fg)]">
+                Sản phẩm
+              </th>
+              <th className="py-2.5 px-3">Danh mục</th>
+              <th className="py-2.5 px-3">Biến thể</th>
+              <th className="py-2.5 px-3">Trạng thái</th>
+              <th className="py-2.5 px-3 text-right">Tồn kho khả dụng</th>
+              <th className="py-2.5 px-3 text-right">Khoảng giá</th>
+              <th className="py-2.5 px-3">Cập nhật</th>
               <th className="py-2.5 px-3 text-right">Thao tác</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-[var(--line)]">
             {isLoading ? (
               <tr>
-                <td colSpan={9} className="py-12 text-center text-[var(--muted)]">
-                  Đang tải dữ liệu sản phẩm…
+                <td
+                  colSpan={9}
+                  className="py-12 text-center text-xs text-[var(--muted)]"
+                >
+                  Đang tải danh sách sản phẩm…
                 </td>
               </tr>
             ) : products.length === 0 ? (
               <tr>
-                <td colSpan={9} className="py-12 text-center text-[var(--muted)]">
-                  Không tìm thấy sản phẩm nào phù hợp với bộ lọc.
+                <td
+                  colSpan={9}
+                  className="py-12 text-center text-xs text-[var(--muted)]"
+                >
+                  Không tìm thấy sản phẩm nào phù hợp.
                 </td>
               </tr>
             ) : (
-              products.map((p) => {
+              paginatedProducts.map((p) => {
                 const isSelected = selectedIds.includes(p.id);
-                const stock = getAvailableStock(p);
-                const isMenuOpen = activeMenuId === p.id;
+                const availableStock = getAvailableStock(p);
+
+                const menuItems: DropdownMenuItem[] = [
+                  {
+                    key: "skus",
+                    label: "Quản lý biến thể",
+                    icon: (
+                      <Icon
+                        name="products"
+                        size={14}
+                        className="text-[var(--muted)]"
+                      />
+                    ),
+                    onClick: () => onOpenSkuDialog(p),
+                  },
+                  p.status !== "PUBLISHED"
+                    ? {
+                        key: "publish",
+                        label: "Đăng bán",
+                        icon: (
+                          <Icon
+                            name="check"
+                            size={14}
+                            className="text-[var(--ok)]"
+                          />
+                        ),
+                        dividerBefore: true,
+                        onClick: () => onBulkStatusChange([p.id], "PUBLISHED"),
+                      }
+                    : {
+                        key: "draft",
+                        label: "Gỡ bán (Bản nháp)",
+                        icon: (
+                          <Icon
+                            name="x"
+                            size={14}
+                            className="text-[var(--muted)]"
+                          />
+                        ),
+                        dividerBefore: true,
+                        onClick: () => onBulkStatusChange([p.id], "DRAFT"),
+                      },
+                  ...(p.status !== "ARCHIVED"
+                    ? [
+                        {
+                          key: "archive",
+                          label: "Lưu trữ",
+                          icon: <Icon name="trash" size={14} />,
+                          danger: true,
+                          onClick: () => onBulkStatusChange([p.id], "ARCHIVED"),
+                        },
+                      ]
+                    : []),
+                ];
 
                 return (
                   <tr
                     key={p.id}
-                    aria-selected={isSelected}
-                    className={`transition-colors hover:bg-[var(--subtle)] ${
-                      isSelected ? "bg-[var(--accent-soft)]/50" : ""
+                    className={`hover:bg-[var(--subtle)] transition-colors ${
+                      isSelected ? "bg-[var(--accent-soft)]/40" : ""
                     }`}
                   >
-                    {/* Checkbox */}
-                    <td className="py-2.5 px-3">
+                    <td className="py-2.5 px-3 text-center">
                       <Checkbox
-                        aria-label={`Chọn sản phẩm ${p.name}`}
                         checked={isSelected}
                         onChange={() => toggleSelectRow(p.id)}
+                        aria-label={`Chọn sản phẩm ${p.name}`}
                       />
                     </td>
-
-                    {/* Product Name & Thumbnail */}
                     <td className="py-2.5 px-3">
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        {p.thumbnail ? (
-                          <img
-                            src={p.thumbnail}
-                            alt=""
-                            className="w-9 h-9 rounded-md object-cover border border-[var(--line)] shrink-0 bg-[var(--subtle)]"
-                          />
-                        ) : (
-                          <div className="w-9 h-9 rounded-md bg-[var(--accent-soft)] text-[var(--accent-text)] grid place-items-center font-bold text-xs shrink-0">
-                            {p.name.charAt(0).toUpperCase()}
-                          </div>
-                        )}
+                      <div className="flex items-center gap-3">
+                        <div className="w-9 h-9 rounded-md border border-[var(--line)] bg-[var(--subtle)] shrink-0 flex items-center justify-center overflow-hidden">
+                          {p.thumbnail ? (
+                            <img
+                              src={p.thumbnail}
+                              alt={p.name}
+                              className="w-full h-full object-cover"
+                            />
+                          ) : (
+                            <Icon
+                              name="products"
+                              size={16}
+                              className="text-[var(--muted)]"
+                            />
+                          )}
+                        </div>
                         <div className="min-w-0">
                           <button
                             type="button"
                             onClick={() => onEditProduct(p)}
-                            className="font-medium text-[var(--fg)] hover:text-[var(--accent-text)] hover:underline truncate block text-left max-w-[260px] cursor-pointer"
+                            className="font-semibold text-[var(--fg)] truncate hover:text-[var(--accent)] hover:underline text-left cursor-pointer"
                           >
                             {p.name}
                           </button>
-                          <div className="text-[11px] font-mono text-[var(--muted)] truncate">
-                            {p.skus[0]?.skuCode || "Chưa có SKU"}
-                          </div>
                         </div>
                       </div>
                     </td>
-
-                    {/* Status Badge */}
-                    <td className="py-2.5 px-3">{getStatusBadge(p.status)}</td>
-
-                    {/* Available Stock */}
-                    <td className="py-2.5 px-3 text-right tabular-nums">
-                      <span className={stock === 0 ? "text-[var(--bad)] font-semibold" : "text-[var(--fg)]"}>
-                        {formatNumber(stock)}
-                      </span>
-                    </td>
-
-                    {/* Category */}
-                    <td className="py-2.5 px-3 text-[var(--muted)] truncate max-w-[140px]">
+                    <td className="py-2.5 px-3 text-[var(--muted)] whitespace-nowrap">
                       {p.categoryName || "Chưa phân loại"}
                     </td>
-
-                    {/* Variants */}
                     <td className="py-2.5 px-3">
                       <button
                         type="button"
@@ -226,19 +317,31 @@ export function ProductTable({
                         {p.skus.length} biến thể
                       </button>
                     </td>
-
-                    {/* Price Range */}
-                    <td className="py-2.5 px-3 text-right font-semibold tabular-nums text-[var(--fg)] whitespace-nowrap">
+                    <td className="py-2.5 px-3 whitespace-nowrap">
+                      {getStatusBadge(p.status)}
+                    </td>
+                    <td className="py-2.5 px-3 text-right whitespace-nowrap tabular-nums">
+                      <span
+                        className={
+                          availableStock === 0
+                            ? "text-[var(--bad)] font-semibold"
+                            : availableStock <= 5
+                              ? "text-[var(--warn)] font-medium"
+                              : "text-[var(--fg)]"
+                        }
+                      >
+                        {formatNumber(availableStock)}
+                      </span>
+                    </td>
+                    <td className="py-2.5 px-3 text-right font-medium text-[var(--fg)] whitespace-nowrap tabular-nums">
                       {getPriceDisplay(p)}
                     </td>
-
-                    {/* Created Date */}
-                    <td className="py-2.5 px-3 text-[var(--muted)] tabular-nums whitespace-nowrap">
+                    <td className="py-2.5 px-3 text-[var(--muted)] whitespace-nowrap tabular-nums">
                       {formatDate(p.createdAt)}
                     </td>
 
                     {/* Actions Menu */}
-                    <td className="py-2.5 px-3 text-right relative">
+                    <td className="py-2.5 px-3 text-right">
                       <div className="inline-flex items-center gap-1">
                         <Button
                           variant="ghost"
@@ -250,78 +353,21 @@ export function ProductTable({
                           <span>Sửa</span>
                         </Button>
 
-                        <div className="relative">
-                          <Button
-                            variant="icon"
-                            size="sm"
-                            aria-label={`Thao tác khác cho ${p.name}`}
-                            onClick={() => setActiveMenuId(isMenuOpen ? null : p.id)}
-                          >
-                            <Icon name="chevron-down" size={14} />
-                          </Button>
-
-                          {/* Quick Dropdown Menu */}
-                          {isMenuOpen && (
-                            <>
-                              <div
-                                className="fixed inset-0 z-30"
-                                onClick={() => setActiveMenuId(null)}
-                              />
-                              <div className="absolute right-0 top-full mt-1 w-44 rounded-lg border border-[var(--line-strong)] bg-[var(--surface)] shadow-xl p-1 z-40 text-left space-y-0.5">
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setActiveMenuId(null);
-                                    onOpenSkuDialog(p);
-                                  }}
-                                  className="w-full text-left px-2.5 py-1.5 rounded-md text-xs hover:bg-[var(--subtle)] flex items-center gap-2 cursor-pointer"
-                                >
-                                  <Icon name="products" size={14} className="text-[var(--muted)]" />
-                                  <span>Quản lý biến thể</span>
-                                </button>
-                                <div className="h-px bg-[var(--line)] my-1" />
-                                {p.status !== "PUBLISHED" ? (
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      setActiveMenuId(null);
-                                      onBulkStatusChange([p.id], "PUBLISHED");
-                                    }}
-                                    className="w-full text-left px-2.5 py-1.5 rounded-md text-xs hover:bg-[var(--subtle)] text-[var(--ok)] flex items-center gap-2 cursor-pointer"
-                                  >
-                                    <Icon name="check" size={14} />
-                                    <span>Đăng bán</span>
-                                  </button>
-                                ) : (
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      setActiveMenuId(null);
-                                      onBulkStatusChange([p.id], "DRAFT");
-                                    }}
-                                    className="w-full text-left px-2.5 py-1.5 rounded-md text-xs hover:bg-[var(--subtle)] text-[var(--muted)] flex items-center gap-2 cursor-pointer"
-                                  >
-                                    <Icon name="x" size={14} />
-                                    <span>Gỡ bán (Bản nháp)</span>
-                                  </button>
-                                )}
-                                {p.status !== "ARCHIVED" && (
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      setActiveMenuId(null);
-                                      onBulkStatusChange([p.id], "ARCHIVED");
-                                    }}
-                                    className="w-full text-left px-2.5 py-1.5 rounded-md text-xs hover:bg-[var(--bad-bg)] text-[var(--bad)] flex items-center gap-2 cursor-pointer"
-                                  >
-                                    <Icon name="trash" size={14} />
-                                    <span>Lưu trữ</span>
-                                  </button>
-                                )}
-                              </div>
-                            </>
-                          )}
-                        </div>
+                        <DropdownMenu
+                          placement="auto"
+                          align="right"
+                          items={menuItems}
+                          trigger={
+                            <Button
+                              variant="icon"
+                              size="sm"
+                              aria-label={`Thao tác khác cho ${p.name}`}
+                              className="!w-7 !h-7 text-[var(--muted)] hover:text-[var(--fg)] hover:bg-[var(--subtle)] rounded-md cursor-pointer"
+                            >
+                              <Icon name="ellipsis" size={14} />
+                            </Button>
+                          }
+                        />
                       </div>
                     </td>
                   </tr>
@@ -331,6 +377,15 @@ export function ProductTable({
           </tbody>
         </table>
       </div>
+
+      {/* Pagination Footer */}
+      <Pagination
+        page={currentPage}
+        limit={currentLimit}
+        total={products.length}
+        onPageChange={handlePageChange}
+        onLimitChange={handleLimitChange}
+      />
     </div>
   );
 }

@@ -2,6 +2,7 @@ import { useState, useMemo } from "react";
 import { Link } from "react-router";
 import { Icon } from "@/components/common/Icon";
 import { Button } from "@/components/ui/Button";
+import { DropdownMenu, type DropdownMenuItem } from "@/components/ui/DropdownMenu";
 import type { CategoryNode } from "../types/category.types";
 
 export interface CategoryTreeListProps {
@@ -22,7 +23,6 @@ export function CategoryTreeList({
   onDeleteCategory,
 }: CategoryTreeListProps) {
   const [closedIds, setClosedIds] = useState<Set<string>>(new Set());
-  const [activeMenuId, setActiveMenuId] = useState<string | null>(null);
 
   // Map of node.id -> parentId for fast ancestor lookup
   const parentMap = useMemo(() => {
@@ -95,8 +95,8 @@ export function CategoryTreeList({
         </div>
       </div>
 
-      {/* Category Tree Container */}
-      <div className="rounded-xl border border-[var(--line)] bg-[var(--surface)] text-[var(--fg)] shadow-xs overflow-hidden">
+      {/* Category Tree Container - overflow-visible so dropdowns are not clipped */}
+      <div className="rounded-xl border border-[var(--line)] bg-[var(--surface)] text-[var(--fg)] shadow-xs">
         {isLoading ? (
           <div className="py-12 text-center text-xs text-[var(--muted)]">
             Đang tải cây danh mục…
@@ -109,12 +109,40 @@ export function CategoryTreeList({
           <ul className="divide-y divide-[var(--line)]">
             {visibleNodes.map((node) => {
               const isOpen = !closedIds.has(node.id);
-              const isMenuOpen = activeMenuId === node.id;
+
+              const menuItems: DropdownMenuItem[] = [
+                {
+                  key: "edit",
+                  label: "Đổi tên",
+                  icon: <Icon name="pencil" size={13} className="text-[var(--muted)]" />,
+                  onClick: () => onEditCategory(node),
+                },
+                {
+                  key: "add-child",
+                  label: "Thêm danh mục con",
+                  icon: <Icon name="plus" size={13} className="text-[var(--muted)]" />,
+                  onClick: () => onAddSubCategory(node),
+                },
+                {
+                  key: "move",
+                  label: "Di chuyển",
+                  icon: <Icon name="arrow-right" size={13} className="text-[var(--muted)]" />,
+                  onClick: () => onMoveCategory(node),
+                },
+                {
+                  key: "delete",
+                  label: "Xóa",
+                  icon: <Icon name="trash" size={13} />,
+                  danger: true,
+                  dividerBefore: true,
+                  onClick: () => onDeleteCategory(node),
+                },
+              ];
 
               return (
                 <li
                   key={node.id}
-                  className="flex items-center gap-2 pr-3 h-10 hover:bg-[var(--subtle)] transition-colors group relative"
+                  className="flex items-center gap-2 pr-3 h-10 hover:bg-[var(--subtle)] transition-colors group relative first:rounded-t-xl last:rounded-b-xl"
                   style={{ paddingLeft: `${12 + node.depth * 22}px` }}
                 >
                   {/* Chevron Toggle Button */}
@@ -172,81 +200,23 @@ export function CategoryTreeList({
                       Xem sản phẩm
                     </Link>
 
-                    {/* Popover Action Menu */}
-                    <div className="relative">
-                      <Button
-                        type="button"
-                        variant="icon"
-                        size="sm"
-                        onClick={() =>
-                          setActiveMenuId(isMenuOpen ? null : node.id)
-                        }
-                        aria-label={`Thao tác cho ${node.name}`}
-                        className="!w-7 !h-7 text-[var(--muted)] hover:text-[var(--fg)]"
-                      >
-                        <Icon name="chevron-down" size={13} />
-                      </Button>
-
-                      {isMenuOpen && (
-                        <>
-                          <div
-                            className="fixed inset-0 z-30"
-                            onClick={() => setActiveMenuId(null)}
-                          />
-                          <div className="absolute right-0 top-full mt-1 w-44 rounded-lg border border-[var(--line-strong)] bg-[var(--surface)] shadow-xl p-1 z-40 text-left space-y-0.5">
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setActiveMenuId(null);
-                                onEditCategory(node);
-                              }}
-                              className="w-full text-left px-2.5 py-1.5 rounded-md text-xs hover:bg-[var(--subtle)] flex items-center gap-2 cursor-pointer"
-                            >
-                              <Icon name="pencil" size={13} className="text-[var(--muted)]" />
-                              <span>Đổi tên</span>
-                            </button>
-
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setActiveMenuId(null);
-                                onAddSubCategory(node);
-                              }}
-                              className="w-full text-left px-2.5 py-1.5 rounded-md text-xs hover:bg-[var(--subtle)] flex items-center gap-2 cursor-pointer"
-                            >
-                              <Icon name="plus" size={13} className="text-[var(--muted)]" />
-                              <span>Thêm danh mục con</span>
-                            </button>
-
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setActiveMenuId(null);
-                                onMoveCategory(node);
-                              }}
-                              className="w-full text-left px-2.5 py-1.5 rounded-md text-xs hover:bg-[var(--subtle)] flex items-center gap-2 cursor-pointer"
-                            >
-                              <Icon name="arrow-right" size={13} className="text-[var(--muted)]" />
-                              <span>Di chuyển</span>
-                            </button>
-
-                            <div className="h-px bg-[var(--line)] my-1" />
-
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setActiveMenuId(null);
-                                onDeleteCategory(node);
-                              }}
-                              className="w-full text-left px-2.5 py-1.5 rounded-md text-xs hover:bg-[var(--bad-bg)] text-[var(--bad)] flex items-center gap-2 cursor-pointer"
-                            >
-                              <Icon name="trash" size={13} />
-                              <span>Xóa</span>
-                            </button>
-                          </div>
-                        </>
-                      )}
-                    </div>
+                    {/* Action Dropdown Menu */}
+                    <DropdownMenu
+                      placement="auto"
+                      align="right"
+                      items={menuItems}
+                      trigger={
+                        <Button
+                          type="button"
+                          variant="icon"
+                          size="sm"
+                          aria-label={`Thao tác cho ${node.name}`}
+                          className="!w-7 !h-7 text-[var(--muted)] hover:text-[var(--fg)] hover:bg-[var(--subtle)] rounded-md cursor-pointer"
+                        >
+                          <Icon name="ellipsis" size={14} />
+                        </Button>
+                      }
+                    />
                   </div>
                 </li>
               );

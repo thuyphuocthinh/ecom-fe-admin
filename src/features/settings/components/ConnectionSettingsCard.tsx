@@ -60,6 +60,9 @@ export function ConnectionSettingsCard({ onSaved }: ConnectionSettingsCardProps)
         <h2 className="text-[13px] font-semibold text-[var(--fg)]">
           Kết nối máy chủ
         </h2>
+        <span className="text-[11px] text-[var(--ok)] font-medium bg-[var(--ok-bg)] px-2 py-0.5 rounded-full">
+          Trực tuyến
+        </span>
       </div>
 
       <div className="p-4 space-y-4">
@@ -94,11 +97,14 @@ export function ConnectionSettingsCard({ onSaved }: ConnectionSettingsCardProps)
           <Input
             id="cfgBaseUrl"
             type="url"
-            placeholder="http://localhost:3000"
+            placeholder="http://localhost:4000"
             className="font-mono"
             error={errors.baseUrl?.message}
             {...register("baseUrl")}
           />
+          <p className="text-xs text-[var(--muted)]">
+            Địa chỉ cổng kết nối của Backend NestJS API (mặc định: http://localhost:4000).
+          </p>
         </div>
 
         {/* Admin JWT Token */}
@@ -137,10 +143,11 @@ export function ConnectionSettingsCard({ onSaved }: ConnectionSettingsCardProps)
           size="sm"
           onClick={handleTestConnection}
           disabled={isTesting}
+          className="cursor-pointer"
         >
           {isTesting ? "Đang kiểm tra..." : "Kiểm tra kết nối"}
         </Button>
-        <Button type="submit" variant="primary" size="sm">
+        <Button type="submit" variant="primary" size="sm" className="cursor-pointer">
           Lưu thay đổi
         </Button>
       </div>

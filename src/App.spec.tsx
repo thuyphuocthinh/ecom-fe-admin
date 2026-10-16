@@ -1,7 +1,8 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { session } from "@/libs/api";
+import { authService } from "@/features/auth";
 import { App } from "./App";
 
 describe("Admin Shell Integration Test", () => {
@@ -10,6 +11,15 @@ describe("Admin Shell Integration Test", () => {
     session.set({
       accessToken: "mock-admin-access-token",
       refreshToken: "mock-admin-refresh-token",
+    });
+
+    vi.spyOn(authService, "getMe").mockResolvedValue({
+      id: "admin-1",
+      role: "ADMIN",
+      email: "admin@ecom.local",
+      displayName: "Quản trị viên",
+      avatarUrl: null,
+      createdAt: new Date().toISOString(),
     });
   });
 
