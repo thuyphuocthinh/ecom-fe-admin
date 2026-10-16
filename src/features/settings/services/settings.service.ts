@@ -4,8 +4,8 @@ import type { ApiConnectionConfig } from "../types/settings.types";
 export const STORAGE_KEY_API_CONFIG = "ecom_admin_api_config";
 
 export const DEFAULT_API_CONFIG: ApiConnectionConfig = {
-  useMock: true,
-  baseUrl: "http://localhost:3000",
+  useMock: false,
+  baseUrl: "http://localhost:4000",
   token: "",
 };
 

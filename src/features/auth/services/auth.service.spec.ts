@@ -22,52 +22,16 @@ describe("authService", () => {
 
       const result = await authService.login({
         email: "admin@ecom.local",
-        password: "securePassword123",
+        password: "Admin#Secure2026!",
       });
 
       expect(result).toEqual(mockTokens);
       expect(api.post).toHaveBeenCalledWith("/auth/login", {
         body: {
           email: "admin@ecom.local",
-          password: "securePassword123",
+          password: "Admin#Secure2026!",
         },
       });
-    });
-
-    it("falls back to mock admin tokens when network is unreachable in dev mode", async () => {
-      vi.spyOn(api, "post").mockRejectedValueOnce(
-        new ApiError({
-          status: 0,
-          code: CLIENT_ERROR_CODES.NETWORK,
-          message: "Could not reach the server",
-        })
-      );
-
-      const result = await authService.login({
-        email: "admin@ecom.local",
-        password: "securePassword123",
-      });
-
-      expect(result.accessToken).toBe("mock-admin-access-token");
-      expect(result.refreshToken).toBe("mock-admin-refresh-token");
-    });
-
-    it("falls back to mock customer tokens when customer email is used during network failure", async () => {
-      vi.spyOn(api, "post").mockRejectedValueOnce(
-        new ApiError({
-          status: 0,
-          code: CLIENT_ERROR_CODES.NETWORK,
-          message: "Could not reach the server",
-        })
-      );
-
-      const result = await authService.login({
-        email: "customer@example.com",
-        password: "securePassword123",
-      });
-
-      expect(result.accessToken).toBe("mock-customer-access-token");
-      expect(result.refreshToken).toBe("mock-customer-refresh-token");
     });
 
     it("throws ApiError if backend returns 401 Invalid Credentials", async () => {
@@ -85,6 +49,23 @@ describe("authService", () => {
           password: "wrongPassword",
         })
       ).rejects.toThrow("Email hoặc mật khẩu không chính xác");
+    });
+
+    it("throws network error directly without mock fallback", async () => {
+      vi.spyOn(api, "post").mockRejectedValueOnce(
+        new ApiError({
+          status: 0,
+          code: CLIENT_ERROR_CODES.NETWORK,
+          message: "Could not reach the server",
+        })
+      );
+
+      await expect(
+        authService.login({
+          email: "admin@ecom.local",
+          password: "password123",
+        })
+      ).rejects.toThrow("Could not reach the server");
     });
   });
 
@@ -116,18 +97,16 @@ describe("authService", () => {
       });
     });
 
-    it("returns fallback dev admin profile if network fails", async () => {
+    it("throws error when API fails without returning mock admin", async () => {
       vi.spyOn(api, "get").mockRejectedValueOnce(
         new ApiError({
-          status: 0,
-          code: CLIENT_ERROR_CODES.NETWORK,
-          message: "Server unreachable",
+          status: 401,
+          code: "AUTH-002",
+          message: "Token has expired",
         })
       );
 
-      const me = await authService.getMe();
-      expect(me.role).toBe("ADMIN");
-      expect(me.email).toBe("admin@ecom.local");
+      await expect(authService.getMe()).rejects.toThrow("Token has expired");
     });
   });
 
