@@ -187,7 +187,7 @@ describe("VouchersPage Integration", () => {
     const toggleItem = screen.getByRole("button", { name: /Tạm ngưng voucher/i });
     await user.click(toggleItem);
 
-    // 2. Delete voucher
+    // 2. Delete voucher with confirmation dialog
     await waitFor(() => {
       menuTrigger = screen.getByLabelText("Thao tác cho voucher SUMMER2026");
     });
@@ -195,6 +195,14 @@ describe("VouchersPage Integration", () => {
 
     const deleteItem = screen.getByRole("button", { name: /Xóa voucher/i });
     await user.click(deleteItem);
+
+    // Confirmation modal should be visible
+    expect(
+      screen.getByRole("heading", { name: /Xác nhận xóa voucher/i })
+    ).toBeInTheDocument();
+
+    const confirmDeleteBtn = screen.getByRole("button", { name: "Xác nhận xóa" });
+    await user.click(confirmDeleteBtn);
 
     await waitFor(() => {
       expect(screen.queryByText("SUMMER2026")).not.toBeInTheDocument();

@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { toast } from "sonner";
 import { Icon } from "@/components/common/Icon";
 import {
@@ -41,9 +41,17 @@ export function VouchersTable({
   const [internalPage, setInternalPage] = useState(1);
   const [internalLimit, setInternalLimit] = useState(10);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [voucherToDelete, setVoucherToDelete] = useState<Voucher | null>(null);
 
   const currentPage = controlledPage ?? internalPage;
   const currentLimit = controlledLimit ?? internalLimit;
+
+  // Reset internal page to 1 when vouchers dataset length changes
+  useEffect(() => {
+    if (controlledPage === undefined) {
+      setInternalPage(1);
+    }
+  }, [vouchers.length, controlledPage]);
 
   const handlePageChange = (p: number) => {
     if (onPageChange) {
@@ -94,10 +102,21 @@ export function VouchersTable({
 
   const handleCopyCode = async (code: string) => {
     try {
-      await navigator.clipboard.writeText(code);
-      toast.success(`Đã sao chép mã "${code}" vào bộ nhớ tạm`);
+      if (typeof navigator !== "undefined" && navigator?.clipboard?.writeText) {
+        await navigator.clipboard.writeText(code);
+        toast.success(`Đã sao chép mã "${code}" vào bộ nhớ tạm`);
+      } else {
+        toast.error("Trình duyệt không hỗ trợ sao chép vào bộ nhớ tạm.");
+      }
     } catch {
-      toast.error("Không thể sao chép mã vào clipboard.");
+      toast.error("Không thể sao chép mã vào bộ nhớ tạm.");
+    }
+  };
+
+  const handleConfirmDelete = () => {
+    if (voucherToDelete) {
+      onDeleteVoucher(voucherToDelete);
+      setVoucherToDelete(null);
     }
   };
 
@@ -140,6 +159,24 @@ export function VouchersTable({
 
   return (
     <div className="rounded-xl border border-[var(--line)] bg-[var(--surface)] text-[var(--fg)] shadow-xs">
+      {/* Bulk Action Toolbar */}
+      {selectedIds.length > 0 && (
+        <div className="flex items-center justify-between px-3 py-2 bg-[var(--subtle)] border-b border-[var(--line)] text-xs">
+          <span className="font-medium text-[var(--fg)]">
+            Đã chọn <strong className="text-[var(--accent)]">{selectedIds.length}</strong> voucher
+          </span>
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            onClick={() => setSelectedIds([])}
+            className="text-xs !py-1 !px-2 cursor-pointer"
+          >
+            Bỏ chọn
+          </Button>
+        </div>
+      )}
+
       {/* Table Container */}
       <div className="overflow-x-auto">
         <table className="w-full text-left text-xs border-collapse">
@@ -186,10 +223,10 @@ export function VouchersTable({
             ) : (
               paginatedVouchers.map((v) => {
                 const isSelected = selectedIds.includes(v.id);
-                const percentUsed = Math.min(
-                  100,
-                  Math.round((v.usedCount / v.usageLimit) * 100)
-                );
+                const percentUsed =
+                  v.usageLimit > 0
+                    ? Math.min(100, Math.round((v.usedCount / v.usageLimit) * 100))
+                    : 0;
 
                 const menuItems: DropdownMenuItem[] = [
                   {
@@ -226,7 +263,7 @@ export function VouchersTable({
                     icon: <Icon name="trash" size={13} />,
                     danger: true,
                     dividerBefore: true,
-                    onClick: () => onDeleteVoucher(v),
+                    onClick: () => setVoucherToDelete(v),
                   },
                 ];
 
@@ -352,6 +389,66 @@ export function VouchersTable({
         onPageChange={handlePageChange}
         onLimitChange={handleLimitChange}
       />
+
+      {/* Delete Confirmation Dialog */}
+      {voucherToDelete && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div
+            className="fixed inset-0 bg-black/50 backdrop-blur-xs transition-opacity"
+            onClick={() => setVoucherToDelete(null)}
+          />
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="delete-voucher-dialog-title"
+            className="relative w-full max-w-md rounded-xl border border-[var(--line-strong)] bg-[var(--surface)] text-[var(--fg)] p-5 shadow-2xl z-10 space-y-4 animate-in fade-in zoom-in-95 duration-150"
+          >
+            <div className="flex items-center gap-3 text-[var(--bad)]">
+              <div className="w-10 h-10 rounded-full bg-red-100 dark:bg-red-950/40 flex items-center justify-center shrink-0">
+                <Icon name="trash" size={20} />
+              </div>
+              <div>
+                <h2
+                  id="delete-voucher-dialog-title"
+                  className="text-sm font-semibold text-[var(--fg)]"
+                >
+                  Xác nhận xóa voucher
+                </h2>
+                <p className="text-xs text-[var(--muted)] mt-0.5">
+                  Thao tác này không thể hoàn tác
+                </p>
+              </div>
+            </div>
+
+            <p className="text-xs text-[var(--fg)] leading-relaxed">
+              Bạn có chắc chắn muốn xóa voucher{" "}
+              <strong className="font-mono text-[var(--accent)]">
+                {voucherToDelete.code}
+              </strong>{" "}
+              ({voucherToDelete.name})? Toàn bộ thiết lập và quyền sử dụng mã này sẽ bị hủy bỏ vĩnh viễn.
+            </p>
+
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-[var(--line)]">
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => setVoucherToDelete(null)}
+                className="cursor-pointer text-xs"
+              >
+                Hủy bỏ
+              </Button>
+              <Button
+                type="button"
+                variant="danger"
+                onClick={handleConfirmDelete}
+                className="cursor-pointer text-xs"
+              >
+                Xác nhận xóa
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

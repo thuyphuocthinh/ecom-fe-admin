@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useSearchParams } from "react-router";
 import { useDebounce } from "@/hooks/useDebounce";
 import {
@@ -29,6 +29,22 @@ export function VouchersPage() {
 
   const [searchQuery, setSearchQuery] = useState(searchParams.get("q") || "");
   const debouncedSearch = useDebounce(searchQuery, 250);
+
+  // Synchronize debounced search query with URL search params (?q=...)
+  useEffect(() => {
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (debouncedSearch) {
+          next.set("q", debouncedSearch);
+        } else {
+          next.delete("q");
+        }
+        return next;
+      },
+      { replace: true }
+    );
+  }, [debouncedSearch, setSearchParams]);
 
   // Dialog State
   const [isDialogOpen, setIsDialogOpen] = useState(false);

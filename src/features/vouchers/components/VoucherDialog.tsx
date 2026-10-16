@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch, type Control } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Button, Input, Select, Textarea } from "@/components/ui";
 import { Icon } from "@/components/common/Icon";
@@ -25,6 +25,85 @@ function generateRandomCode(): string {
     random += chars.charAt(Math.floor(Math.random() * chars.length));
   }
   return `PROMO-${random}`;
+}
+
+interface LiveVoucherPreviewCardProps {
+  control: Control<VoucherFormValues>;
+}
+
+function LiveVoucherPreviewCard({ control }: LiveVoucherPreviewCardProps) {
+  const code = useWatch({ control, name: "code" });
+  const name = useWatch({ control, name: "name" });
+  const discountType = useWatch({ control, name: "discountType" });
+  const discountValue = useWatch({ control, name: "discountValue" });
+  const maxDiscountAmount = useWatch({ control, name: "maxDiscountAmount" });
+  const minOrderValue = useWatch({ control, name: "minOrderValue" });
+  const endDate = useWatch({ control, name: "endDate" });
+
+  return (
+    <div className="md:col-span-5 bg-[var(--subtle)]/50 border border-[var(--line)] rounded-xl p-4 space-y-3">
+      <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--muted)]">
+        <Icon name="sparkles" size={14} className="text-[var(--accent)]" />
+        <span>Xem trước thẻ Voucher</span>
+      </div>
+
+      {/* Simulated Customer Voucher Ticket */}
+      <div className="rounded-xl border-2 border-dashed border-[var(--line-strong)] bg-[var(--surface)] p-4 shadow-sm relative overflow-hidden space-y-3">
+        <div className="flex items-start justify-between gap-2">
+          <div>
+            <span className="inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-[var(--accent-soft)] text-[var(--accent-text)]">
+              {discountType === "PERCENTAGE"
+                ? `Giảm ${discountValue || 0}%`
+                : discountType === "FREE_SHIPPING"
+                  ? "Freeship"
+                  : `Giảm ${formatCurrency(discountValue || 0)}`}
+            </span>
+            <h3 className="font-bold text-sm text-[var(--fg)] mt-1 line-clamp-1">
+              {name || "Tên chiến dịch khuyến mãi"}
+            </h3>
+          </div>
+          <div className="w-8 h-8 rounded-full bg-[var(--subtle)] flex items-center justify-center shrink-0 text-[var(--accent)]">
+            <Icon name="ticket" size={16} />
+          </div>
+        </div>
+
+        <div className="space-y-1 text-xs text-[var(--muted)] border-t border-[var(--line)] pt-2.5">
+          <p className="flex items-center justify-between">
+            <span>Đơn tối thiểu:</span>
+            <strong className="text-[var(--fg)] font-medium">
+              {formatCurrency(Number(minOrderValue) || 0)}
+            </strong>
+          </p>
+          {discountType === "PERCENTAGE" && Number(maxDiscountAmount) > 0 && (
+            <p className="flex items-center justify-between">
+              <span>Giảm tối đa:</span>
+              <strong className="text-[var(--fg)] font-medium">
+                {formatCurrency(Number(maxDiscountAmount))}
+              </strong>
+            </p>
+          )}
+          <p className="flex items-center justify-between text-[11px]">
+            <span>Hết hạn:</span>
+            <span className="text-[var(--fg)] font-medium">
+              {endDate || "Chưa xác định"}
+            </span>
+          </p>
+        </div>
+
+        {/* Code box */}
+        <div className="rounded-lg bg-[var(--subtle)] p-2 text-center border border-[var(--line)]">
+          <span className="text-[10px] text-[var(--muted)] block">Mã voucher</span>
+          <span className="font-mono font-bold text-base tracking-widest text-[var(--accent)]">
+            {code || "CODE2026"}
+          </span>
+        </div>
+      </div>
+
+      <p className="text-[11px] text-[var(--muted)] leading-relaxed italic">
+        * Khách hàng sẽ thấy thẻ voucher này khi lưu mã tại giỏ hàng và trang thanh toán.
+      </p>
+    </div>
+  );
 }
 
 export function VoucherDialog({
@@ -58,12 +137,27 @@ export function VoucherDialog({
     handleSubmit,
     reset,
     setValue,
-    watch,
+    control,
     formState: { errors },
   } = useForm<VoucherFormValues>({
     resolver: zodResolver(voucherFormSchema),
     defaultValues,
   });
+
+  // Watch only discountType in parent form for conditional input rendering
+  const watchedDiscountType = useWatch({ control, name: "discountType" });
+
+  // Escape key handler
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !isSubmitting) {
+        onClose();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isOpen, isSubmitting, onClose]);
 
   useEffect(() => {
     if (isOpen) {
@@ -90,15 +184,6 @@ export function VoucherDialog({
       }
     }
   }, [isOpen, voucher, reset]);
-
-  // Watched fields for Live Preview Card
-  const watchedCode = watch("code");
-  const watchedName = watch("name");
-  const watchedDiscountType = watch("discountType");
-  const watchedDiscountValue = watch("discountValue");
-  const watchedMaxDiscount = watch("maxDiscountAmount");
-  const watchedMinOrder = watch("minOrderValue");
-  const watchedEndDate = watch("endDate");
 
   if (!isOpen) return null;
 
@@ -175,6 +260,7 @@ export function VoucherDialog({
                     type="text"
                     placeholder="VD: SUMMER2026"
                     className="font-mono uppercase font-bold tracking-wider"
+                    autoFocus
                     error={errors.code?.message}
                     {...register("code", {
                       onChange: (e) => {
@@ -366,69 +452,7 @@ export function VoucherDialog({
               </div>
 
               {/* Right Column: Live Voucher Preview Card (5 cols) */}
-              <div className="md:col-span-5 bg-[var(--subtle)]/50 border border-[var(--line)] rounded-xl p-4 space-y-3">
-                <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--muted)]">
-                  <Icon name="sparkles" size={14} className="text-[var(--accent)]" />
-                  <span>Xem trước thẻ Voucher</span>
-                </div>
-
-                {/* Simulated Customer Voucher Ticket */}
-                <div className="rounded-xl border-2 border-dashed border-[var(--line-strong)] bg-[var(--surface)] p-4 shadow-sm relative overflow-hidden space-y-3">
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <span className="inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-[var(--accent-soft)] text-[var(--accent-text)]">
-                        {watchedDiscountType === "PERCENTAGE"
-                          ? `Giảm ${watchedDiscountValue || 0}%`
-                          : watchedDiscountType === "FREE_SHIPPING"
-                            ? "Freeship"
-                            : `Giảm ${formatCurrency(watchedDiscountValue || 0)}`}
-                      </span>
-                      <h3 className="font-bold text-sm text-[var(--fg)] mt-1 line-clamp-1">
-                        {watchedName || "Tên chiến dịch khuyến mãi"}
-                      </h3>
-                    </div>
-                    <div className="w-8 h-8 rounded-full bg-[var(--subtle)] flex items-center justify-center shrink-0 text-[var(--accent)]">
-                      <Icon name="ticket" size={16} />
-                    </div>
-                  </div>
-
-                  <div className="space-y-1 text-xs text-[var(--muted)] border-t border-[var(--line)] pt-2.5">
-                    <p className="flex items-center justify-between">
-                      <span>Đơn tối thiểu:</span>
-                      <strong className="text-[var(--fg)] font-medium">
-                        {formatCurrency(Number(watchedMinOrder) || 0)}
-                      </strong>
-                    </p>
-                    {watchedDiscountType === "PERCENTAGE" &&
-                      Number(watchedMaxDiscount) > 0 && (
-                        <p className="flex items-center justify-between">
-                          <span>Giảm tối đa:</span>
-                          <strong className="text-[var(--fg)] font-medium">
-                            {formatCurrency(Number(watchedMaxDiscount))}
-                          </strong>
-                        </p>
-                      )}
-                    <p className="flex items-center justify-between text-[11px]">
-                      <span>Hết hạn:</span>
-                      <span className="text-[var(--fg)] font-medium">
-                        {watchedEndDate || "Chưa xác định"}
-                      </span>
-                    </p>
-                  </div>
-
-                  {/* Code box */}
-                  <div className="rounded-lg bg-[var(--subtle)] p-2 text-center border border-[var(--line)]">
-                    <span className="text-[10px] text-[var(--muted)] block">Mã voucher</span>
-                    <span className="font-mono font-bold text-base tracking-widest text-[var(--accent)]">
-                      {watchedCode || "CODE2026"}
-                    </span>
-                  </div>
-                </div>
-
-                <p className="text-[11px] text-[var(--muted)] leading-relaxed italic">
-                  * Khách hàng sẽ thấy thẻ voucher này khi lưu mã tại giỏ hàng và trang thanh toán.
-                </p>
-              </div>
+              <LiveVoucherPreviewCard control={control} />
             </div>
           </div>
 
