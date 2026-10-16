@@ -6,3 +6,4 @@ export * from "./Textarea";
 export * from "./Checkbox";
 export * from "./DropdownMenu";
 export * from "./Pagination";
+export * from "./ConfirmDialog";

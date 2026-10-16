@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { toast } from "sonner";
 import { Icon } from "@/components/common/Icon";
-import { Button } from "@/components/ui/Button";
+import { Button, ConfirmDialog } from "@/components/ui";
 import {
   CategoryTreeList,
   CategoryDialog,
@@ -28,6 +28,7 @@ export function CategoriesPage() {
   // Dialog states
   const [isCategoryDialogOpen, setIsCategoryDialogOpen] = useState(false);
   const [editingCategory, setEditingCategory] = useState<CategoryNode | null>(null);
+  const [categoryToDelete, setCategoryToDelete] = useState<CategoryNode | null>(null);
   const [initialParentId, setInitialParentId] = useState<string | null>(null);
 
   const [isMoveDialogOpen, setIsMoveDialogOpen] = useState(false);
@@ -82,7 +83,7 @@ export function CategoriesPage() {
     }
   };
 
-  const handleDeleteCategory = async (node: CategoryNode) => {
+  const handleDeleteCategory = (node: CategoryNode) => {
     const check = canDeleteCategory(node);
     if (!check.canDelete) {
       const parts = [
@@ -95,16 +96,16 @@ export function CategoriesPage() {
       return;
     }
 
-    if (
-      window.confirm(
-        `Xóa danh mục “${node.name}”? Thao tác này không hoàn tác được.`
-      )
-    ) {
-      try {
-        await deleteCategory(node.id);
-      } catch {
-        // Backend error is intercepted by api.onError (ToastHost)
-      }
+    setCategoryToDelete(node);
+  };
+
+  const handleConfirmDeleteCategory = async () => {
+    if (!categoryToDelete) return;
+    try {
+      await deleteCategory(categoryToDelete.id);
+      setCategoryToDelete(null);
+    } catch {
+      // Backend error is intercepted by api.onError (ToastHost)
     }
   };
 
@@ -162,6 +163,26 @@ export function CategoriesPage() {
         categories={flatCategories}
         onSubmit={handleMoveCategory}
         isSubmitting={isMutationPending}
+      />
+
+      {/* Delete Category Confirmation Dialog */}
+      <ConfirmDialog
+        isOpen={Boolean(categoryToDelete)}
+        onClose={() => setCategoryToDelete(null)}
+        onConfirm={handleConfirmDeleteCategory}
+        variant="delete"
+        title="Xác nhận xóa danh mục?"
+        confirmText="Xác nhận xóa"
+        isLoading={isMutationPending}
+        description={
+          categoryToDelete ? (
+            <>
+              Bạn có chắc chắn muốn xóa danh mục{" "}
+              <strong className="text-[var(--fg)]">“{categoryToDelete.name}”</strong>? Thao
+              tác này không thể hoàn tác.
+            </>
+          ) : undefined
+        }
       />
     </div>
   );

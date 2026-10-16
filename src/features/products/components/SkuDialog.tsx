@@ -3,7 +3,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { Icon } from "@/components/common/Icon";
-import { Button, Input } from "@/components/ui";
+import { Button, Input, ConfirmDialog } from "@/components/ui";
 import { formatCurrency } from "@/utils/format";
 import { skuFormSchema, type SkuFormValues } from "../schemas/product.schema";
 import type { Product, SkuFormData } from "../types/product.types";
@@ -28,6 +28,7 @@ export function SkuDialog({
   isPending = false,
 }: SkuDialogProps) {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [skuToDelete, setSkuToDelete] = useState<{ id: string; code: string } | null>(null);
 
   // Inline price edit state: skuId -> new price string
   const [editingSkuId, setEditingSkuId] = useState<string | null>(null);
@@ -117,10 +118,14 @@ export function SkuDialog({
     setEditingSkuId(null);
   };
 
-  const handleDelete = async (skuId: string, code: string) => {
-    if (window.confirm(`Xóa biến thể "${code}"? Biến thể sẽ bị gỡ khỏi sản phẩm.`)) {
-      await onDeleteSku(product.id, skuId);
-    }
+  const handleDelete = (skuId: string, code: string) => {
+    setSkuToDelete({ id: skuId, code });
+  };
+
+  const handleConfirmDeleteSku = async () => {
+    if (!skuToDelete) return;
+    await onDeleteSku(product.id, skuToDelete.id);
+    setSkuToDelete(null);
   };
 
   return (
@@ -316,6 +321,28 @@ export function SkuDialog({
           </form>
         </div>
       </div>
+
+      {/* Delete SKU Confirmation Dialog */}
+      <ConfirmDialog
+        isOpen={Boolean(skuToDelete)}
+        onClose={() => setSkuToDelete(null)}
+        onConfirm={handleConfirmDeleteSku}
+        variant="delete"
+        title="Xác nhận xóa biến thể?"
+        confirmText="Xác nhận xóa"
+        isLoading={isPending}
+        description={
+          skuToDelete ? (
+            <>
+              Xóa biến thể{" "}
+              <strong className="font-mono text-[var(--accent)]">
+                {skuToDelete.code}
+              </strong>
+              ? Biến thể sẽ bị gỡ khỏi sản phẩm và không thể hoàn tác.
+            </>
+          ) : undefined
+        }
+      />
     </div>
   );
 }

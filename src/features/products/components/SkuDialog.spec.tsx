@@ -153,4 +153,34 @@ describe("SkuDialog Component", () => {
       expect(handleUpdateSkuPrice).not.toHaveBeenCalled();
     });
   });
+
+  it("opens ConfirmDialog and deletes a SKU variant", async () => {
+    const handleDeleteSku = vi.fn();
+
+    render(
+      <SkuDialog
+        isOpen={true}
+        onClose={vi.fn()}
+        product={MOCK_PRODUCT}
+        onAddSku={vi.fn()}
+        onUpdateSkuPrice={vi.fn()}
+        onDeleteSku={handleDeleteSku}
+      />
+    );
+
+    const deleteBtn = screen.getByLabelText(/Xóa biến thể OXF-WHT-M/i);
+    fireEvent.click(deleteBtn);
+
+    // Confirm dialog should appear
+    expect(
+      screen.getByRole("heading", { name: "Xác nhận xóa biến thể?" })
+    ).toBeInTheDocument();
+
+    const confirmDeleteBtn = screen.getByRole("button", { name: "Xác nhận xóa" });
+    fireEvent.click(confirmDeleteBtn);
+
+    await waitFor(() => {
+      expect(handleDeleteSku).toHaveBeenCalledWith("prod-1", "sku-1");
+    });
+  });
 });

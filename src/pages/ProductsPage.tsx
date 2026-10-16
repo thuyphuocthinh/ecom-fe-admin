@@ -127,12 +127,10 @@ export function ProductsPage() {
   };
 
   const handleDeleteSku = async (productId: string, skuId: string) => {
-    if (window.confirm("Bạn có chắc chắn muốn xóa biến thể SKU này?")) {
-      try {
-        await deleteSku({ productId, skuId });
-      } catch {
-        // Handled by ToastHost
-      }
+    try {
+      await deleteSku({ productId, skuId });
+    } catch {
+      // Handled by ToastHost
     }
   };
 

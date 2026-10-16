@@ -4,6 +4,7 @@ import { Icon } from "@/components/common/Icon";
 import {
   Button,
   Checkbox,
+  ConfirmDialog,
   DropdownMenu,
   Pagination,
   type DropdownMenuItem,
@@ -391,64 +392,25 @@ export function VouchersTable({
       />
 
       {/* Delete Confirmation Dialog */}
-      {voucherToDelete && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div
-            className="fixed inset-0 bg-black/50 backdrop-blur-xs transition-opacity"
-            onClick={() => setVoucherToDelete(null)}
-          />
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="delete-voucher-dialog-title"
-            className="relative w-full max-w-md rounded-xl border border-[var(--line-strong)] bg-[var(--surface)] text-[var(--fg)] p-5 shadow-2xl z-10 space-y-4 animate-in fade-in zoom-in-95 duration-150"
-          >
-            <div className="flex items-center gap-3 text-[var(--bad)]">
-              <div className="w-10 h-10 rounded-full bg-red-100 dark:bg-red-950/40 flex items-center justify-center shrink-0">
-                <Icon name="trash" size={20} />
-              </div>
-              <div>
-                <h2
-                  id="delete-voucher-dialog-title"
-                  className="text-sm font-semibold text-[var(--fg)]"
-                >
-                  Xác nhận xóa voucher
-                </h2>
-                <p className="text-xs text-[var(--muted)] mt-0.5">
-                  Thao tác này không thể hoàn tác
-                </p>
-              </div>
-            </div>
-
-            <p className="text-xs text-[var(--fg)] leading-relaxed">
+      <ConfirmDialog
+        isOpen={Boolean(voucherToDelete)}
+        onClose={() => setVoucherToDelete(null)}
+        onConfirm={handleConfirmDelete}
+        variant="delete"
+        title="Xác nhận xóa voucher"
+        confirmText="Xác nhận xóa"
+        description={
+          voucherToDelete ? (
+            <>
               Bạn có chắc chắn muốn xóa voucher{" "}
               <strong className="font-mono text-[var(--accent)]">
                 {voucherToDelete.code}
               </strong>{" "}
               ({voucherToDelete.name})? Toàn bộ thiết lập và quyền sử dụng mã này sẽ bị hủy bỏ vĩnh viễn.
-            </p>
-
-            <div className="flex items-center justify-end gap-2 pt-2 border-t border-[var(--line)]">
-              <Button
-                type="button"
-                variant="secondary"
-                onClick={() => setVoucherToDelete(null)}
-                className="cursor-pointer text-xs"
-              >
-                Hủy bỏ
-              </Button>
-              <Button
-                type="button"
-                variant="danger"
-                onClick={handleConfirmDelete}
-                className="cursor-pointer text-xs"
-              >
-                Xác nhận xóa
-              </Button>
-            </div>
-          </div>
-        </div>
-      )}
+            </>
+          ) : undefined
+        }
+      />
     </div>
   );
 }

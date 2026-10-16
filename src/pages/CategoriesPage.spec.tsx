@@ -79,4 +79,31 @@ describe("CategoriesPage Integration", () => {
       expect(screen.getByText("Thời trang nam")).toBeInTheDocument();
     });
   });
+
+  it("opens ConfirmDialog and deletes an empty leaf category", async () => {
+    vi.spyOn(categoryService, "deleteCategory").mockResolvedValue(undefined as any);
+    renderWithProviders();
+
+    await waitFor(() => {
+      expect(screen.getByText("Thời trang nữ")).toBeInTheDocument();
+    });
+
+    const menuBtn = screen.getByLabelText("Thao tác cho Thời trang nữ");
+    fireEvent.click(menuBtn);
+
+    const deleteBtn = screen.getByRole("button", { name: "Xóa" });
+    fireEvent.click(deleteBtn);
+
+    // Confirm dialog should be open
+    expect(
+      screen.getByRole("heading", { name: "Xác nhận xóa danh mục?" })
+    ).toBeInTheDocument();
+
+    const confirmDeleteBtn = screen.getByRole("button", { name: "Xác nhận xóa" });
+    fireEvent.click(confirmDeleteBtn);
+
+    await waitFor(() => {
+      expect(categoryService.deleteCategory).toHaveBeenCalledWith("cat-nu");
+    });
+  });
 });
