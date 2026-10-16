@@ -10,11 +10,14 @@ import {
   type Order,
 } from "@/features/orders";
 
+import { useDebounce } from "@/hooks/useDebounce";
+
 export function OrdersPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const currentStatus = searchParams.get("status") || "";
 
   const [searchQuery, setSearchQuery] = useState("");
+  const debouncedSearch = useDebounce(searchQuery, 250);
   const [selectedPayment, setSelectedPayment] = useState("");
   const [selectedPeriod, setSelectedPeriod] = useState(0);
 
@@ -24,7 +27,7 @@ export function OrdersPage() {
   // Queries
   const { data: orders = [], isLoading } = useOrdersQuery({
     status: currentStatus,
-    query: searchQuery,
+    query: debouncedSearch,
     paymentMethod: selectedPayment,
     periodDays: selectedPeriod,
   });

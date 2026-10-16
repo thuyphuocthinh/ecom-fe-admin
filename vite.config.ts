@@ -26,5 +26,36 @@ export default defineConfig(({ mode }) => {
         },
       },
     },
+    build: {
+      target: "esnext",
+      rollupOptions: {
+        output: {
+          manualChunks(id) {
+            if (id.includes("node_modules")) {
+              if (
+                id.includes("react-router") ||
+                id.includes("react-dom") ||
+                id.includes("/react/")
+              ) {
+                return "vendor-react";
+              }
+              if (id.includes("@tanstack")) {
+                return "vendor-query";
+              }
+              if (
+                id.includes("react-hook-form") ||
+                id.includes("@hookform") ||
+                id.includes("zod")
+              ) {
+                return "vendor-form";
+              }
+              if (id.includes("sonner")) {
+                return "vendor-ui";
+              }
+            }
+          },
+        },
+      },
+    },
   };
 });

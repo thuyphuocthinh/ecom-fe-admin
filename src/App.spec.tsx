@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { App } from "./App";
 
 describe("Admin Shell Integration Test", () => {
-  it("renders Admin Shell layout with sidebar and header", () => {
+  it("renders Admin Shell layout with sidebar and header", async () => {
     render(<App />);
 
     // Brand and navigation in sidebar
@@ -13,9 +13,9 @@ describe("Admin Shell Integration Test", () => {
     expect(within(sidebar).getByText("Quản trị")).toBeInTheDocument();
     expect(within(sidebar).getByText("Tổng quan")).toBeInTheDocument();
 
-    // Default route content (Dashboard analytics)
+    // Default route content (Dashboard analytics) resolved asynchronously
     expect(
-      screen.getByRole("heading", { level: 2, name: /doanh thu theo ngày/i })
+      await screen.findByRole("heading", { level: 2, name: /doanh thu theo ngày/i })
     ).toBeInTheDocument();
   });
 
@@ -29,7 +29,7 @@ describe("Admin Shell Integration Test", () => {
     await user.click(ordersLink);
 
     expect(
-      screen.getByRole("heading", { level: 1, name: /quản lý đơn hàng/i })
+      await screen.findByRole("heading", { level: 1, name: /quản lý đơn hàng/i })
     ).toBeInTheDocument();
   });
 });

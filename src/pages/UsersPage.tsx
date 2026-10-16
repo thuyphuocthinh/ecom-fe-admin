@@ -10,12 +10,15 @@ import {
   type User,
 } from "@/features/users";
 
+import { useDebounce } from "@/hooks/useDebounce";
+
 export function UsersPage() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const currentStatus = searchParams.get("status") || "";
 
   const [searchQuery, setSearchQuery] = useState("");
+  const debouncedSearch = useDebounce(searchQuery, 250);
 
   // Modal confirm target
   const [suspendTarget, setSuspendTarget] = useState<{
@@ -26,7 +29,7 @@ export function UsersPage() {
   // Queries
   const { data: users = [], isLoading } = useUsersQuery({
     status: currentStatus,
-    query: searchQuery,
+    query: debouncedSearch,
   });
 
   const {

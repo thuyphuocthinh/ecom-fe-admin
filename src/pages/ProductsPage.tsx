@@ -17,12 +17,14 @@ import {
   type SkuFormData,
 } from "@/features/products";
 import { useCategoriesListQuery } from "@/features/categories";
+import { useDebounce } from "@/hooks/useDebounce";
 
 export function ProductsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const currentStatus = searchParams.get("status") || "";
 
   const [searchQuery, setSearchQuery] = useState("");
+  const debouncedSearch = useDebounce(searchQuery, 250);
   const [selectedCategory, setSelectedCategory] = useState("");
 
   // Dialog states
@@ -35,7 +37,7 @@ export function ProductsPage() {
   const { data: products = [], isLoading: isProductsLoading } = useProductsQuery({
     status: currentStatus,
     categoryId: selectedCategory,
-    query: searchQuery,
+    query: debouncedSearch,
   });
 
   const { data: statusCounts = { "": 0, PUBLISHED: 0, DRAFT: 0, ARCHIVED: 0 } } =

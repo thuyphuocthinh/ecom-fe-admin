@@ -1,18 +1,9 @@
-import { BrowserRouter, Routes, Route } from "react-router";
+import { BrowserRouter } from "react-router";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { queryClient } from "@/libs/queryClient";
 import { AdminUIProvider } from "@/context/AdminUIContext";
-import { AdminLayout } from "@/layouts/AdminLayout";
-import { DashboardPage } from "@/pages/DashboardPage";
-import { OrdersPage } from "@/pages/OrdersPage";
-import { ProductsPage } from "@/pages/ProductsPage";
-import { CategoriesPage } from "@/pages/CategoriesPage";
-import { UsersPage } from "@/pages/UsersPage";
-import { InventoryPage } from "@/pages/InventoryPage";
-import { SettingsPage } from "@/pages/SettingsPage";
-import { PlaceholderPage } from "@/pages/PlaceholderPage";
-
 import { ToastHost } from "@/components/common/ToastHost";
+import { AppRoutes } from "@/routes";
 
 export function App() {
   return (
@@ -20,29 +11,10 @@ export function App() {
       <AdminUIProvider>
         <ToastHost />
         <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<AdminLayout />}>
-            <Route index element={<DashboardPage />} />
-            <Route path="orders" element={<OrdersPage />} />
-            <Route path="products" element={<ProductsPage />} />
-            <Route path="categories" element={<CategoriesPage />} />
-            <Route path="users" element={<UsersPage />} />
-            <Route path="inventory" element={<InventoryPage />} />
-            <Route path="settings" element={<SettingsPage />} />
-            <Route
-              path="*"
-              element={
-                <PlaceholderPage
-                  title="Không tìm thấy trang"
-                  description="Trang bạn tìm kiếm không tồn tại trong hệ thống quản trị"
-                />
-              }
-            />
-          </Route>
-        </Routes>
-      </BrowserRouter>
-    </AdminUIProvider>
-  </QueryClientProvider>
+          <AppRoutes />
+        </BrowserRouter>
+      </AdminUIProvider>
+    </QueryClientProvider>
   );
 }
 

@@ -15,17 +15,20 @@ import {
   type InventoryStatusFilter,
 } from "@/features/inventory";
 
+import { useDebounce } from "@/hooks/useDebounce";
+
 export function InventoryPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const currentStatus = (searchParams.get("status") || "") as InventoryStatusFilter;
 
   const [searchQuery, setSearchQuery] = useState("");
+  const debouncedSearch = useDebounce(searchQuery, 250);
   const [adjustItem, setAdjustItem] = useState<InventoryItem | null>(null);
 
   // Queries
   const { data: items = [], isLoading } = useInventoryQuery({
     status: currentStatus,
-    query: searchQuery,
+    query: debouncedSearch,
   });
 
   const {
