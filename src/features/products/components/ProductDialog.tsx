@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/common/Icon";
-import { Button } from "@/components/ui/Button";
+import { Button, Input, Select, Textarea } from "@/components/ui";
 import type { CategoryOption, Product, ProductFormData } from "../types/product.types";
 
 export interface ProductDialogProps {
@@ -153,71 +153,51 @@ export function ProductDialog({
             )}
 
             {/* Product Name */}
-            <div>
-              <label htmlFor="fProductName" className="block text-[13px] font-medium text-[var(--fg)] mb-1.5">
-                Tên sản phẩm <span className="text-[var(--bad)]">*</span>
-              </label>
-              <input
-                id="fProductName"
-                ref={nameInputRef}
-                required
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="Ví dụ: Áo sơ mi Oxford"
-                className="w-full h-8 px-2.5 rounded-md border border-[var(--line-strong)] bg-[var(--surface)] text-[13px] text-[var(--fg)] placeholder:text-[var(--muted)] focus:outline-none focus:border-[var(--accent)] focus:ring-1 focus:ring-[var(--accent)]"
-              />
-            </div>
+            <Input
+              id="fProductName"
+              ref={nameInputRef}
+              label="Tên sản phẩm"
+              required
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Ví dụ: Áo sơ mi Oxford"
+            />
 
             {/* Category & Thumbnail Grid */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label htmlFor="fProductCategory" className="block text-[13px] font-medium text-[var(--fg)] mb-1.5">
-                  Danh mục <span className="text-[var(--bad)]">*</span>
-                </label>
-                <select
-                  id="fProductCategory"
-                  required
-                  value={categoryId}
-                  onChange={(e) => setCategoryId(e.target.value)}
-                  className="w-full h-8 px-2.5 rounded-md border border-[var(--line-strong)] bg-[var(--surface)] text-[13px] text-[var(--fg)] focus:outline-none focus:border-[var(--accent)] cursor-pointer pr-7"
-                >
-                  {categories.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.parentId ? `— ${c.name}` : c.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
+              <Select
+                id="fProductCategory"
+                label="Danh mục"
+                required
+                value={categoryId}
+                onChange={(e) => setCategoryId(e.target.value)}
+              >
+                {categories.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.parentId ? `— ${c.name}` : c.name}
+                  </option>
+                ))}
+              </Select>
 
-              <div>
-                <label htmlFor="fProductThumb" className="block text-[13px] font-medium text-[var(--fg)] mb-1.5">
-                  Ảnh đại diện (đường dẫn)
-                </label>
-                <input
-                  id="fProductThumb"
-                  type="url"
-                  value={thumbnail}
-                  onChange={(e) => setThumbnail(e.target.value)}
-                  placeholder="https://…"
-                  className="w-full h-8 px-2.5 rounded-md border border-[var(--line-strong)] bg-[var(--surface)] text-[13px] text-[var(--fg)] placeholder:text-[var(--muted)] focus:outline-none focus:border-[var(--accent)] focus:ring-1 focus:ring-[var(--accent)]"
-                />
-              </div>
+              <Input
+                id="fProductThumb"
+                type="url"
+                label="Ảnh đại diện (đường dẫn)"
+                value={thumbnail}
+                onChange={(e) => setThumbnail(e.target.value)}
+                placeholder="https://…"
+              />
             </div>
 
             {/* Description */}
-            <div>
-              <label htmlFor="fProductDesc" className="block text-[13px] font-medium text-[var(--fg)] mb-1.5">
-                Mô tả
-              </label>
-              <textarea
-                id="fProductDesc"
-                rows={3}
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                placeholder="Chất liệu, kiểu dáng, hướng dẫn bảo quản…"
-                className="w-full h-auto py-2 px-2.5 rounded-md border border-[var(--line-strong)] bg-[var(--surface)] text-[13px] text-[var(--fg)] placeholder:text-[var(--muted)] focus:outline-none focus:border-[var(--accent)] focus:ring-1 focus:ring-[var(--accent)]"
-              />
-            </div>
+            <Textarea
+              id="fProductDesc"
+              label="Mô tả"
+              rows={3}
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="Chất liệu, kiểu dáng, hướng dẫn bảo quản…"
+            />
 
             {/* First SKU Fieldset (Only when creating a new product) */}
             {!product && (
@@ -229,63 +209,48 @@ export function ProductDialog({
                   Cần ít nhất một biến thể có giá thì mới đăng bán được.
                 </p>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                  <div className="col-span-2 sm:col-span-1">
-                    <label htmlFor="fSkuCode" className="block text-[13px] font-medium text-[var(--fg)] mb-1.5">
-                      Mã SKU
-                    </label>
-                    <input
-                      id="fSkuCode"
-                      value={skuCode}
-                      onChange={(e) => setSkuCode(e.target.value.toUpperCase())}
-                      placeholder="AO-OXF-M"
-                      className="w-full h-8 px-2.5 rounded-md border border-[var(--line-strong)] bg-[var(--surface)] text-[13px] font-mono text-[var(--fg)] placeholder:text-[var(--muted)] focus:outline-none focus:border-[var(--accent)] focus:ring-1 focus:ring-[var(--accent)]"
-                    />
-                  </div>
+                  <Input
+                    id="fSkuCode"
+                    label="Mã SKU"
+                    value={skuCode}
+                    onChange={(e) => setSkuCode(e.target.value.toUpperCase())}
+                    placeholder="AO-OXF-M"
+                    className="font-mono"
+                    containerClassName="col-span-2 sm:col-span-1"
+                  />
 
-                  <div>
-                    <label htmlFor="fSkuPrice" className="block text-[13px] font-medium text-[var(--fg)] mb-1.5">
-                      Giá bán (₫)
-                    </label>
-                    <input
-                      id="fSkuPrice"
-                      type="number"
-                      min="1"
-                      value={price}
-                      onChange={(e) => setPrice(e.target.value)}
-                      placeholder="350000"
-                      className="w-full h-8 px-2.5 rounded-md border border-[var(--line-strong)] bg-[var(--surface)] text-[13px] tabular-nums text-[var(--fg)] placeholder:text-[var(--muted)] focus:outline-none focus:border-[var(--accent)] focus:ring-1 focus:ring-[var(--accent)]"
-                    />
-                  </div>
+                  <Input
+                    id="fSkuPrice"
+                    type="number"
+                    min="1"
+                    label="Giá bán (₫)"
+                    value={price}
+                    onChange={(e) => setPrice(e.target.value)}
+                    placeholder="350000"
+                    className="tabular-nums"
+                  />
 
-                  <div>
-                    <label htmlFor="fSkuCompare" className="block text-[13px] font-medium text-[var(--fg)] mb-1.5">
-                      Giá gốc (₫)
-                    </label>
-                    <input
-                      id="fSkuCompare"
-                      type="number"
-                      min="1"
-                      value={compareAtPrice}
-                      onChange={(e) => setCompareAtPrice(e.target.value)}
-                      placeholder="450000"
-                      className="w-full h-8 px-2.5 rounded-md border border-[var(--line-strong)] bg-[var(--surface)] text-[13px] tabular-nums text-[var(--fg)] placeholder:text-[var(--muted)] focus:outline-none focus:border-[var(--accent)] focus:ring-1 focus:ring-[var(--accent)]"
-                    />
-                  </div>
+                  <Input
+                    id="fSkuCompare"
+                    type="number"
+                    min="1"
+                    label="Giá gốc (₫)"
+                    value={compareAtPrice}
+                    onChange={(e) => setCompareAtPrice(e.target.value)}
+                    placeholder="450000"
+                    className="tabular-nums"
+                  />
 
-                  <div>
-                    <label htmlFor="fSkuStock" className="block text-[13px] font-medium text-[var(--fg)] mb-1.5">
-                      Tồn kho
-                    </label>
-                    <input
-                      id="fSkuStock"
-                      type="number"
-                      min="0"
-                      value={totalStock}
-                      onChange={(e) => setTotalStock(e.target.value)}
-                      placeholder="0"
-                      className="w-full h-8 px-2.5 rounded-md border border-[var(--line-strong)] bg-[var(--surface)] text-[13px] tabular-nums text-[var(--fg)] placeholder:text-[var(--muted)] focus:outline-none focus:border-[var(--accent)] focus:ring-1 focus:ring-[var(--accent)]"
-                    />
-                  </div>
+                  <Input
+                    id="fSkuStock"
+                    type="number"
+                    min="0"
+                    label="Tồn kho"
+                    value={totalStock}
+                    onChange={(e) => setTotalStock(e.target.value)}
+                    placeholder="0"
+                    className="tabular-nums"
+                  />
                 </div>
               </fieldset>
             )}

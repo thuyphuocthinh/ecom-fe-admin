@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { Icon } from "@/components/common/Icon";
-import { Badge, type BadgeTone } from "@/components/ui/Badge";
-import { Button } from "@/components/ui/Button";
+import { Badge, type BadgeTone, Button, Checkbox } from "@/components/ui";
 import { formatCurrency, formatDate, formatNumber } from "@/utils/format";
 import type { Product, ProductStatus } from "../types/product.types";
 
@@ -120,15 +119,11 @@ export function ProductTable({
           <thead>
             <tr className="border-b border-[var(--line)] bg-[var(--subtle)] text-[var(--muted)]">
               <th className="py-2.5 px-3 w-10">
-                <input
-                  type="checkbox"
+                <Checkbox
                   aria-label="Chọn tất cả sản phẩm"
                   checked={allSelected}
-                  ref={(el) => {
-                    if (el) el.indeterminate = isIndeterminate;
-                  }}
+                  indeterminate={isIndeterminate}
                   onChange={toggleSelectAll}
-                  className="w-4 h-4 rounded border-[var(--line-strong)] text-[var(--accent)] cursor-pointer"
                 />
               </th>
               <th className="py-2.5 px-3 font-medium">Sản phẩm</th>
@@ -170,12 +165,10 @@ export function ProductTable({
                   >
                     {/* Checkbox */}
                     <td className="py-2.5 px-3">
-                      <input
-                        type="checkbox"
+                      <Checkbox
                         aria-label={`Chọn sản phẩm ${p.name}`}
                         checked={isSelected}
                         onChange={() => toggleSelectRow(p.id)}
-                        className="w-4 h-4 rounded border-[var(--line-strong)] text-[var(--accent)] cursor-pointer"
                       />
                     </td>
 

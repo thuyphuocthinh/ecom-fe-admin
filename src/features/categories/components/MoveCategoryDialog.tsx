@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Icon } from "@/components/common/Icon";
-import { Button } from "@/components/ui/Button";
+import { Button, Select } from "@/components/ui";
 import { getDescendantIds } from "../utils/category-tree";
 import type { Category, CategoryNode } from "../types/category.types";
 
@@ -110,28 +110,20 @@ export function MoveCategoryDialog({
               </div>
             )}
 
-            <div>
-              <label htmlFor="moveParent" className="block text-[13px] font-medium text-[var(--fg)] mb-1.5">
-                Danh mục cha mới
-              </label>
-              <select
-                id="moveParent"
-                value={newParentId}
-                onChange={(e) => setNewParentId(e.target.value)}
-                className="w-full h-8 px-2.5 rounded-md border border-[var(--line-strong)] bg-[var(--surface)] text-[13px] text-[var(--fg)] focus:outline-none focus:border-[var(--accent)] cursor-pointer pr-7"
-              >
-                <option value="">Không có (danh mục gốc)</option>
-                {availableParents.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.parentId ? `  ↳ ${c.name}` : c.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <p className="text-xs text-[var(--muted)]">
-              Các danh mục con đi theo danh mục này.
-            </p>
+            <Select
+              id="moveParent"
+              label="Danh mục cha mới"
+              hint="Các danh mục con đi theo danh mục này."
+              value={newParentId}
+              onChange={(e) => setNewParentId(e.target.value)}
+            >
+              <option value="">Không có (danh mục gốc)</option>
+              {availableParents.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.parentId ? `  ↳ ${c.name}` : c.name}
+                </option>
+              ))}
+            </Select>
           </div>
 
           {/* Footer */}

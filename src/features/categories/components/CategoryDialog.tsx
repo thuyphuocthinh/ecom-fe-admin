@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Icon } from "@/components/common/Icon";
-import { Button } from "@/components/ui/Button";
+import { Button, Input, Select } from "@/components/ui";
 import { categoryFormSchema, type CategoryFormValues } from "../schemas/category.schema";
 import type { Category, CategoryNode } from "../types/category.types";
 
@@ -112,46 +112,29 @@ export function CategoryDialog({
         {/* Form Body */}
         <form onSubmit={handleSubmit(onFormSubmit)} noValidate className="flex flex-col min-h-0 flex-1">
           <div className="p-4 space-y-4">
-            <div>
-              <label htmlFor="fCategoryName" className="block text-[13px] font-medium text-[var(--fg)] mb-1.5">
-                Tên danh mục <span className="text-[var(--bad)]">*</span>
-              </label>
-              <input
-                id="fCategoryName"
-                {...register("name")}
-                placeholder="Ví dụ: Giày thể thao"
-                className={`w-full h-8 px-2.5 rounded-md border bg-[var(--surface)] text-[13px] text-[var(--fg)] placeholder:text-[var(--muted)] focus:outline-none focus:ring-1 ${
-                  errors.name
-                    ? "border-[var(--bad)] focus:border-[var(--bad)] focus:ring-[var(--bad)]"
-                    : "border-[var(--line-strong)] focus:border-[var(--accent)] focus:ring-[var(--accent)]"
-                }`}
-              />
-              {errors.name && (
-                <p className="mt-1 text-xs text-[var(--bad)] font-medium">
-                  {errors.name.message}
-                </p>
-              )}
-            </div>
+            <Input
+              id="fCategoryName"
+              label="Tên danh mục"
+              required
+              placeholder="Ví dụ: Giày thể thao"
+              error={errors.name?.message}
+              {...register("name")}
+            />
 
             {/* Parent Category selector - hidden when renaming */}
             {!editingCategory && (
-              <div>
-                <label htmlFor="fCategoryParent" className="block text-[13px] font-medium text-[var(--fg)] mb-1.5">
-                  Danh mục cha
-                </label>
-                <select
-                  id="fCategoryParent"
-                  {...register("parentId")}
-                  className="w-full h-8 px-2.5 rounded-md border border-[var(--line-strong)] bg-[var(--surface)] text-[13px] text-[var(--fg)] focus:outline-none focus:border-[var(--accent)] cursor-pointer pr-7"
-                >
-                  <option value="">Không có (danh mục gốc)</option>
-                  {categories.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.parentId ? `  ↳ ${c.name}` : c.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
+              <Select
+                id="fCategoryParent"
+                label="Danh mục cha"
+                {...register("parentId")}
+              >
+                <option value="">Không có (danh mục gốc)</option>
+                {categories.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.parentId ? `  ↳ ${c.name}` : c.name}
+                  </option>
+                ))}
+              </Select>
             )}
           </div>
 

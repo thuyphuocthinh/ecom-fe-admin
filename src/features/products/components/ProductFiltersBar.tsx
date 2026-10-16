@@ -1,4 +1,5 @@
 import { Icon } from "@/components/common/Icon";
+import { Input, Select } from "@/components/ui";
 import type { CategoryOption } from "../types/product.types";
 
 export interface ProductFiltersBarProps {
@@ -72,26 +73,22 @@ export function ProductFiltersBar({
       <div className="flex flex-wrap items-center justify-between gap-2.5">
         <div className="flex flex-wrap items-center gap-2 flex-1 min-w-[280px]">
           {/* Search Input */}
-          <div className="relative w-full sm:w-72">
-            <span className="absolute left-2.5 top-2 text-[var(--muted)] pointer-events-none">
-              <Icon name="search" size={16} />
-            </span>
-            <input
-              type="search"
-              value={searchQuery}
-              onChange={(e) => onSearchChange(e.target.value)}
-              placeholder="Tìm tên sản phẩm hoặc mã SKU…"
-              aria-label="Tìm kiếm sản phẩm"
-              className="w-full h-8 pl-8 pr-2.5 rounded-md border border-[var(--line-strong)] bg-[var(--surface)] text-[13px] text-[var(--fg)] placeholder:text-[var(--muted)] focus:outline-none focus:border-[var(--accent)] focus:ring-1 focus:ring-[var(--accent)]"
-            />
-          </div>
+          <Input
+            type="search"
+            value={searchQuery}
+            onChange={(e) => onSearchChange(e.target.value)}
+            placeholder="Tìm tên sản phẩm hoặc mã SKU…"
+            aria-label="Tìm kiếm sản phẩm"
+            leftIcon={<Icon name="search" size={16} />}
+            containerClassName="w-full sm:w-72"
+          />
 
           {/* Category Select */}
-          <select
+          <Select
             value={selectedCategory}
             onChange={(e) => onCategoryChange(e.target.value)}
             aria-label="Lọc theo danh mục"
-            className="h-8 px-2.5 rounded-md border border-[var(--line-strong)] bg-[var(--surface)] text-[13px] text-[var(--fg)] focus:outline-none focus:border-[var(--accent)] cursor-pointer pr-7"
+            containerClassName="w-auto min-w-[160px]"
           >
             <option value="">Tất cả danh mục</option>
             {categories.map((c) => (
@@ -99,7 +96,7 @@ export function ProductFiltersBar({
                 {c.parentId ? `  ↳ ${c.name}` : c.name}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
       </div>
     </div>

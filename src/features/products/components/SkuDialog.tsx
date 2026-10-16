@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Icon } from "@/components/common/Icon";
-import { Button } from "@/components/ui/Button";
+import { Button, Input } from "@/components/ui";
 import { formatCurrency } from "@/utils/format";
 import type { Product, SkuFormData } from "../types/product.types";
 
@@ -181,13 +181,14 @@ export function SkuDialog({
                         <td className="py-2.5 px-4 text-right tabular-nums">
                           {isEditing ? (
                             <div className="inline-flex items-center gap-1.5 justify-end">
-                              <input
+                              <Input
                                 type="number"
                                 min="1"
                                 autoFocus
                                 value={editingPrice}
                                 onChange={(e) => setEditingPrice(e.target.value)}
-                                className="w-24 h-7 px-2 text-right text-xs rounded border border-[var(--accent)] bg-[var(--surface)] text-[var(--fg)] focus:outline-none"
+                                className="w-24 !h-7 px-2 text-right text-xs"
+                                containerClassName="w-auto inline-block"
                               />
                               <Button
                                 size="sm"
@@ -258,57 +259,36 @@ export function SkuDialog({
               Thêm biến thể
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
-              <div>
-                <label
-                  htmlFor="nSkuCode"
-                  className="block text-[13px] font-medium text-[var(--fg)] mb-1.5"
-                >
-                  Mã SKU <span className="text-[var(--bad)]">*</span>
-                </label>
-                <input
-                  id="nSkuCode"
-                  required
-                  value={skuCode}
-                  onChange={(e) => setSkuCode(e.target.value.toUpperCase())}
-                  placeholder="AO-OXF-XL"
-                  className="w-full h-8 px-2.5 rounded-md border border-[var(--line-strong)] bg-[var(--surface)] text-[13px] font-mono text-[var(--fg)] placeholder:text-[var(--muted)] focus:outline-none focus:border-[var(--accent)] focus:ring-1 focus:ring-[var(--accent)]"
-                />
-              </div>
+              <Input
+                id="nSkuCode"
+                label="Mã SKU"
+                required
+                value={skuCode}
+                onChange={(e) => setSkuCode(e.target.value.toUpperCase())}
+                placeholder="AO-OXF-XL"
+                className="font-mono"
+              />
 
-              <div>
-                <label
-                  htmlFor="nSkuPrice"
-                  className="block text-[13px] font-medium text-[var(--fg)] mb-1.5"
-                >
-                  Giá bán (₫) <span className="text-[var(--bad)]">*</span>
-                </label>
-                <input
-                  id="nSkuPrice"
-                  type="number"
-                  min="1"
-                  required
-                  value={price}
-                  onChange={(e) => setPrice(e.target.value)}
-                  placeholder="350000"
-                  className="w-full h-8 px-2.5 rounded-md border border-[var(--line-strong)] bg-[var(--surface)] text-[13px] tabular-nums text-[var(--fg)] placeholder:text-[var(--muted)] focus:outline-none focus:border-[var(--accent)] focus:ring-1 focus:ring-[var(--accent)]"
-                />
-              </div>
+              <Input
+                id="nSkuPrice"
+                type="number"
+                min="1"
+                label="Giá bán (₫)"
+                required
+                value={price}
+                onChange={(e) => setPrice(e.target.value)}
+                placeholder="350000"
+                className="tabular-nums"
+              />
 
-              <div>
-                <label
-                  htmlFor="nSkuBarcode"
-                  className="block text-[13px] font-medium text-[var(--fg)] mb-1.5"
-                >
-                  Mã vạch
-                </label>
-                <input
-                  id="nSkuBarcode"
-                  value={barcode}
-                  onChange={(e) => setBarcode(e.target.value)}
-                  placeholder="893000…"
-                  className="w-full h-8 px-2.5 rounded-md border border-[var(--line-strong)] bg-[var(--surface)] text-[13px] font-mono text-[var(--fg)] placeholder:text-[var(--muted)] focus:outline-none focus:border-[var(--accent)] focus:ring-1 focus:ring-[var(--accent)]"
-                />
-              </div>
+              <Input
+                id="nSkuBarcode"
+                label="Mã vạch"
+                value={barcode}
+                onChange={(e) => setBarcode(e.target.value)}
+                placeholder="893000…"
+                className="font-mono"
+              />
 
               <div>
                 <Button

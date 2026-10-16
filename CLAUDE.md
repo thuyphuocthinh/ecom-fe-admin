@@ -24,12 +24,17 @@ Hệ thống quản trị Back-Office độc lập cho nền tảng E-commerce (
   <Icon name="products" size={16} className="text-[var(--muted)]" />
   ```
 
-### 2.2. Quy tắc UI Primitives (Bảo toàn `ecom-admin.html`)
+### 2.2. Quy tắc UI Primitives (Bảo toàn `ecom-admin.html` & Tuyệt đối cấm thẻ HTML thuần)
+- **CẤM viết thẻ HTML thuần** (`<input>`, `<select>`, `<textarea>`, `<input type="checkbox">`) trong các Feature Dialogs, Form, Table hay Filter Bar. Phải dùng 100% component UI Primitives từ `@/components/ui`.
 - **KHÔNG copy mù quáng component từ `packages/ui`** (vì đó là style Storefront B2C to bản 44px-52px).
-- Toàn bộ UI Primitives nằm trong `src/components/ui/` (`Button`, `Input`, `Badge`...) phải tuân thủ nghiêm ngặt kích thước nhỏ gọn của Quản trị Enterprise:
+- Toàn bộ UI Primitives nằm trong `src/components/ui/` (`Button`, `Input`, `Select`, `Textarea`, `Checkbox`, `Badge`...) phải tuân thủ nghiêm ngặt kích thước nhỏ gọn của Quản trị Enterprise:
   - `Button`: `h-8 px-3 text-[13px]`, `btn-sm` (`h-7 px-2 text-xs`), `btn-icon` (`w-8 h-8`).
-  - `Input`: `h-8 px-2.5 rounded-md text-[13px]`.
+  - `Input`: `h-8 px-2.5 rounded-md text-[13px]`, hỗ trợ `label`, `error`, `hint`, `leftIcon`, `rightIcon`.
+  - `Select`: `h-8 pl-2.5 pr-7 rounded-md text-[13px]`, tự động căn chỉnh SVG chevron-down, hỗ trợ `options` array hoặc children `<option>`.
+  - `Textarea`: `p-2.5 rounded-md text-[13px]`, hỗ trợ `rows`, `label`, `error`, `hint`.
+  - `Checkbox`: `w-4 h-4 rounded text-[var(--accent)]`, hỗ trợ `indeterminate`, `label`.
   - `Badge`: `h-5 px-1.5 rounded text-xs font-medium`.
+- Xem chi tiết tại quyết định kiến trúc: [`specs/decisions/0003-unified-form-ui-primitives.md`](specs/decisions/0003-unified-form-ui-primitives.md).
 
 ### 2.3. Quy tắc API Client & Networking
 - Toàn bộ lời gọi HTTP backend phải qua `api` client (`src/libs/api/index.ts`), không dùng `fetch` thủ công.
