@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { NavLink, useLocation } from "react-router";
 import { Icon, type IconName } from "@/components/common/Icon";
+import { Tooltip } from "@/components/ui";
 import { useAdminUI } from "@/context/AdminUIContext";
 
 interface NavSubItem {
@@ -187,21 +188,23 @@ export function Sidebar() {
       }`}
     >
       {/* Brand Logo & Title */}
-      <NavLink
-        to="/"
-        className="h-12 px-3.5 flex items-center gap-2.5 border-b border-[var(--line)] shrink-0 overflow-hidden hover:bg-[var(--subtle)]/40 transition-colors"
-        aria-label="Ecom, về trang tổng quan"
-      >
-        <div className="w-6 h-6 rounded-md bg-[var(--fg)] text-[var(--surface)] grid place-items-center text-xs font-bold shrink-0">
-          E
-        </div>
-        {!isCollapsed && (
-          <div className="flex items-baseline gap-1.5 min-w-0">
-            <span className="font-bold text-sm tracking-tight text-[var(--fg)]">Ecom</span>
-            <span className="text-xs text-[var(--muted)] font-medium">Quản trị</span>
+      <Tooltip content="Tổng quan" side="right" disabled={!isCollapsed}>
+        <NavLink
+          to="/"
+          className="h-12 px-3.5 flex items-center gap-2.5 border-b border-[var(--line)] shrink-0 overflow-hidden hover:bg-[var(--subtle)]/40 transition-colors"
+          aria-label="Ecom, về trang tổng quan"
+        >
+          <div className="w-6 h-6 rounded-md bg-[var(--fg)] text-[var(--surface)] grid place-items-center text-xs font-bold shrink-0">
+            E
           </div>
-        )}
-      </NavLink>
+          {!isCollapsed && (
+            <div className="flex items-baseline gap-1.5 min-w-0">
+              <span className="font-bold text-sm tracking-tight text-[var(--fg)]">Ecom</span>
+              <span className="text-xs text-[var(--muted)] font-medium">Quản trị</span>
+            </div>
+          )}
+        </NavLink>
+      </Tooltip>
 
       {/* Grouped Navigation List */}
       <nav
@@ -234,40 +237,56 @@ export function Sidebar() {
                 return (
                   <div key={item.id} className="relative group">
                     <div className="flex items-center">
-                      <NavLink
-                        to={item.to}
-                        end={item.to === "/"}
-                        title={isCollapsed ? item.name : undefined}
-                        className={({ isActive }) =>
-                          `flex-1 flex items-center gap-2.5 h-8.5 px-2.5 rounded-lg text-xs font-medium transition-colors relative select-none ${
-                            isActive || isParentActive
-                              ? "bg-[var(--accent-soft)] text-[var(--accent-text)] font-semibold"
-                              : "text-[var(--muted)] hover:bg-[var(--subtle)] hover:text-[var(--fg)]"
-                          } ${isCollapsed ? "justify-center px-0 w-full" : ""}`
+                      <Tooltip
+                        content={
+                          item.badge !== undefined ? (
+                            <span className="flex items-center gap-1.5">
+                              <span>{item.name}</span>
+                              <span className="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-[var(--subtle)] text-[var(--muted)]">
+                                {item.badge}
+                              </span>
+                            </span>
+                          ) : (
+                            item.name
+                          )
                         }
+                        side="right"
+                        disabled={!isCollapsed}
                       >
-                        <Icon name={item.iconName} className="w-4 h-4 shrink-0" />
-                        {!isCollapsed && (
-                          <span className="flex-1 truncate">{item.name}</span>
-                        )}
+                        <NavLink
+                          to={item.to}
+                          end={item.to === "/"}
+                          className={({ isActive }) =>
+                            `flex-1 flex items-center gap-2.5 h-8.5 px-2.5 rounded-lg text-xs font-medium transition-colors relative select-none ${
+                              isActive || isParentActive
+                                ? "bg-[var(--accent-soft)] text-[var(--accent-text)] font-semibold"
+                                : "text-[var(--muted)] hover:bg-[var(--subtle)] hover:text-[var(--fg)]"
+                            } ${isCollapsed ? "justify-center px-0 w-full" : ""}`
+                          }
+                        >
+                          <Icon name={item.iconName} className="w-4 h-4 shrink-0" />
+                          {!isCollapsed && (
+                            <span className="flex-1 truncate">{item.name}</span>
+                          )}
 
-                        {/* Badge */}
-                        {item.badge !== undefined && (
-                          <span
-                            className={`text-[10px] font-bold px-1.5 py-0.2 rounded-full shrink-0 ${
-                              item.badgeTone === "warn"
-                                ? "bg-[var(--warn-bg)] text-[var(--warn)]"
-                                : "bg-[var(--subtle)] text-[var(--muted)]"
-                            } ${
-                              isCollapsed
-                                ? "absolute top-1 right-2 w-2 h-2 p-0 rounded-full bg-[var(--warn)] font-mono text-[0px]"
-                                : ""
-                            }`}
-                          >
-                            {item.badge}
-                          </span>
-                        )}
-                      </NavLink>
+                          {/* Badge */}
+                          {item.badge !== undefined && (
+                            <span
+                              className={`text-[10px] font-bold px-1.5 py-0.2 rounded-full shrink-0 ${
+                                item.badgeTone === "warn"
+                                  ? "bg-[var(--warn-bg)] text-[var(--warn)]"
+                                  : "bg-[var(--subtle)] text-[var(--muted)]"
+                              } ${
+                                isCollapsed
+                                  ? "absolute top-1 right-2 w-2 h-2 p-0 rounded-full bg-[var(--warn)] font-mono text-[0px]"
+                                  : ""
+                              }`}
+                            >
+                              {item.badge}
+                            </span>
+                          )}
+                        </NavLink>
+                      </Tooltip>
 
                       {/* Expand/Collapse Chevron (when not collapsed and has children) */}
                       {!isCollapsed && item.children && (
@@ -312,13 +331,6 @@ export function Sidebar() {
                         })}
                       </ul>
                     )}
-
-                    {/* Collapsed Tooltip Flyout */}
-                    {isCollapsed && (
-                      <div className="absolute left-full top-1/2 -translate-y-1/2 ml-2 px-2.5 py-1 rounded-md bg-[var(--surface)] text-[var(--fg)] border border-[var(--line-strong)] text-xs font-medium shadow-lg whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity z-50">
-                        {item.name}
-                      </div>
-                    )}
                   </div>
                 );
               })}
@@ -329,21 +341,22 @@ export function Sidebar() {
 
       {/* Footer info: Real API Connection Status */}
       <div className="border-t border-[var(--line)] p-2 shrink-0">
-        <NavLink
-          to="/settings"
-          title={isCollapsed ? "Hệ thống: Trực tuyến" : undefined}
-          className="flex items-center gap-2.5 h-9 px-2.5 rounded-lg text-xs text-[var(--muted)] hover:bg-[var(--subtle)] hover:text-[var(--fg)] transition-colors"
-        >
-          <span className="relative flex h-2 w-2 shrink-0 items-center justify-center">
-            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[var(--ok)] opacity-75" />
-            <span className="relative inline-flex h-2 w-2 rounded-full bg-[var(--ok)]" />
-          </span>
-          {!isCollapsed && (
-            <span className="truncate text-xs font-medium text-[var(--fg)]">
-              API Trực tuyến
+        <Tooltip content="Hệ thống: API Trực tuyến" side="right" disabled={!isCollapsed}>
+          <NavLink
+            to="/settings"
+            className="flex items-center gap-2.5 h-9 px-2.5 rounded-lg text-xs text-[var(--muted)] hover:bg-[var(--subtle)] hover:text-[var(--fg)] transition-colors"
+          >
+            <span className="relative flex h-2 w-2 shrink-0 items-center justify-center">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[var(--ok)] opacity-75" />
+              <span className="relative inline-flex h-2 w-2 rounded-full bg-[var(--ok)]" />
             </span>
-          )}
-        </NavLink>
+            {!isCollapsed && (
+              <span className="truncate text-xs font-medium text-[var(--fg)]">
+                API Trực tuyến
+              </span>
+            )}
+          </NavLink>
+        </Tooltip>
       </div>
     </aside>
   );

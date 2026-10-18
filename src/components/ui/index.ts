@@ -7,3 +7,4 @@ export * from "./Checkbox";
 export * from "./DropdownMenu";
 export * from "./Pagination";
 export * from "./ConfirmDialog";
+export * from "./Tooltip";
