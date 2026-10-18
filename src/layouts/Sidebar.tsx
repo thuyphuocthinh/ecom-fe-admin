@@ -154,7 +154,10 @@ export function Sidebar() {
           (location.pathname === item.to ||
             (item.to !== "/" && location.pathname.startsWith(item.to)))
         ) {
-          setExpandedIds((prev) => new Set([...prev, item.id]));
+          setExpandedIds((prev) => {
+            if (prev.has(item.id)) return prev;
+            return new Set([...prev, item.id]);
+          });
         }
       });
     });

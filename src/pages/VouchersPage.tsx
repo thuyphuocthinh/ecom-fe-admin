@@ -32,6 +32,9 @@ export function VouchersPage() {
 
   // Synchronize debounced search query with URL search params (?q=...)
   useEffect(() => {
+    const currentQ = searchParams.get("q") || "";
+    if (currentQ === debouncedSearch) return;
+
     setSearchParams(
       (prev) => {
         const next = new URLSearchParams(prev);
@@ -44,7 +47,7 @@ export function VouchersPage() {
       },
       { replace: true }
     );
-  }, [debouncedSearch, setSearchParams]);
+  }, [debouncedSearch, searchParams, setSearchParams]);
 
   // Dialog State
   const [isDialogOpen, setIsDialogOpen] = useState(false);

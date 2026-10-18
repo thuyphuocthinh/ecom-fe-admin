@@ -1,5 +1,6 @@
 import { useState } from "react";
 import {
+  useDashboardQuery,
   getDashboardData,
   KpiGrid,
   RevenueChart,
@@ -12,7 +13,7 @@ type TimeRange = 7 | 14 | 30;
 
 export function DashboardPage() {
   const [range, setRange] = useState<TimeRange>(7);
-  const data = getDashboardData(range);
+  const { data = getDashboardData(range) } = useDashboardQuery(range);
 
   return (
     <div className="space-y-4">

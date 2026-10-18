@@ -30,7 +30,6 @@ export function AdjustStockDialog({
   const {
     register,
     handleSubmit,
-    reset,
     formState: { errors },
   } = useForm<AdjustStockFormValues>({
     resolver: zodResolver(createAdjustStockSchema(reserved)),
@@ -39,11 +38,6 @@ export function AdjustStockDialog({
     },
   });
 
-  useEffect(() => {
-    if (isOpen && item) {
-      reset({ totalStock: item.totalStock });
-    }
-  }, [isOpen, item, reset]);
 
   useEffect(() => {
     if (!isOpen) return;

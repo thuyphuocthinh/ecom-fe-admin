@@ -1,73 +1,143 @@
-import { describe, it, expect, beforeEach } from "vitest";
-import {
-  inventoryService,
-  INITIAL_INVENTORY_ITEMS,
-} from "./inventory.service";
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { api, ApiError } from "@/libs/api";
+import { inventoryService } from "./inventory.service";
+import type { InventoryItem, InventoryStats } from "../types/inventory.types";
 
-describe("inventoryService", () => {
+describe("inventoryService (Pure API)", () => {
   beforeEach(() => {
-    inventoryService.resetState();
+    vi.restoreAllMocks();
   });
 
-  it("returns all inventory items by default", async () => {
-    const items = await inventoryService.getInventory();
-    expect(items.length).toBe(INITIAL_INVENTORY_ITEMS.length);
+  const mockItem: InventoryItem = {
+    id: "sku-001",
+    skuCode: "OXF-M",
+    productId: "prod-001",
+    productName: "Áo sơ mi Oxford Classic Fit",
+    totalStock: 35,
+    reserved: 3,
+    available: 32,
+    price: 350000,
+  };
+
+  const mockStats: InventoryStats = {
+    totalSkus: 12,
+    totalStock: 226,
+    lowStockCount: 4,
+    outOfStockCount: 2,
+  };
+
+  it("getInventory: calls GET /admin/inventory without params by default", async () => {
+    const getSpy = vi.spyOn(api, "get").mockResolvedValueOnce({
+      data: [mockItem],
+      replayed: false,
+    });
+
+    const result = await inventoryService.getInventory();
+
+    expect(getSpy).toHaveBeenCalledWith("/admin/inventory", {
+      query: {
+        page: undefined,
+        limit: undefined,
+        status: undefined,
+        q: undefined,
+      },
+    });
+    expect(result).toEqual([mockItem]);
   });
 
-  it("filters out of stock items when status is 'OUT'", async () => {
-    const outItems = await inventoryService.getInventory({ status: "OUT" });
-    expect(outItems.length).toBeGreaterThan(0);
-    expect(outItems.every((item) => item.available === 0)).toBe(true);
+  it("getInventory: passes mapped filters to GET /admin/inventory", async () => {
+    const getSpy = vi.spyOn(api, "get").mockResolvedValueOnce({
+      data: [mockItem],
+      replayed: false,
+    });
+
+    const result = await inventoryService.getInventory({
+      status: "LOW",
+      query: "OXF",
+    });
+
+    expect(getSpy).toHaveBeenCalledWith("/admin/inventory", {
+      query: {
+        page: undefined,
+        limit: undefined,
+        status: "LOW",
+        q: "OXF",
+      },
+    });
+    expect(result).toEqual([mockItem]);
   });
 
-  it("filters low stock items when status is 'LOW'", async () => {
-    const lowItems = await inventoryService.getInventory({ status: "LOW" });
-    expect(lowItems.length).toBeGreaterThan(0);
-    expect(
-      lowItems.every((item) => item.available > 0 && item.available <= 10)
-    ).toBe(true);
+  it("getInventory: ignores empty status filter", async () => {
+    const getSpy = vi.spyOn(api, "get").mockResolvedValueOnce({
+      data: [mockItem],
+      replayed: false,
+    });
+
+    await inventoryService.getInventory({ status: "" });
+
+    expect(getSpy).toHaveBeenCalledWith("/admin/inventory", {
+      query: {
+        page: undefined,
+        limit: undefined,
+        status: undefined,
+        q: undefined,
+      },
+    });
   });
 
-  it("filters items by SKU code or product name query", async () => {
-    const itemsByCode = await inventoryService.getInventory({ query: "OXF" });
-    expect(itemsByCode.every((i) => i.skuCode.includes("OXF"))).toBe(true);
+  it("getInventoryStats: calls GET /admin/inventory/stats", async () => {
+    const getSpy = vi.spyOn(api, "get").mockResolvedValueOnce({
+      data: mockStats,
+      replayed: false,
+    });
 
-    const itemsByName = await inventoryService.getInventory({ query: "denim" });
-    expect(itemsByName.every((i) => i.productName.toLowerCase().includes("denim"))).toBe(true);
+    const result = await inventoryService.getInventoryStats();
+
+    expect(getSpy).toHaveBeenCalledWith("/admin/inventory/stats");
+    expect(result).toEqual(mockStats);
   });
 
-  it("computes accurate inventory statistics", async () => {
-    const stats = await inventoryService.getInventoryStats();
-    expect(stats.totalSkus).toBe(INITIAL_INVENTORY_ITEMS.length);
-    expect(stats.totalStock).toBe(
-      INITIAL_INVENTORY_ITEMS.reduce((sum, item) => sum + item.totalStock, 0)
+  it("adjustStock: calls PATCH /admin/inventory/{skuId} with correct body and params", async () => {
+    const updatedItem = { ...mockItem, totalStock: 50, available: 47 };
+    const patchSpy = vi.spyOn(api, "patch").mockResolvedValueOnce({
+      data: updatedItem,
+      replayed: false,
+    });
+
+    const result = await inventoryService.adjustStock("sku-001", 50);
+
+    expect(patchSpy).toHaveBeenCalledWith("/admin/inventory/{skuId}", {
+      params: { skuId: "sku-001" },
+      body: { totalStock: 50 },
+    });
+    expect(result).toEqual(updatedItem);
+  });
+
+  it("adjustStock: propagates INV-011 error when stock is less than reserved", async () => {
+    vi.spyOn(api, "patch").mockRejectedValueOnce(
+      new ApiError({
+        status: 400,
+        code: "INV-011",
+        message: "Total stock cannot be less than currently reserved quantity",
+      })
     );
-    expect(stats.outOfStockCount).toBe(
-      INITIAL_INVENTORY_ITEMS.filter((i) => i.available === 0).length
-    );
-    expect(stats.lowStockCount).toBe(
-      INITIAL_INVENTORY_ITEMS.filter((i) => i.available > 0 && i.available <= 10).length
+
+    await expect(inventoryService.adjustStock("sku-001", 2)).rejects.toThrow(
+      ApiError
     );
   });
 
-  it("adjusts stock successfully and updates available count", async () => {
-    const updated = await inventoryService.adjustStock("sku-001", 50);
-    expect(updated.totalStock).toBe(50);
-    expect(updated.available).toBe(50 - updated.reserved);
-
-    const freshList = await inventoryService.getInventory({ query: "OXF-M" });
-    expect(freshList[0].totalStock).toBe(50);
-  });
-
-  it("throws error when totalStock is less than reserved", async () => {
-    await expect(inventoryService.adjustStock("sku-001", 1)).rejects.toThrow(
-      "Đang giữ chỗ"
+  it("adjustStock: propagates INV-010 error when SKU is not found", async () => {
+    vi.spyOn(api, "patch").mockRejectedValueOnce(
+      new ApiError({
+        status: 404,
+        code: "INV-010",
+        message: "SKU not found",
+      })
     );
-  });
 
-  it("throws error when SKU is not found", async () => {
-    await expect(inventoryService.adjustStock("non-existent-sku", 100)).rejects.toThrow(
-      "Không tìm thấy biến thể SKU."
-    );
+    await expect(
+      inventoryService.adjustStock("non-existent-sku", 100)
+    ).rejects.toThrow(ApiError);
   });
 });

@@ -105,6 +105,21 @@ export const MESSAGES: Record<string, string> = {
   "INV-007": "Kho hàng tạm thời chưa dùng được. Hãy thử lại sau.",
   "INV-008": "Không thực hiện được việc này với đơn hàng hiện tại.",
   "INV-009": "Không thể gia hạn thời gian giữ hàng cho đơn này.",
+  "INV-010": "Biến thể sản phẩm (SKU) không tồn tại.",
+  "INV-011": "Số lượng tồn kho không được nhỏ hơn số lượng khách đang giữ chỗ.",
+
+  // Vouchers
+  "VOU-000": "Yêu cầu voucher chưa hợp lệ.",
+  "VOU-001": "Mã voucher không tồn tại trên hệ thống.",
+  "VOU-002": "Voucher hiện không hoạt động.",
+  "VOU-003": "Voucher không áp dụng được cho đơn này.",
+  "VOU-004": "Voucher đã hết lượt sử dụng.",
+  "VOU-005": "Bạn đã dùng hết số lượt cho phép của voucher này.",
+  "VOU-008": "Mã voucher này đã tồn tại, vui lòng chọn mã khác.",
+  "VOU-009": "Không thể xóa voucher đã phát sinh đơn hàng. Bạn có thể tạm ngưng voucher này.",
+
+  // Auth additions
+  "AUTH-022": "Bạn không thể tự hạ quyền Quản trị viên của chính tài khoản này.",
 };
 
 /** Why the backend refused a password (AUTH-010), as `errors.reason` says. */

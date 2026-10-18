@@ -1,4 +1,7 @@
-import type { paths } from "./generated/schema";
+import type { paths as GeneratedPaths } from "./generated/schema";
+import type { AdminPaths } from "./admin-paths";
+
+export type paths = GeneratedPaths & AdminPaths;
 
 /** The wrapper around every successful backend answer. */
 export interface ApiSuccess<T> {

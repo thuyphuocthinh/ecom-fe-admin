@@ -47,13 +47,10 @@ export function CommandPalette() {
     if (isCmdOpen) {
       setQuery("");
       setSelectedIndex(0);
-      setTimeout(() => inputRef.current?.focus(), 50);
+      const timer = setTimeout(() => inputRef.current?.focus(), 50);
+      return () => clearTimeout(timer);
     }
   }, [isCmdOpen]);
-
-  useEffect(() => {
-    setSelectedIndex(0);
-  }, [query]);
 
   const handleSelect = (cmd: NavCommand) => {
     setIsCmdOpen(false);
@@ -98,7 +95,10 @@ export function CommandPalette() {
             aria-expanded="true"
             aria-controls="palette-list"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setSelectedIndex(0);
+            }}
             onKeyDown={handleKeyDown}
             placeholder="Tìm trang, sản phẩm, đơn hàng, khách hàng…"
             className="flex-1 bg-transparent text-sm text-[var(--fg)] placeholder:text-[var(--muted)] outline-none"

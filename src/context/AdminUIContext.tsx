@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState } from "react";
+import React, { createContext, useContext, useEffect, useState, useCallback, useMemo } from "react";
 
 export type ThemeMode = "light" | "dark" | "system";
 export type TableDensity = "comfortable" | "compact";
@@ -32,27 +32,27 @@ export function AdminUIProvider({ children }: { children: React.ReactNode }) {
 
   const [isCmdOpen, setIsCmdOpen] = useState(false);
 
-  const toggleSidebar = (force?: boolean) => {
+  const toggleSidebar = useCallback((force?: boolean) => {
     setIsCollapsed((prev) => {
       const next = typeof force === "boolean" ? force : !prev;
       localStorage.setItem("ecom_admin_collapsed", String(next));
       return next;
     });
-  };
+  }, []);
 
-  const setTheme = (t: ThemeMode) => {
+  const setTheme = useCallback((t: ThemeMode) => {
     setThemeState(t);
     localStorage.setItem("ecom_admin_theme", t);
-  };
+  }, []);
 
-  const setDensity = (d: TableDensity) => {
+  const setDensity = useCallback((d: TableDensity) => {
     setDensityState(d);
     localStorage.setItem("ecom_admin_density", d);
-  };
+  }, []);
 
-  const toggleCmd = () => {
+  const toggleCmd = useCallback(() => {
     setIsCmdOpen((prev) => !prev);
-  };
+  }, []);
 
   // Sync theme to HTML root element
   useEffect(() => {
@@ -104,20 +104,33 @@ export function AdminUIProvider({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, []);
 
+  const value = useMemo<AdminUIContextType>(
+    () => ({
+      isCollapsed,
+      toggleSidebar,
+      theme,
+      setTheme,
+      density,
+      setDensity,
+      isCmdOpen,
+      setIsCmdOpen,
+      toggleCmd,
+    }),
+    [
+      isCollapsed,
+      toggleSidebar,
+      theme,
+      setTheme,
+      density,
+      setDensity,
+      isCmdOpen,
+      setIsCmdOpen,
+      toggleCmd,
+    ]
+  );
+
   return (
-    <AdminUIContext.Provider
-      value={{
-        isCollapsed,
-        toggleSidebar,
-        theme,
-        setTheme,
-        density,
-        setDensity,
-        isCmdOpen,
-        setIsCmdOpen,
-        toggleCmd,
-      }}
-    >
+    <AdminUIContext.Provider value={value}>
       {children}
     </AdminUIContext.Provider>
   );

@@ -29,6 +29,8 @@ export interface OrderFilterParams {
   query?: string;
   paymentMethod?: string;
   periodDays?: number;
+  page?: number;
+  limit?: number;
 }
 
 export const PAYMENT_LABELS: Record<PaymentMethod, string> = {

@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { queryKeys } from "@/constants/queryKeys";
 import { inventoryService } from "../services/inventory.service";
-import { inventoryKeys } from "./useInventoryQuery";
 import type { InventoryItem } from "../types/inventory.types";
 
 interface AdjustStockVariables {
@@ -16,7 +16,7 @@ export function useAdjustStockMutation() {
     mutationFn: ({ skuId, totalStock }) =>
       inventoryService.adjustStock(skuId, totalStock),
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: inventoryKeys.all });
+      queryClient.invalidateQueries({ queryKey: queryKeys.inventory.all });
       toast.success(`Đã cập nhật tồn kho ${data.skuCode} thành ${data.totalStock}`);
     },
   });

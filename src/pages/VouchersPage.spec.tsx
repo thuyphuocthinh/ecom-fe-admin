@@ -4,6 +4,8 @@ import { describe, it, expect, beforeEach, vi } from "vitest";
 import { MemoryRouter } from "react-router";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { VouchersPage } from "./VouchersPage";
+import { voucherService } from "@/features/vouchers";
+import type { Voucher } from "@/features/vouchers";
 
 function renderWithProviders(initialEntries: string[] = ["/vouchers"]) {
   const queryClient = new QueryClient({
@@ -25,11 +27,139 @@ function renderWithProviders(initialEntries: string[] = ["/vouchers"]) {
 
 const mockWriteText = vi.fn().mockResolvedValue(undefined);
 
+const INITIAL_MOCK_VOUCHERS: Voucher[] = [
+  {
+    id: "vouch-001",
+    code: "SUMMER2026",
+    name: "Ưu đãi chào hè rực rỡ",
+    discountType: "PERCENTAGE",
+    discountValue: 15,
+    maxDiscountAmount: 50000,
+    minOrderValue: 250000,
+    usageLimit: 200,
+    usagePerUser: 1,
+    usedCount: 78,
+    startDate: "2026-06-01T00:00:00.000Z",
+    endDate: "2026-08-31T23:59:59.000Z",
+    status: "ACTIVE",
+    scope: "ALL",
+    createdAt: "2026-05-25T10:00:00.000Z",
+  },
+  {
+    id: "vouch-002",
+    code: "FREESHIP50K",
+    name: "Miễn phí vận chuyển đơn từ 300k",
+    discountType: "FREE_SHIPPING",
+    discountValue: 50000,
+    minOrderValue: 300000,
+    usageLimit: 500,
+    usagePerUser: 2,
+    usedCount: 234,
+    startDate: "2026-06-01T00:00:00.000Z",
+    endDate: "2026-09-30T23:59:59.000Z",
+    status: "ACTIVE",
+    scope: "ALL",
+    createdAt: "2026-05-28T09:00:00.000Z",
+  },
+  {
+    id: "vouch-003",
+    code: "OFFLINE_PROMO",
+    name: "Khuyến mãi sự kiện offline",
+    discountType: "FIXED_AMOUNT",
+    discountValue: 100000,
+    minOrderValue: 500000,
+    usageLimit: 50,
+    usagePerUser: 1,
+    usedCount: 12,
+    startDate: "2026-07-01T00:00:00.000Z",
+    endDate: "2026-07-05T23:59:59.000Z",
+    status: "DISABLED",
+    scope: "ALL",
+    createdAt: "2026-06-20T14:30:00.000Z",
+  },
+];
+
 describe("VouchersPage Integration", () => {
+  let vouchers: Voucher[];
+
   beforeEach(() => {
     localStorage.clear();
     vi.restoreAllMocks();
     mockWriteText.mockClear();
+
+    vouchers = [...INITIAL_MOCK_VOUCHERS];
+
+    vi.spyOn(voucherService, "getVouchers").mockImplementation(async (params) => {
+      let filtered = [...vouchers];
+      if (params?.status) {
+        filtered = filtered.filter((v) => v.status === params.status);
+      }
+      if (params?.query) {
+        const q = params.query.toLowerCase();
+        filtered = filtered.filter(
+          (v) =>
+            v.code.toLowerCase().includes(q) ||
+            v.name.toLowerCase().includes(q)
+        );
+      }
+      return filtered;
+    });
+
+    vi.spyOn(voucherService, "getVoucherKpis").mockResolvedValue({
+      activeCount: 2,
+      totalUsedCount: 312,
+      totalRevenueDriven: 145000000,
+      totalDiscountAmount: 18000000,
+    });
+    vi.spyOn(voucherService, "getKpiSummary").mockResolvedValue({
+      activeCount: 2,
+      totalUsedCount: 312,
+      totalRevenueDriven: 145000000,
+      totalDiscountAmount: 18000000,
+    });
+
+    vi.spyOn(voucherService, "createVoucher").mockImplementation(async (data) => {
+      const newV: Voucher = {
+        id: `vouch-${Date.now()}`,
+        code: data.code,
+        name: data.name,
+        discountType: data.discountType,
+        discountValue: data.discountValue,
+        minOrderValue: data.minOrderValue,
+        usageLimit: data.usageLimit,
+        usagePerUser: data.usagePerUser,
+        usedCount: 0,
+        startDate: data.startDate,
+        endDate: data.endDate,
+        status: "ACTIVE",
+        scope: data.scope,
+        createdAt: new Date().toISOString(),
+      };
+      vouchers.push(newV);
+      return newV;
+    });
+
+    vi.spyOn(voucherService, "updateVoucher").mockImplementation(async (id, data) => {
+      const idx = vouchers.findIndex((v) => v.id === id);
+      if (idx !== -1) {
+        vouchers[idx] = { ...vouchers[idx], ...data };
+        return vouchers[idx];
+      }
+      throw new Error("Voucher not found");
+    });
+
+    vi.spyOn(voucherService, "toggleVoucherStatus").mockImplementation(async (id) => {
+      const v = vouchers.find((item) => item.id === id);
+      if (v) {
+        v.status = v.status === "ACTIVE" ? "DISABLED" : "ACTIVE";
+        return v;
+      }
+      throw new Error("Voucher not found");
+    });
+
+    vi.spyOn(voucherService, "deleteVoucher").mockImplementation(async (id) => {
+      vouchers = vouchers.filter((v) => v.id !== id);
+    });
 
     Object.defineProperty(navigator, "clipboard", {
       value: {

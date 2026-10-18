@@ -21,15 +21,14 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(function Che
 ) {
   const localRef = useRef<HTMLInputElement>(null);
 
-  // Synchronize forwarded ref and local ref
-  useEffect(() => {
-    if (!forwardedRef) return;
+  const handleRef = (node: HTMLInputElement | null) => {
+    localRef.current = node;
     if (typeof forwardedRef === "function") {
-      forwardedRef(localRef.current);
-    } else {
-      (forwardedRef as React.MutableRefObject<HTMLInputElement | null>).current = localRef.current;
+      forwardedRef(node);
+    } else if (forwardedRef) {
+      forwardedRef.current = node;
     }
-  }, [forwardedRef]);
+  };
 
   // Handle indeterminate DOM property
   useEffect(() => {
@@ -50,7 +49,7 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(function Che
       )}
     >
       <input
-        ref={localRef}
+        ref={handleRef}
         id={checkboxId}
         type="checkbox"
         disabled={disabled}

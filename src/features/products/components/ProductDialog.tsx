@@ -69,7 +69,8 @@ export function ProductDialog({
           totalStock: undefined,
         });
       }
-      setTimeout(() => setFocus("name"), 50);
+      const timer = setTimeout(() => setFocus("name"), 50);
+      return () => clearTimeout(timer);
     }
   }, [isOpen, product, categories, reset, setFocus]);
 

@@ -16,6 +16,9 @@ export interface User {
 export interface UserFilterParams {
   status?: string;
   query?: string;
+  page?: number;
+  limit?: number;
+  role?: string;
 }
 
 export const ROLE_LABELS: Record<UserRole, string> = {

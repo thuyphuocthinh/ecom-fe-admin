@@ -1,37 +1,135 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { api, ApiError } from "@/libs/api";
 import { voucherService } from "./voucher.service";
+import type { Voucher, VoucherKpiSummary } from "../types/voucher.types";
+import type { VoucherFormValues } from "../schemas/voucher.schema";
 
-describe("voucherService", () => {
+describe("voucherService (Pure API)", () => {
   beforeEach(() => {
-    localStorage.clear();
+    vi.restoreAllMocks();
   });
 
-  it("returns initial list of vouchers when storage is empty", async () => {
-    const list = await voucherService.getVouchers();
-    expect(list.length).toBeGreaterThan(0);
-    expect(list[0]).toHaveProperty("code");
-    expect(list[0]).toHaveProperty("discountType");
+  const mockVoucher: Voucher = {
+    id: "vouch-001",
+    code: "SUMMER2026",
+    name: "Ưu đãi chào hè rực rỡ",
+    discountType: "PERCENTAGE",
+    discountValue: 15,
+    maxDiscountAmount: 50000,
+    minOrderValue: 250000,
+    usageLimit: 200,
+    usagePerUser: 1,
+    usedCount: 78,
+    startDate: "2026-06-01T00:00:00.000Z",
+    endDate: "2026-08-31T23:59:59.000Z",
+    status: "ACTIVE",
+    scope: "ALL",
+    createdAt: "2026-05-25T10:00:00.000Z",
+  };
+
+  it("getVouchers: calls GET /admin/vouchers with query filters", async () => {
+    const getSpy = vi.spyOn(api, "get").mockResolvedValueOnce({
+      data: [mockVoucher],
+      replayed: false,
+    });
+
+    const result = await voucherService.getVouchers({
+      status: "ACTIVE",
+      discountType: "PERCENTAGE",
+      query: "SUMMER",
+    });
+
+    expect(getSpy).toHaveBeenCalledWith("/admin/vouchers", {
+      query: {
+        status: "ACTIVE",
+        type: "PERCENTAGE",
+        q: "SUMMER",
+      },
+    });
+    expect(result).toEqual([mockVoucher]);
   });
 
-  it("filters vouchers by status and query keyword", async () => {
-    const activeList = await voucherService.getVouchers({ status: "ACTIVE" });
-    expect(activeList.every((v) => v.status === "ACTIVE")).toBe(true);
+  it("getVoucherById: calls GET /admin/vouchers/{id}", async () => {
+    const getSpy = vi.spyOn(api, "get").mockResolvedValueOnce({
+      data: mockVoucher,
+      replayed: false,
+    });
 
-    const queryList = await voucherService.getVouchers({ query: "FREESHIP" });
-    expect(queryList.some((v) => v.code.includes("FREESHIP"))).toBe(true);
+    const result = await voucherService.getVoucherById("vouch-001");
+
+    expect(getSpy).toHaveBeenCalledWith("/admin/vouchers/{id}", {
+      params: { id: "vouch-001" },
+    });
+    expect(result).toEqual(mockVoucher);
   });
 
-  it("calculates summary KPIs accurately", async () => {
-    const kpis = await voucherService.getVoucherKpis();
-    expect(kpis.activeCount).toBeGreaterThanOrEqual(0);
-    expect(kpis.totalUsedCount).toBeGreaterThanOrEqual(0);
-    expect(kpis.totalRevenueDriven).toBeGreaterThanOrEqual(0);
+  it("getVoucherKpis: calls GET /admin/vouchers/kpis", async () => {
+    const mockKpis: VoucherKpiSummary = {
+      activeCount: 5,
+      totalUsedCount: 120,
+      totalRevenueDriven: 45000000,
+      totalDiscountAmount: 5400000,
+    };
+
+    const getSpy = vi.spyOn(api, "get").mockResolvedValueOnce({
+      data: mockKpis,
+      replayed: false,
+    });
+
+    const result = await voucherService.getVoucherKpis();
+
+    expect(getSpy).toHaveBeenCalledWith("/admin/vouchers/kpis");
+    expect(result).toEqual(mockKpis);
   });
 
-  it("creates a new voucher successfully and rejects duplicates", async () => {
-    const newVoucher = await voucherService.createVoucher({
-      code: "NEWTEST2026",
-      name: "Chiến dịch test mới",
+  it("createVoucher: calls POST /admin/vouchers with mapped payload", async () => {
+    const postSpy = vi.spyOn(api, "post").mockResolvedValueOnce({
+      data: mockVoucher,
+      replayed: false,
+    });
+
+    const formValues: VoucherFormValues = {
+      code: "SUMMER2026",
+      name: "Ưu đãi chào hè rực rỡ",
+      discountType: "PERCENTAGE",
+      discountValue: 15,
+      maxDiscountAmount: 50000,
+      minOrderValue: 250000,
+      usageLimit: 200,
+      usagePerUser: 1,
+      startDate: "2026-06-01T00:00:00.000Z",
+      endDate: "2026-08-31T23:59:59.000Z",
+      scope: "ALL",
+    };
+
+    const result = await voucherService.createVoucher(formValues);
+
+    expect(postSpy).toHaveBeenCalledWith("/admin/vouchers", {
+      body: expect.objectContaining({
+        code: "SUMMER2026",
+        name: "Ưu đãi chào hè rực rỡ",
+        type: "PERCENTAGE",
+        value: 15,
+        totalLimit: 200,
+        perUserLimit: 1,
+        active: true,
+      }),
+    });
+    expect(result).toEqual(mockVoucher);
+  });
+
+  it("createVoucher: throws ApiError on conflict without mock fallback", async () => {
+    vi.spyOn(api, "post").mockRejectedValueOnce(
+      new ApiError({
+        status: 409,
+        code: "VOU-008",
+        message: "Mã voucher này đã tồn tại, vui lòng chọn mã khác.",
+      })
+    );
+
+    const formValues: VoucherFormValues = {
+      code: "EXISTING_CODE",
+      name: "Trùng mã",
       discountType: "PERCENTAGE",
       discountValue: 10,
       minOrderValue: 100000,
@@ -40,37 +138,74 @@ describe("voucherService", () => {
       startDate: "2026-06-01T00:00:00.000Z",
       endDate: "2026-12-31T23:59:59.000Z",
       scope: "ALL",
-    });
+    };
 
-    expect(newVoucher.id).toBeDefined();
-    expect(newVoucher.code).toBe("NEWTEST2026");
-
-    // Duplicate check
-    await expect(
-      voucherService.createVoucher({
-        code: "NEWTEST2026",
-        name: "Trùng mã",
-        discountType: "PERCENTAGE",
-        discountValue: 10,
-        minOrderValue: 100000,
-        usageLimit: 50,
-        usagePerUser: 1,
-        startDate: "2026-06-01T00:00:00.000Z",
-        endDate: "2026-12-31T23:59:59.000Z",
-        scope: "ALL",
-      })
-    ).rejects.toThrow(/đã tồn tại/);
+    await expect(voucherService.createVoucher(formValues)).rejects.toThrow(
+      "Mã voucher này đã tồn tại"
+    );
   });
 
-  it("toggles voucher status and deletes voucher", async () => {
-    const list = await voucherService.getVouchers();
-    const target = list[0];
+  it("updateVoucher: calls PATCH /admin/vouchers/{id}", async () => {
+    const updatedVoucher = { ...mockVoucher, name: "Tên mới" };
+    const patchSpy = vi.spyOn(api, "patch").mockResolvedValueOnce({
+      data: updatedVoucher,
+      replayed: false,
+    });
 
-    const toggled = await voucherService.toggleVoucherStatus(target.id);
-    expect(toggled.status).not.toBe(target.status);
+    const result = await voucherService.updateVoucher("vouch-001", {
+      name: "Tên mới",
+    });
 
-    await voucherService.deleteVoucher(target.id);
-    const afterDelete = await voucherService.getVouchers();
-    expect(afterDelete.some((v) => v.id === target.id)).toBe(false);
+    expect(patchSpy).toHaveBeenCalledWith("/admin/vouchers/{id}", {
+      params: { id: "vouch-001" },
+      body: { name: "Tên mới" },
+    });
+    expect(result).toEqual(updatedVoucher);
+  });
+
+  it("toggleVoucherStatus: flips status and calls PATCH /admin/vouchers/{id}/status", async () => {
+    vi.spyOn(api, "get").mockResolvedValueOnce({
+      data: { ...mockVoucher, status: "ACTIVE" },
+      replayed: false,
+    });
+    const patchSpy = vi.spyOn(api, "patch").mockResolvedValueOnce({
+      data: { ...mockVoucher, status: "DISABLED" },
+      replayed: false,
+    });
+
+    const result = await voucherService.toggleVoucherStatus("vouch-001");
+
+    expect(patchSpy).toHaveBeenCalledWith("/admin/vouchers/{id}/status", {
+      params: { id: "vouch-001" },
+      body: { active: false },
+    });
+    expect(result.status).toBe("DISABLED");
+  });
+
+  it("deleteVoucher: calls DELETE /admin/vouchers/{id}", async () => {
+    const deleteSpy = vi.spyOn(api, "delete").mockResolvedValueOnce({
+      data: null,
+      replayed: false,
+    });
+
+    await voucherService.deleteVoucher("vouch-001");
+
+    expect(deleteSpy).toHaveBeenCalledWith("/admin/vouchers/{id}", {
+      params: { id: "vouch-001" },
+    });
+  });
+
+  it("deleteVoucher: throws ApiError if voucher has orders", async () => {
+    vi.spyOn(api, "delete").mockRejectedValueOnce(
+      new ApiError({
+        status: 409,
+        code: "VOU-009",
+        message: "Không thể xóa voucher đã phát sinh đơn hàng.",
+      })
+    );
+
+    await expect(voucherService.deleteVoucher("vouch-001")).rejects.toThrow(
+      "Không thể xóa voucher đã phát sinh đơn hàng."
+    );
   });
 });

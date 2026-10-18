@@ -81,7 +81,7 @@ describe("CategoriesPage Integration", () => {
   });
 
   it("opens ConfirmDialog and deletes an empty leaf category", async () => {
-    vi.spyOn(categoryService, "deleteCategory").mockResolvedValue(undefined as any);
+    vi.spyOn(categoryService, "deleteCategory").mockResolvedValue(undefined);
     renderWithProviders();
 
     await waitFor(() => {

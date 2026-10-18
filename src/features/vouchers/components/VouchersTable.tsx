@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo } from "react";
 import { toast } from "sonner";
 import { Icon } from "@/components/common/Icon";
 import {
@@ -44,15 +44,12 @@ export function VouchersTable({
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [voucherToDelete, setVoucherToDelete] = useState<Voucher | null>(null);
 
-  const currentPage = controlledPage ?? internalPage;
+  const rawCurrentPage = controlledPage ?? internalPage;
   const currentLimit = controlledLimit ?? internalLimit;
 
-  // Reset internal page to 1 when vouchers dataset length changes
-  useEffect(() => {
-    if (controlledPage === undefined) {
-      setInternalPage(1);
-    }
-  }, [vouchers.length, controlledPage]);
+  // Derive safe page index directly during render to prevent double render cycle
+  const totalPages = Math.max(1, Math.ceil(vouchers.length / currentLimit));
+  const currentPage = controlledPage !== undefined ? controlledPage : Math.min(rawCurrentPage, totalPages);
 
   const handlePageChange = (p: number) => {
     if (onPageChange) {

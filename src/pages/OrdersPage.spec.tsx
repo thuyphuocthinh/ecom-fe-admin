@@ -102,6 +102,14 @@ describe("OrdersPage Integration", () => {
       if (!order) throw new Error("Order not found");
       return { ...order, status: "DELIVERED" };
     });
+
+    vi.spyOn(orderService, "getOrderCounts").mockImplementation(async () => ({
+      "": MOCK_ORDERS.length,
+      CONFIRMED: MOCK_ORDERS.filter((o) => o.status === "CONFIRMED").length,
+      SHIPPING: MOCK_ORDERS.filter((o) => o.status === "SHIPPING").length,
+      DELIVERED: MOCK_ORDERS.filter((o) => o.status === "DELIVERED").length,
+      CANCELLED: MOCK_ORDERS.filter((o) => o.status === "CANCELLED").length,
+    }));
   });
 
   it("renders page header, status tabs, and orders list", async () => {

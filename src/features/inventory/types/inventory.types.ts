@@ -21,4 +21,6 @@ export interface InventoryStats {
 export interface InventoryFilterParams {
   status?: InventoryStatusFilter;
   query?: string;
+  page?: number;
+  limit?: number;
 }
