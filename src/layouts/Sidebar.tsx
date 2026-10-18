@@ -182,7 +182,7 @@ export function Sidebar() {
       id="sidebar"
       data-testid="sidebar"
       data-collapsed={isCollapsed}
-      className={`shrink-0 border-r border-[var(--line)] bg-[var(--surface)] flex flex-col transition-all duration-200 z-30 ${
+      className={`h-full shrink-0 border-r border-[var(--line)] bg-[var(--surface)] flex flex-col transition-all duration-200 z-30 overflow-hidden ${
         isCollapsed ? "w-16" : "w-60"
       }`}
     >
@@ -206,7 +206,7 @@ export function Sidebar() {
       {/* Grouped Navigation List */}
       <nav
         aria-label="Điều hướng chính"
-        className="flex-1 overflow-y-auto overflow-x-hidden p-2 space-y-3"
+        className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-2 space-y-3"
       >
         {NAV_GROUPS.map((group, groupIndex) => {
           return (
