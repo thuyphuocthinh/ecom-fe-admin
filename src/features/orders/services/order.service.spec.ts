@@ -32,6 +32,7 @@ describe("orderService (Pure Admin API)", () => {
   it("getOrders: calls GET /admin/orders without params by default", async () => {
     const getSpy = vi.spyOn(api, "get").mockResolvedValueOnce({
       data: [mockOrder],
+      meta: { page: 1, limit: 10, total: 25, totalPages: 3, hasMore: true },
       replayed: false,
     });
 
@@ -47,12 +48,19 @@ describe("orderService (Pure Admin API)", () => {
         q: undefined,
       },
     });
-    expect(result).toEqual([mockOrder]);
+    expect(result).toEqual({
+      items: [mockOrder],
+      page: 1,
+      limit: 10,
+      total: 25,
+      totalPages: 3,
+    });
   });
 
   it("getOrders: maps filters and periodDays correctly", async () => {
     const getSpy = vi.spyOn(api, "get").mockResolvedValueOnce({
       data: [mockOrder],
+      meta: { page: 1, limit: 10, total: 25, totalPages: 3, hasMore: true },
       replayed: false,
     });
 

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { api, ApiError } from "@/libs/api";
+import { api } from "@/libs/api";
 import { userService } from "./user.service";
 import type { User } from "../types/user.types";
 
@@ -22,6 +22,7 @@ describe("userService (Pure Admin API)", () => {
   it("getUsers: calls GET /admin/users with default parameters", async () => {
     const getSpy = vi.spyOn(api, "get").mockResolvedValueOnce({
       data: [mockUser],
+      meta: { page: 1, limit: 10, total: 25, totalPages: 3, hasMore: true },
       replayed: false,
     });
 
@@ -36,12 +37,43 @@ describe("userService (Pure Admin API)", () => {
         q: undefined,
       },
     });
-    expect(result).toEqual([mockUser]);
+    expect(result).toEqual({
+      items: [mockUser],
+      page: 1,
+      limit: 10,
+      total: 25,
+      totalPages: 3,
+    });
+  });
+
+  it("getStatusCounts: counts all, active and suspended users with one small request each", async () => {
+    const total = (n: number) => ({
+      data: [],
+      meta: { page: 1, limit: 1, total: n, totalPages: n, hasMore: false },
+      replayed: false,
+    });
+    const getSpy = vi
+      .spyOn(api, "get")
+      .mockResolvedValueOnce(total(120))
+      .mockResolvedValueOnce(total(115))
+      .mockResolvedValueOnce(total(5));
+
+    const counts = await userService.getStatusCounts();
+
+    expect(counts).toEqual({ "": 120, ACTIVE: 115, SUSPENDED: 5 });
+    expect(getSpy).toHaveBeenCalledTimes(3);
+    expect(getSpy).toHaveBeenCalledWith(
+      "/admin/users",
+      expect.objectContaining({
+        query: expect.objectContaining({ limit: 1, status: "SUSPENDED" }),
+      }),
+    );
   });
 
   it("getUsers: passes filter options to query parameters", async () => {
     const getSpy = vi.spyOn(api, "get").mockResolvedValueOnce({
       data: [mockUser],
+      meta: { page: 1, limit: 10, total: 25, totalPages: 3, hasMore: true },
       replayed: false,
     });
 
@@ -76,22 +108,6 @@ describe("userService (Pure Admin API)", () => {
       params: { id: "usr-001" },
     });
     expect(result).toEqual(mockUser);
-  });
-
-  it("updateUserRole: calls PATCH /admin/users/{id}/role", async () => {
-    const updatedUser = { ...mockUser, role: "CUSTOMER" as const };
-    const patchSpy = vi.spyOn(api, "patch").mockResolvedValueOnce({
-      data: updatedUser,
-      replayed: false,
-    });
-
-    const result = await userService.updateUserRole("usr-001", "CUSTOMER");
-
-    expect(patchSpy).toHaveBeenCalledWith("/admin/users/{id}/role", {
-      params: { id: "usr-001" },
-      body: { role: "CUSTOMER" },
-    });
-    expect(result).toEqual(updatedUser);
   });
 
   it("suspendUser: calls POST /admin/users/{id}/suspend", async () => {
@@ -135,19 +151,5 @@ describe("userService (Pure Admin API)", () => {
     expect(reinstateCount).toBe(3);
 
     expect(postSpy).toHaveBeenCalledTimes(5);
-  });
-
-  it("propagates AUTH-022 when attempting to demote self", async () => {
-    vi.spyOn(api, "patch").mockRejectedValueOnce(
-      new ApiError({
-        status: 403,
-        code: "AUTH-022",
-        message: "Cannot demote self from ADMIN",
-      })
-    );
-
-    await expect(userService.updateUserRole("usr-001", "CUSTOMER")).rejects.toThrow(
-      ApiError
-    );
   });
 });

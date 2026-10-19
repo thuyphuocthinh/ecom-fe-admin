@@ -1,7 +1,7 @@
 # Spec: Admin Inventory Management & Stock Adjustment
 
 > **Decisions**: 0001-admin-architecture-and-folder-structure, 0002-server-state-services-and-validation-architecture, 0003-unified-form-ui-primitives, 0004-mandatory-zod-react-hook-form-integration
-> **Contracts**: `GET /api/v1/admin/inventory`, `PATCH /api/v1/admin/inventory/{skuId}/stock`
+> **Contracts**:
 
 ## Overview
 
@@ -39,7 +39,8 @@ When chuyển đổi qua lại giữa các tab:
 - "Sắp hết hàng" (chỉ hiển thị SKU có `available > 0 && available <= 10`, query `?status=LOW`)
 - "Hết hàng" (chỉ hiển thị SKU có `available === 0`, query `?status=OUT`)  
 And/Or nhập từ khóa vào ô tìm kiếm (tìm theo `skuCode` hoặc `productName`)  
-Then bảng dữ liệu lọc lập tức và đồng bộ trạng thái vào URL query params.
+Then bảng dữ liệu lọc lập tức ở backend và đồng bộ trạng thái vào URL query params  
+And số trên các tab lấy từ `GET /admin/inventory/stats`.
 
 ### AC-3: Bảng dữ liệu Tồn kho & Cảnh báo Badge (Stock Status Badge)
 Given danh sách tồn kho được hiển thị  
@@ -75,12 +76,16 @@ When bấm nút "Xuất CSV" trên thanh tiêu đề
 Then hệ thống xuất và tải về file `ton-kho.csv` chứa danh sách đang lọc với các cột:
 `['SKU', 'Sản phẩm', 'Tồn kho', 'Đang giữ', 'Có thể bán']`.
 
-## Technical Constraints & Clean Code Architecture
+### AC-6: Phân trang thật từ backend
+Given có nhiều SKU hơn một trang
+Then bảng gửi `page` và `limit` cho `GET /admin/inventory`, chân bảng hiện tổng số SKU khớp bộ lọc và nhảy được tới trang bất kỳ; đổi bộ lọc hoặc ô tìm kiếm thì về trang 1.
+
+## Technical Constraints
 
 - **Kiến trúc Feature-Driven (ADR-0001)**: Toàn bộ code đặt trong `src/features/inventory/`:
   - `types/inventory.types.ts`: `InventoryItem`, `InventoryStats`, `InventoryFilterParams`.
   - `schemas/adjust-stock.schema.ts`: Zod schema `adjustStockSchema` xác thực số lượng `totalStock >= reserved`.
-  - `services/inventory.service.ts`: Pure API Service đóng gói logic tải tồn kho và điều chỉnh tồn kho, kèm dữ liệu mẫu dev fallback chuẩn xác từ `ecom-admin.html`.
+  - `services/inventory.service.ts`: Pure API Service đóng gói logic tải tồn kho và điều chỉnh tồn kho.
   - `hooks/useInventoryQuery.ts`: React Query hook quản lý server state, tính toán stats và hỗ trợ lọc.
   - `hooks/useInventoryMutations.ts`: React Query mutation cho cập nhật tồn kho kèm auto-invalidation và toast.
   - `components/InventoryStatsGrid.tsx`: 4 thẻ KPI thống kê.
@@ -95,3 +100,16 @@ Then hệ thống xuất và tải về file `ton-kho.csv` chứa danh sách đa
 - **Zod & React Hook Form (ADR-0004)**: Tích hợp đầy đủ cho `AdjustStockDialog`.
 - **Zero-any Enforcement**: Tuyệt đối không dùng `as any` hay `any` trong toàn bộ module và test.
 - **100% Design Fidelity**: Chiều cao `h-8`, font `text-[13px]`, token màu CSS (`var(--accent)`, `var(--line)`, `var(--bad)`, `var(--warn)`), số liệu `tabular-nums` bám sát `frontend/ecom-admin.html`.
+
+## Out of Scope
+
+- Nhập kho theo lô và lịch sử thay đổi tồn kho.
+
+## Open Questions
+
+- (không còn câu hỏi mở)
+
+## Changelog
+
+- 2026-10-19: chuyển sang dữ liệu thật từ backend (phân trang thật, số đếm do backend đếm, bỏ tính năng giả).
+- 2026-10-19 · admin-real-data-working-lists-and-removal-of-fake-features · Review của frontend admin cho thấy nhiều màn hình trông chạy nhưng hiển thị sai hoặc hứa điều không có thật: · review: review.md · chi tiết: .history/2026-10-19-admin-real-data-working-lists-and-removal-of-fake-features

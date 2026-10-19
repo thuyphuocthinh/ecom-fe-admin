@@ -1,14 +1,12 @@
-export type DiscountType = "PERCENTAGE" | "FIXED_AMOUNT" | "FREE_SHIPPING";
+/** What a voucher takes off: a percentage of the goods, or a fixed amount. The backend has no other kind. */
+export type DiscountType = "PERCENTAGE" | "FIXED_AMOUNT";
 
 export type VoucherStatus = "ACTIVE" | "UPCOMING" | "EXPIRED" | "DISABLED";
-
-export type VoucherScope = "ALL" | "CATEGORY" | "PRODUCT";
 
 export interface Voucher {
   id: string;
   code: string;
   name: string;
-  description?: string;
   discountType: DiscountType;
   discountValue: number;
   maxDiscountAmount?: number;
@@ -19,16 +17,14 @@ export interface Voucher {
   startDate: string;
   endDate: string;
   status: VoucherStatus;
-  scope: VoucherScope;
-  categoryIds?: string[];
-  productIds?: string[];
   createdAt: string;
 }
 
 export interface VoucherFilterParams {
+  page?: number;
+  limit?: number;
   status?: string;
   discountType?: string;
-  scope?: string;
   query?: string;
 }
 
@@ -42,7 +38,6 @@ export interface VoucherKpiSummary {
 export const DISCOUNT_TYPE_LABELS: Record<DiscountType, string> = {
   PERCENTAGE: "Giảm theo phần trăm (%)",
   FIXED_AMOUNT: "Giảm số tiền cố định (₫)",
-  FREE_SHIPPING: "Miễn phí vận chuyển",
 };
 
 export const VOUCHER_STATUS_LABELS: Record<VoucherStatus, string> = {
@@ -52,8 +47,3 @@ export const VOUCHER_STATUS_LABELS: Record<VoucherStatus, string> = {
   DISABLED: "Tạm ngưng",
 };
 
-export const VOUCHER_SCOPE_LABELS: Record<VoucherScope, string> = {
-  ALL: "Toàn bộ cửa hàng",
-  CATEGORY: "Theo danh mục chỉ định",
-  PRODUCT: "Theo sản phẩm chỉ định",
-};

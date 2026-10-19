@@ -7,6 +7,14 @@ export interface OrderStatusConfig {
 }
 
 export const ORDER_STATUS_CONFIG: Record<OrderStatus, OrderStatusConfig> = {
+  PENDING: {
+    tone: "neutral",
+    label: "Chờ xử lý",
+  },
+  PAYMENT_PROCESSING: {
+    tone: "info",
+    label: "Đang thanh toán",
+  },
   CONFIRMED: {
     tone: "warn",
     label: "Chờ giao",
@@ -22,6 +30,10 @@ export const ORDER_STATUS_CONFIG: Record<OrderStatus, OrderStatusConfig> = {
   CANCELLED: {
     tone: "bad",
     label: "Đã hủy",
+  },
+  EXPIRED: {
+    tone: "neutral",
+    label: "Hết hạn",
   },
 };
 

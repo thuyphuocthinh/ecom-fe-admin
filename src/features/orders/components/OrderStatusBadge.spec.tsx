@@ -26,4 +26,13 @@ describe("OrderStatusBadge Component", () => {
     const badge = screen.getByText("Đã hủy");
     expect(badge).toBeInTheDocument();
   });
+
+  it.each([
+    ["PENDING", "Chờ xử lý"],
+    ["PAYMENT_PROCESSING", "Đang thanh toán"],
+    ["EXPIRED", "Hết hạn"],
+  ] as const)("renders the %s status the backend can send with its own label", (status, label) => {
+    render(<OrderStatusBadge status={status} />);
+    expect(screen.getByText(label)).toBeInTheDocument();
+  });
 });

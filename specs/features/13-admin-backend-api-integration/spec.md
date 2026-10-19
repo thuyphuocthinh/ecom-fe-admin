@@ -22,7 +22,7 @@ Tài liệu này đặc tả quy trình kết nối toàn diện giao diện Qu�
 ### 2.1. Cấu hình Mạng & Authentication
 * **Vite Proxy (`vite.config.ts`)**: Mọi request có tiền tố `/api` từ frontend (port 3005) được forward trực tiếp sang backend NestJS (port 4000 hoặc `VITE_API_URL`).
 * **Session & Bearer Token**: Instance `api` (`src/libs/api/index.ts`) tự động đính kèm header:
-  `Authorization: Bearer <accessToken>` từ storage key `ecom.admin.accessToken`.
+  `Authorization: Bearer <accessToken>` từ storage key `ecom.accessToken`.
 * **Refresh Token Handshake**: Khi token hết hạn (`AUTH-002`), `client.ts` tự động gửi request refresh token trước khi replay lại câu gọi ban đầu.
 
 ### 2.2. Chuẩn Phân Trang Numbered Pagination
@@ -187,11 +187,56 @@ flowchart TD
 
 ---
 
-## 4. Acceptance Criteria Tổng Thể (AC-1 to AC-6)
+## 4. Acceptance Criteria Tổng Thể (AC-1 to AC-10)
 
-* `### AC-1: Zero Mock Data`: Tuyệt đối không còn tồn tại `localStorage` hay mảng dữ liệu giả lập (`INITIAL_*`) trong các file service. 100% request được điều phối qua `api` client.
-* `### AC-2: Exact Numbered Pagination`: Bảng dữ liệu của các trang (Vouchers, Inventory, Orders, Users) sử dụng đúng cấu trúc `page`, `limit`, `total`, `totalPages` từ backend, cho phép nhảy trang trực tiếp.
-* `### AC-3: Centralized Error Toast`: Khi backend trả về Domain Exception (`VOU-008`, `INV-011`, `AUTH-022`...), ToastHost tự động bắt lỗi và hiển thị câu thông báo tiếng Việt chính xác, không để lộ lỗi kỹ thuật ra UI.
-* `### AC-4: TanStack Query Cache Sync`: Sau mọi thao tác thêm/sửa/xóa/đổi trạng thái (Mutation), `queryClient.invalidateQueries` phải được gọi đúng key để tự động làm mới dữ liệu trên bảng.
-* `### AC-5: Zero 'any' & Typecheck Clean`: 100% code mới không sử dụng `any`, tuân thủ nghiêm ngặt strict mode TypeScript (`pnpm typecheck` exit 0).
-* `### AC-6: Sequential Testing Gate`: Bắt buộc hoàn thành và pass 100% unit tests của từng module trước khi chuyển sang module tiếp theo.
+### AC-1: Zero Mock Data
+- **Given** các file service của admin, **When** tìm `localStorage` hoặc mảng `INITIAL_*`, **Then** không còn kết quả nào và 100% request đi qua `api` client.
+
+### AC-2: Exact Numbered Pagination
+- **Given** bảng Vouchers, Inventory, Orders, Users, **When** backend trả `page`, `limit`, `total`, `totalPages`, **Then** bảng dùng đúng các số đó và cho nhảy trang trực tiếp (xem AC-7).
+
+### AC-3: Centralized Error Toast
+- **Given** backend trả Domain Exception (`VOU-008`, `INV-011`, `AUTH-022`...), **When** thao tác thất bại, **Then** ToastHost hiện câu tiếng Việt chính xác và không để lộ lỗi kỹ thuật ra UI.
+
+### AC-4: TanStack Query Cache Sync
+- **Given** một thao tác thêm/sửa/xóa/đổi trạng thái thành công, **When** mutation kết thúc, **Then** `queryClient.invalidateQueries` được gọi đúng key để bảng tự làm mới.
+
+### AC-5: Zero 'any' & Typecheck Clean
+- **Given** code mới, **When** chạy `pnpm typecheck`, **Then** exit 0 và không dùng `any`.
+
+### AC-6: Sequential Testing Gate
+- **Given** từng module, **When** chuyển sang module kế tiếp, **Then** unit test của module trước đã pass 100%.
+
+### AC-7: Danh sách phân trang thật
+- **Given** service danh sách (đơn hàng, khách hàng, kho, voucher), **When** gọi backend, **Then** service gửi `page` và `limit`, giữ `meta` của backend và trả `PagedList` (`items`, `page`, `limit`, `total`, `totalPages`) qua `toPagedList`; bảng không còn tự cắt trang trên mảng đã tải.
+- **Given** hook `usePagination`, **When** đổi bộ lọc, **Then** về trang 1; **When** trang hiện tại không còn dữ liệu, **Then** lùi về trang cuối.
+
+### AC-8: Số đếm do backend đếm
+- **Given** các tab (khách hàng, voucher, sản phẩm, đơn hàng, kho), **When** hiện số đếm, **Then** số lấy từ endpoint đếm hoặc `meta.total` của lời gọi `limit=1`, không tính từ trang đang tải (trang đầu chỉ có 10 dòng, 20 với sản phẩm).
+
+### AC-9: Thông báo lỗi dành cho Admin
+- **Given** mọi mã lỗi màn hình admin gặp (`CAT-*`, `STO-*`, `VOU-006/007/010`, `INV-007/010/011`, `AUTH-021/022/023`), **When** hiện lỗi, **Then** có câu tiếng Việt riêng cho từng mã.
+- **Given** `VOU-010`, `INV-011` hoặc `VAL-001`, **When** hiện lỗi, **Then** nối thêm câu chi tiết của backend (luật nào sai, số hàng đang giữ, trường nào sai); các mã khác không để lộ câu tiếng Anh của backend.
+
+### AC-10: Sản phẩm đọc theo cursor
+- **Given** danh sách sản phẩm của Admin (backend không có số trang cho nó), **When** tải, **Then** dùng `useInfiniteQuery`, mỗi lần 50 sản phẩm, nút "Tải thêm", số đếm theo trạng thái từ `GET /admin/catalog/products/counts`.
+
+---
+
+## 5. Out of Scope
+
+- Xuất CSV tồn kho phía backend (`export-csv`): file CSV được tạo ở frontend từ dữ liệu đang xem.
+- Sinh lại schema OpenAPI của admin: `src/libs/api/admin-paths.ts` viết tay phủ lên schema cũ.
+
+## 6. Open Questions
+
+- (không còn câu hỏi mở)
+
+## 7. Changelog
+
+- 2025-10: bản đầu, kết nối API theo 5 giai đoạn.
+- 2026-10-19: thêm AC-7 đến AC-10 (phân trang thật, số đếm do backend, lỗi admin, sản phẩm theo cursor); sửa tên khóa token thành `ecom.accessToken`.
+
+## Changelog
+
+- 2026-10-19 · admin-real-data-working-lists-and-removal-of-fake-features · Review của frontend admin cho thấy nhiều màn hình trông chạy nhưng hiển thị sai hoặc hứa điều không có thật: · review: review.md · chi tiết: .history/2026-10-19-admin-real-data-working-lists-and-removal-of-fake-features

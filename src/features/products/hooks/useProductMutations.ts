@@ -1,11 +1,13 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { queryKeys } from "@/constants/queryKeys";
+import { inventoryService } from "@/features/inventory/services/inventory.service";
 import { productService } from "../services/product.service";
 import type {
   ProductStatus,
   ProductFormData,
   SkuFormData,
+  SkuPriceChange,
 } from "../types/product.types";
 
 export function useProductMutations() {
@@ -16,10 +18,31 @@ export function useProductMutations() {
   };
 
   const createProductMutation = useMutation({
-    mutationFn: (data: ProductFormData) => productService.createProduct(data),
-    onSuccess: (product) => {
+    mutationFn: async (data: ProductFormData) => {
+      const product = await productService.createProduct(data);
+
+      // The stock lives in the inventory, not in the product: set it for the first SKU now that it
+      // exists. The product is already created, so a failure here is a warning, not an error.
+      let stockSet = true;
+      const firstSku = product.skus[0];
+      if (firstSku && data.totalStock && data.totalStock > 0) {
+        try {
+          await inventoryService.adjustStock(firstSku.id, data.totalStock);
+          queryClient.invalidateQueries({ queryKey: queryKeys.inventory.all });
+        } catch {
+          stockSet = false;
+        }
+      }
+      return { product, stockSet };
+    },
+    onSuccess: ({ product, stockSet }) => {
       invalidate();
       toast.success(`Đã tạo "${product.name}"`);
+      if (!stockSet) {
+        toast.warning(
+          "Chưa đặt được tồn kho cho biến thể đầu tiên. Hãy đặt ở trang Kho hàng.",
+        );
+      }
     },
   });
 
@@ -88,12 +111,12 @@ export function useProductMutations() {
     mutationFn: ({
       productId,
       skuId,
-      price,
+      change,
     }: {
       productId: string;
       skuId: string;
-      price: number;
-    }) => productService.updateSkuPrice(productId, skuId, price),
+      change: SkuPriceChange;
+    }) => productService.updateSkuPrice(productId, skuId, change),
     onSuccess: () => {
       invalidate();
       toast.success("Đã cập nhật giá biến thể SKU");

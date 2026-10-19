@@ -59,7 +59,8 @@ src/
 ### AC-1: Khung Shell & Điều hướng Sidebar
 Given người dùng truy cập trang quản trị
 When AdminLayout được render
-Then Sidebar hiển thị đầy đủ các mục: Dashboard, Đơn hàng, Sản phẩm, Danh mục, Kho hàng, Khách hàng, Cài đặt kèm icon tương ứng và mục đang chọn có style active nổi bật.
+Then Sidebar hiển thị đầy đủ các mục: Dashboard, Đơn hàng, Sản phẩm, Danh mục, Kho hàng, Khách hàng, Cài đặt kèm icon tương ứng và mục đang chọn có style active nổi bật; mục cuối tên là "Cài đặt" (không có mục con).
+And chân Sidebar không có chỉ báo "API trực tuyến" (trước đây là chấm xanh gắn cứng, luôn báo trực tuyến dù backend có chạy hay không).
 
 ### AC-2: Thu gọn Sidebar & Phím tắt '['
 Given người dùng đang ở giao diện Admin
@@ -69,7 +70,7 @@ Then Sidebar chuyển đổi trạng thái giữa mở rộng (`w-60`) và thu g
 ### AC-3: Command Palette (`Ctrl + K`)
 Given người dùng nhấn tổ hợp phím `Ctrl+K` (hoặc `Cmd+K`) hoặc click vào ô tìm kiếm nhanh
 When modal Command Palette mở ra
-Then ô input được tự động focus, người dùng có thể gõ từ khóa tìm trang và điều hướng bằng phím mũi tên `↑` `↓` và `Enter`.
+Then ô nhập (primitive `Input` của `@/components/ui`, không phải thẻ `<input>` thô) được tự động focus, người dùng có thể gõ từ khóa tìm trang và điều hướng bằng phím mũi tên `↑` `↓` và `Enter`.
 
 ### AC-4: Chuyển đổi Theme Sáng / Tối / Hệ thống
 Given người dùng tương tác với nút chuyển đổi Theme
@@ -81,9 +82,16 @@ Given người dùng chọn chế độ mật độ dòng
 When chọn "compact" hoặc "comfortable"
 Then biến CSS `--row-y` thay đổi (6px cho compact, 10px cho comfortable) giúp tối ưu số dòng hiển thị trên một màn hình.
 
+### AC-6: Badge của Sidebar là số thật từ backend
+Given Sidebar đang hiển thị
+Then mục "Đơn hàng" có badge là số đơn `CONFIRMED` đang chờ giao (từ `GET /admin/orders/counts`) và mục "Sản phẩm & SKU" có badge là tổng số sản phẩm (từ `GET /admin/catalog/products/counts`)
+And số chưa biết (đang tải hoặc lỗi) hoặc bằng 0 thì không hiện badge
+And hai số dùng chung query key với các trang tương ứng nên không gọi thêm khi trang đó đang mở.
+
 ## Technical Constraints
 
 - Sử dụng `react-router` cho cơ chế định tuyến client-side.
+- Không có số liệu gắn cứng và không có thẻ `<svg>` hay `<input>` thô trong component nghiệp vụ: badge đến từ `useSidebarBadges`, hộp tìm kiếm lệnh dùng `Input`.
 - Bắt sự kiện phím tắt toàn cục an toàn (`keydown`), không can thiệp khi người dùng đang nhập liệu trong `<input>` hoặc `<textarea>`.
 - Đảm bảo tính tiếp cận (Accessibility - a11y): các nút có nhãn `aria-label`, phím tắt `Esc` đóng modal, và focus trap khi mở Command Palette.
 
@@ -99,3 +107,4 @@ Then biến CSS `--row-y` thay đổi (6px cho compact, 10px cho comfortable) gi
 
 <!-- Lines are appended by `speckit-ai done`. Do not edit by hand. -->
 - 2026-10-16 · 02-admin-shell-and-navigation · Trang quản trị cần khung điều hướng thống nhất, chuẩn Enterprise UX như thiết kế tại ecom-admin.html: · review: code, test, security, performance · chi tiết: .history/2026-10-16-02-admin-shell-and-navigation
+- 2026-10-19 · admin-real-data-working-lists-and-removal-of-fake-features · Review của frontend admin cho thấy nhiều màn hình trông chạy nhưng hiển thị sai hoặc hứa điều không có thật: · review: review.md · chi tiết: .history/2026-10-19-admin-real-data-working-lists-and-removal-of-fake-features

@@ -6,6 +6,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { UsersPage } from "./UsersPage";
 import { userService } from "@/features/users";
 import type { User } from "@/features/users/types/user.types";
+import { pagedOf } from "@/test-utils/paged";
 
 const MOCK_USERS: User[] = [
   {
@@ -75,7 +76,7 @@ describe("UsersPage Integration", () => {
             u.phone.includes(q)
         );
       }
-      return list;
+      return pagedOf(list);
     });
 
     vi.spyOn(userService, "suspendUser").mockImplementation(async (id) => {

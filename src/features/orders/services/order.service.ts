@@ -1,4 +1,4 @@
-import { api } from "@/libs/api";
+import { api, toPagedList, type PagedList } from "@/libs/api";
 import type { Order, OrderFilterParams } from "../types/order.types";
 
 /**
@@ -7,7 +7,7 @@ import type { Order, OrderFilterParams } from "../types/order.types";
  * Zero mock fallback.
  */
 export const orderService = {
-  async getOrders(filters: OrderFilterParams = {}): Promise<Order[]> {
+  async getOrders(filters: OrderFilterParams = {}): Promise<PagedList<Order>> {
     const createdFrom = filters.periodDays
       ? new Date(Date.now() - filters.periodDays * 86400 * 1000).toISOString()
       : undefined;
@@ -23,7 +23,7 @@ export const orderService = {
       },
     });
 
-    return res.data;
+    return toPagedList(res, filters);
   },
 
   async getOrderCounts(): Promise<Record<string, number>> {

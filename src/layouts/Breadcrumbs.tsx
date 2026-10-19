@@ -9,7 +9,7 @@ const ROUTE_NAMES: Record<string, string> = {
   categories: "Cây Danh mục",
   inventory: "Kho hàng (Inventory)",
   users: "Khách hàng & Đình chỉ",
-  settings: "Cấu hình & Kết nối",
+  settings: "Cài đặt",
 };
 
 export function Breadcrumbs() {

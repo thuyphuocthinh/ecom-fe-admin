@@ -6,6 +6,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { InventoryPage } from "./InventoryPage";
 import { inventoryService } from "@/features/inventory";
 import type { InventoryItem } from "@/features/inventory";
+import { pagedOf } from "@/test-utils/paged";
 
 const MOCK_ITEMS: InventoryItem[] = [
   {
@@ -77,7 +78,7 @@ describe("InventoryPage Integration", () => {
             i.productName.toLowerCase().includes(q)
         );
       }
-      return list;
+      return pagedOf(list);
     });
 
     vi.spyOn(inventoryService, "getInventoryStats").mockResolvedValue({

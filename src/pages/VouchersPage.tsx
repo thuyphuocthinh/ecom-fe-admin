@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useSearchParams } from "react-router";
 import { useDebounce } from "@/hooks/useDebounce";
+import { usePagination } from "@/hooks/usePagination";
 import {
   VoucherKpiCards,
   VouchersFilterBar,
@@ -54,11 +55,18 @@ export function VouchersPage() {
   const [selectedVoucher, setSelectedVoucher] = useState<Voucher | null>(null);
 
   // Queries
-  const { data: vouchers = [], isLoading: isVouchersLoading } = useVouchersQuery({
+  const pagination = usePagination(
+    JSON.stringify([currentStatus, currentDiscountType, debouncedSearch]),
+  );
+  const { data: vouchersPage, isLoading: isVouchersLoading } = useVouchersQuery({
     status: currentStatus,
     discountType: currentDiscountType,
     query: debouncedSearch,
+    page: pagination.page,
+    limit: pagination.limit,
   });
+  pagination.fit(vouchersPage?.totalPages);
+  const vouchers = vouchersPage?.items ?? [];
 
   const {
     data: kpis = {
@@ -219,6 +227,11 @@ export function VouchersPage() {
       {/* Data Table */}
       <VouchersTable
         vouchers={vouchers}
+        total={vouchersPage?.total ?? 0}
+        page={pagination.page}
+        limit={pagination.limit}
+        onPageChange={pagination.setPage}
+        onLimitChange={pagination.setLimit}
         isLoading={isVouchersLoading}
         onEditVoucher={handleEditVoucher}
         onToggleStatus={handleToggleStatus}

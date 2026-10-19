@@ -359,30 +359,6 @@ export interface AdminPaths {
       };
     };
   };
-  "/api/v1/admin/users/{id}/role": {
-    parameters: {
-      path: { id: string };
-    };
-    patch: {
-      parameters: {
-        path: { id: string };
-      };
-      requestBody: {
-        content: {
-          "application/json": {
-            role: "ADMIN" | "CUSTOMER";
-          };
-        };
-      };
-      responses: {
-        200: {
-          content: {
-            "application/json": User;
-          };
-        };
-      };
-    };
-  };
   "/api/v1/admin/users/{id}/suspend": {
     parameters: {
       path: { id: string };

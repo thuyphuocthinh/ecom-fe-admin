@@ -25,4 +25,5 @@ export type {
   ApiPath,
   ResponseData,
 } from "./types";
+export { toPagedList, emptyPagedList, type PagedList } from "./paged";
 export type { paths, components } from "./generated/schema";

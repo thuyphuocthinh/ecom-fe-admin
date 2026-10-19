@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
 import { Icon } from "@/components/common/Icon";
 import {
@@ -11,10 +11,7 @@ import {
 } from "@/components/ui";
 import { formatCurrency, formatDate, formatNumber } from "@/utils/format";
 import { VoucherStatusBadge } from "./VoucherStatusBadge";
-import {
-  VOUCHER_SCOPE_LABELS,
-  type Voucher,
-} from "../types/voucher.types";
+import type { Voucher } from "../types/voucher.types";
 
 export interface VouchersTableProps {
   vouchers: Voucher[];
@@ -22,10 +19,12 @@ export interface VouchersTableProps {
   onEditVoucher: (voucher: Voucher) => void;
   onToggleStatus: (voucher: Voucher) => void;
   onDeleteVoucher: (voucher: Voucher) => void;
-  page?: number;
-  limit?: number;
-  onPageChange?: (page: number) => void;
-  onLimitChange?: (limit: number) => void;
+  /** Rows of all pages that match: the backend counts them */
+  total: number;
+  page: number;
+  limit: number;
+  onPageChange: (page: number) => void;
+  onLimitChange: (limit: number) => void;
 }
 
 export function VouchersTable({
@@ -34,61 +33,27 @@ export function VouchersTable({
   onEditVoucher,
   onToggleStatus,
   onDeleteVoucher,
-  page: controlledPage,
-  limit: controlledLimit,
+  total,
+  page,
+  limit,
   onPageChange,
   onLimitChange,
 }: VouchersTableProps) {
-  const [internalPage, setInternalPage] = useState(1);
-  const [internalLimit, setInternalLimit] = useState(10);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [voucherToDelete, setVoucherToDelete] = useState<Voucher | null>(null);
 
-  const rawCurrentPage = controlledPage ?? internalPage;
-  const currentLimit = controlledLimit ?? internalLimit;
-
-  // Derive safe page index directly during render to prevent double render cycle
-  const totalPages = Math.max(1, Math.ceil(vouchers.length / currentLimit));
-  const currentPage = controlledPage !== undefined ? controlledPage : Math.min(rawCurrentPage, totalPages);
-
-  const handlePageChange = (p: number) => {
-    if (onPageChange) {
-      onPageChange(p);
-    } else {
-      setInternalPage(p);
-    }
-  };
-
-  const handleLimitChange = (l: number) => {
-    if (onLimitChange) {
-      onLimitChange(l);
-    } else {
-      setInternalLimit(l);
-      setInternalPage(1);
-    }
-  };
-
-  // Slicing for client-side pagination
-  const paginatedVouchers = useMemo(() => {
-    if (controlledPage !== undefined) {
-      return vouchers;
-    }
-    const start = (currentPage - 1) * currentLimit;
-    return vouchers.slice(start, start + currentLimit);
-  }, [vouchers, controlledPage, currentPage, currentLimit]);
-
   const allSelected =
-    paginatedVouchers.length > 0 &&
-    selectedIds.length === paginatedVouchers.length;
+    vouchers.length > 0 &&
+    selectedIds.length === vouchers.length;
 
   const isIndeterminate =
-    selectedIds.length > 0 && selectedIds.length < paginatedVouchers.length;
+    selectedIds.length > 0 && selectedIds.length < vouchers.length;
 
   const toggleSelectAll = () => {
     if (allSelected) {
       setSelectedIds([]);
     } else {
-      setSelectedIds(paginatedVouchers.map((v) => v.id));
+      setSelectedIds(vouchers.map((v) => v.id));
     }
   };
 
@@ -138,19 +103,6 @@ export function VouchersTable({
           <span className="font-semibold text-[var(--ok)]">
             Giảm {formatCurrency(v.discountValue)}
           </span>
-        );
-      case "FREE_SHIPPING":
-        return (
-          <div>
-            <span className="font-semibold text-sky-600 dark:text-sky-400">
-              Miễn phí vận chuyển
-            </span>
-            {v.discountValue > 0 && (
-              <span className="block text-[11px] text-[var(--muted)]">
-                Tối đa {formatCurrency(v.discountValue)}
-              </span>
-            )}
-          </div>
         );
     }
   };
@@ -219,7 +171,7 @@ export function VouchersTable({
                 </td>
               </tr>
             ) : (
-              paginatedVouchers.map((v) => {
+              vouchers.map((v) => {
                 const isSelected = selectedIds.includes(v.id);
                 const percentUsed =
                   v.usageLimit > 0
@@ -312,9 +264,6 @@ export function VouchersTable({
                       <p className="text-[var(--fg)] font-medium">
                         Đơn từ {formatCurrency(v.minOrderValue)}
                       </p>
-                      <p className="text-[11px] text-[var(--muted)]">
-                        {VOUCHER_SCOPE_LABELS[v.scope] || v.scope}
-                      </p>
                     </td>
 
                     {/* Usage Progress */}
@@ -381,11 +330,17 @@ export function VouchersTable({
 
       {/* Pagination Footer */}
       <Pagination
-        page={currentPage}
-        limit={currentLimit}
-        total={vouchers.length}
-        onPageChange={handlePageChange}
-        onLimitChange={handleLimitChange}
+        page={page}
+        limit={limit}
+        total={total}
+        onPageChange={(next) => {
+          setSelectedIds([]);
+          onPageChange(next);
+        }}
+        onLimitChange={(next) => {
+          setSelectedIds([]);
+          onLimitChange(next);
+        }}
       />
 
       {/* Delete Confirmation Dialog */}

@@ -29,6 +29,7 @@ describe("inventoryService (Pure API)", () => {
   it("getInventory: calls GET /admin/inventory without params by default", async () => {
     const getSpy = vi.spyOn(api, "get").mockResolvedValueOnce({
       data: [mockItem],
+      meta: { page: 1, limit: 10, total: 25, totalPages: 3, hasMore: true },
       replayed: false,
     });
 
@@ -42,12 +43,19 @@ describe("inventoryService (Pure API)", () => {
         q: undefined,
       },
     });
-    expect(result).toEqual([mockItem]);
+    expect(result).toEqual({
+      items: [mockItem],
+      page: 1,
+      limit: 10,
+      total: 25,
+      totalPages: 3,
+    });
   });
 
   it("getInventory: passes mapped filters to GET /admin/inventory", async () => {
     const getSpy = vi.spyOn(api, "get").mockResolvedValueOnce({
       data: [mockItem],
+      meta: { page: 1, limit: 10, total: 25, totalPages: 3, hasMore: true },
       replayed: false,
     });
 
@@ -64,12 +72,19 @@ describe("inventoryService (Pure API)", () => {
         q: "OXF",
       },
     });
-    expect(result).toEqual([mockItem]);
+    expect(result).toEqual({
+      items: [mockItem],
+      page: 1,
+      limit: 10,
+      total: 25,
+      totalPages: 3,
+    });
   });
 
   it("getInventory: ignores empty status filter", async () => {
     const getSpy = vi.spyOn(api, "get").mockResolvedValueOnce({
       data: [mockItem],
+      meta: { page: 1, limit: 10, total: 25, totalPages: 3, hasMore: true },
       replayed: false,
     });
 

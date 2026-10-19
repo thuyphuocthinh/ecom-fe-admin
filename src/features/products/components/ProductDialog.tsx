@@ -1,9 +1,10 @@
 import { useEffect } from "react";
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Icon } from "@/components/common/Icon";
 import { Button, Input, Select, Textarea } from "@/components/ui";
 import { productFormSchema, type ProductFormValues } from "../schemas/product.schema";
+import { SkuAttributesEditor } from "./SkuAttributesEditor";
 import type { CategoryOption, Product, ProductFormData } from "../types/product.types";
 
 export interface ProductDialogProps {
@@ -28,6 +29,7 @@ export function ProductDialog({
     handleSubmit,
     reset,
     setFocus,
+    control,
     formState: { errors },
   } = useForm<ProductFormValues>({
     resolver: zodResolver(productFormSchema),
@@ -40,6 +42,7 @@ export function ProductDialog({
       skuCode: "",
       price: undefined,
       compareAtPrice: undefined,
+      attributes: [],
       totalStock: undefined,
     },
   });
@@ -55,6 +58,7 @@ export function ProductDialog({
           skuCode: "",
           price: undefined,
           compareAtPrice: undefined,
+          attributes: [],
           totalStock: undefined,
         });
       } else {
@@ -66,6 +70,7 @@ export function ProductDialog({
           skuCode: "",
           price: undefined,
           compareAtPrice: undefined,
+          attributes: [],
           totalStock: undefined,
         });
       }
@@ -103,6 +108,7 @@ export function ProductDialog({
       payload.skuCode = data.skuCode.trim().toUpperCase();
       payload.price = data.price;
       payload.compareAtPrice = hasCompare ? data.compareAtPrice : undefined;
+      payload.attributes = data.attributes;
       payload.totalStock = hasStock ? data.totalStock : 0;
     }
 
@@ -232,11 +238,25 @@ export function ProductDialog({
                     id="fSkuStock"
                     type="number"
                     min="0"
-                    label="Tồn kho"
+                    label="Tồn kho ban đầu"
                     placeholder="0"
                     className="tabular-nums"
                     error={errors.totalStock?.message}
                     {...register("totalStock", { valueAsNumber: true })}
+                  />
+                </div>
+                <div className="mt-3">
+                  <Controller
+                    control={control}
+                    name="attributes"
+                    render={({ field }) => (
+                      <SkuAttributesEditor
+                        idPrefix="fSku"
+                        value={field.value}
+                        onChange={field.onChange}
+                        errors={errors.attributes}
+                      />
+                    )}
                   />
                 </div>
               </fieldset>

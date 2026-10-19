@@ -1,4 +1,4 @@
-export { dashboardService, getDashboardData } from "./services/dashboard.service";
+export { dashboardService } from "./services/dashboard.service";
 export { useDashboardQuery } from "./hooks/useDashboardQuery";
 export type {
   DashboardData,

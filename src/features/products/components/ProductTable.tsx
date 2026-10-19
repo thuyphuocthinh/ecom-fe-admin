@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState } from "react";
 import { Icon } from "@/components/common/Icon";
 import {
   Badge,
@@ -6,10 +6,9 @@ import {
   Button,
   Checkbox,
   DropdownMenu,
-  Pagination,
   type DropdownMenuItem,
 } from "@/components/ui";
-import { formatCurrency, formatDate, formatNumber } from "@/utils/format";
+import { formatCurrency, formatDate } from "@/utils/format";
 import type { Product, ProductStatus } from "../types/product.types";
 
 export interface ProductTableProps {
@@ -18,10 +17,11 @@ export interface ProductTableProps {
   onEditProduct: (product: Product) => void;
   onOpenSkuDialog: (product: Product) => void;
   onBulkStatusChange: (ids: string[], status: ProductStatus) => void;
-  page?: number;
-  limit?: number;
-  onPageChange?: (page: number) => void;
-  onLimitChange?: (limit: number) => void;
+  /** How many products match in all, when the backend can tell (it cannot with a search or a category) */
+  total?: number;
+  hasMore: boolean;
+  isLoadingMore?: boolean;
+  onLoadMore: () => void;
 }
 
 function getStatusBadge(status: ProductStatus) {
@@ -48,71 +48,31 @@ function getPriceDisplay(product: Product): string {
   return `${formatCurrency(min)} – ${formatCurrency(max)}`;
 }
 
-function getAvailableStock(product: Product): number {
-  return product.skus.reduce(
-    (sum, s) => sum + Math.max(0, s.totalStock - s.reserved),
-    0
-  );
-}
-
 export function ProductTable({
   products,
   isLoading,
   onEditProduct,
   onOpenSkuDialog,
   onBulkStatusChange,
-  page: controlledPage,
-  limit: controlledLimit,
-  onPageChange,
-  onLimitChange,
+  total,
+  hasMore,
+  isLoadingMore = false,
+  onLoadMore,
 }: ProductTableProps) {
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
 
-  // Internal pagination fallback if not controlled by parent
-  const [internalPage, setInternalPage] = useState(1);
-  const [internalLimit, setInternalLimit] = useState(10);
-
-  const currentPage = controlledPage ?? internalPage;
-  const currentLimit = controlledLimit ?? internalLimit;
-
-  const handlePageChange = (p: number) => {
-    if (onPageChange) {
-      onPageChange(p);
-    } else {
-      setInternalPage(p);
-    }
-  };
-
-  const handleLimitChange = (l: number) => {
-    if (onLimitChange) {
-      onLimitChange(l);
-    } else {
-      setInternalLimit(l);
-      setInternalPage(1);
-    }
-  };
-
-  // Slice products for current page if not server-paginated
-  const paginatedProducts = useMemo(() => {
-    if (controlledPage !== undefined) {
-      return products;
-    }
-    const start = (currentPage - 1) * currentLimit;
-    return products.slice(start, start + currentLimit);
-  }, [products, controlledPage, currentPage, currentLimit]);
-
   const allSelected =
-    paginatedProducts.length > 0 &&
-    selectedIds.length === paginatedProducts.length;
+    products.length > 0 &&
+    selectedIds.length === products.length;
 
   const isIndeterminate =
-    selectedIds.length > 0 && selectedIds.length < paginatedProducts.length;
+    selectedIds.length > 0 && selectedIds.length < products.length;
 
   const toggleSelectAll = () => {
     if (allSelected) {
       setSelectedIds([]);
     } else {
-      setSelectedIds(paginatedProducts.map((p) => p.id));
+      setSelectedIds(products.map((p) => p.id));
     }
   };
 
@@ -180,7 +140,6 @@ export function ProductTable({
               <th className="py-2.5 px-3">Danh mục</th>
               <th className="py-2.5 px-3">Biến thể</th>
               <th className="py-2.5 px-3">Trạng thái</th>
-              <th className="py-2.5 px-3 text-right">Tồn kho khả dụng</th>
               <th className="py-2.5 px-3 text-right">Khoảng giá</th>
               <th className="py-2.5 px-3">Cập nhật</th>
               <th className="py-2.5 px-3 text-right">Thao tác</th>
@@ -190,7 +149,7 @@ export function ProductTable({
             {isLoading ? (
               <tr>
                 <td
-                  colSpan={9}
+                  colSpan={8}
                   className="py-12 text-center text-xs text-[var(--muted)]"
                 >
                   Đang tải danh sách sản phẩm…
@@ -199,16 +158,15 @@ export function ProductTable({
             ) : products.length === 0 ? (
               <tr>
                 <td
-                  colSpan={9}
+                  colSpan={8}
                   className="py-12 text-center text-xs text-[var(--muted)]"
                 >
                   Không tìm thấy sản phẩm nào phù hợp.
                 </td>
               </tr>
             ) : (
-              paginatedProducts.map((p) => {
+              products.map((p) => {
                 const isSelected = selectedIds.includes(p.id);
-                const availableStock = getAvailableStock(p);
 
                 const menuItems: DropdownMenuItem[] = [
                   {
@@ -320,19 +278,6 @@ export function ProductTable({
                     <td className="py-2.5 px-3 whitespace-nowrap">
                       {getStatusBadge(p.status)}
                     </td>
-                    <td className="py-2.5 px-3 text-right whitespace-nowrap tabular-nums">
-                      <span
-                        className={
-                          availableStock === 0
-                            ? "text-[var(--bad)] font-semibold"
-                            : availableStock <= 5
-                              ? "text-[var(--warn)] font-medium"
-                              : "text-[var(--fg)]"
-                        }
-                      >
-                        {formatNumber(availableStock)}
-                      </span>
-                    </td>
                     <td className="py-2.5 px-3 text-right font-medium text-[var(--fg)] whitespace-nowrap tabular-nums">
                       {getPriceDisplay(p)}
                     </td>
@@ -378,14 +323,36 @@ export function ProductTable({
         </table>
       </div>
 
-      {/* Pagination Footer */}
-      <Pagination
-        page={currentPage}
-        limit={currentLimit}
-        total={products.length}
-        onPageChange={handlePageChange}
-        onLimitChange={handleLimitChange}
-      />
+      {/* Footer: the list is read by cursor, so there are no page numbers, only "load more" */}
+      <div className="flex items-center justify-between gap-3 px-4 py-3 border-t border-[var(--line)] text-xs text-[var(--muted)]">
+        <span>
+          Đang hiển thị{" "}
+          <strong className="font-semibold text-[var(--fg)] tabular-nums">
+            {products.length}
+          </strong>
+          {total !== undefined && total >= products.length ? (
+            <>
+              {" "}
+              trong tổng số{" "}
+              <strong className="font-semibold text-[var(--fg)] tabular-nums">
+                {total}
+              </strong>
+            </>
+          ) : null}{" "}
+          sản phẩm
+        </span>
+        {hasMore && (
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            onClick={onLoadMore}
+            disabled={isLoadingMore}
+          >
+            {isLoadingMore ? "Đang tải..." : "Tải thêm"}
+          </Button>
+        )}
+      </div>
     </div>
   );
 }

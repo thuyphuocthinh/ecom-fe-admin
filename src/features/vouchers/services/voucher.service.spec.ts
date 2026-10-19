@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { api, ApiError } from "@/libs/api";
+import { dayToIso } from "../utils/dates";
 import { voucherService } from "./voucher.service";
 import type { Voucher, VoucherKpiSummary } from "../types/voucher.types";
 import type { VoucherFormValues } from "../schemas/voucher.schema";
@@ -23,13 +24,13 @@ describe("voucherService (Pure API)", () => {
     startDate: "2026-06-01T00:00:00.000Z",
     endDate: "2026-08-31T23:59:59.000Z",
     status: "ACTIVE",
-    scope: "ALL",
     createdAt: "2026-05-25T10:00:00.000Z",
   };
 
   it("getVouchers: calls GET /admin/vouchers with query filters", async () => {
     const getSpy = vi.spyOn(api, "get").mockResolvedValueOnce({
       data: [mockVoucher],
+      meta: { page: 1, limit: 10, total: 25, totalPages: 3, hasMore: true },
       replayed: false,
     });
 
@@ -46,7 +47,42 @@ describe("voucherService (Pure API)", () => {
         q: "SUMMER",
       },
     });
-    expect(result).toEqual([mockVoucher]);
+    expect(result).toEqual({
+      items: [mockVoucher],
+      page: 1,
+      limit: 10,
+      total: 25,
+      totalPages: 3,
+    });
+  });
+
+  it("getStatusCounts: counts all vouchers and each status with one small request each", async () => {
+    const totals: Record<string, number> = {
+      "": 40,
+      ACTIVE: 10,
+      UPCOMING: 5,
+      EXPIRED: 20,
+      DISABLED: 5,
+    };
+    const getSpy = vi.spyOn(api, "get").mockImplementation((async (
+      _path: string,
+      options?: { query?: { status?: string } },
+    ) => ({
+      data: [],
+      meta: {
+        page: 1,
+        limit: 1,
+        total: totals[options?.query?.status ?? ""],
+        totalPages: 1,
+        hasMore: false,
+      },
+      replayed: false,
+    })) as never);
+
+    const counts = await voucherService.getStatusCounts();
+
+    expect(counts).toEqual(totals);
+    expect(getSpy).toHaveBeenCalledTimes(5);
   });
 
   it("getVoucherById: calls GET /admin/vouchers/{id}", async () => {
@@ -97,9 +133,8 @@ describe("voucherService (Pure API)", () => {
       minOrderValue: 250000,
       usageLimit: 200,
       usagePerUser: 1,
-      startDate: "2026-06-01T00:00:00.000Z",
-      endDate: "2026-08-31T23:59:59.000Z",
-      scope: "ALL",
+      startDate: "2026-06-01",
+      endDate: "2026-08-31",
     };
 
     const result = await voucherService.createVoucher(formValues);
@@ -110,12 +145,39 @@ describe("voucherService (Pure API)", () => {
         name: "Ưu đãi chào hè rực rỡ",
         type: "PERCENTAGE",
         value: 15,
+        maxDiscount: 50000,
         totalLimit: 200,
         perUserLimit: 1,
+        // The end day lasts until its last moment, so the voucher still works on August 31
+        startsAt: dayToIso("2026-06-01", "start"),
+        endsAt: dayToIso("2026-08-31", "end"),
         active: true,
       }),
     });
     expect(result).toEqual(mockVoucher);
+  });
+
+  it("createVoucher: sends no cap for a fixed-amount voucher, which cannot have one", async () => {
+    const postSpy = vi.spyOn(api, "post").mockResolvedValueOnce({
+      data: mockVoucher,
+      replayed: false,
+    });
+
+    await voucherService.createVoucher({
+      code: "GIAM50K",
+      name: "Giảm 50k",
+      discountType: "FIXED_AMOUNT",
+      discountValue: 50000,
+      maxDiscountAmount: 100000, // typed before the type was switched
+      minOrderValue: 0,
+      usageLimit: 10,
+      usagePerUser: 1,
+      startDate: "2026-06-01",
+      endDate: "2026-06-30",
+    });
+
+    const body = postSpy.mock.calls[0][1]?.body as { maxDiscount?: number };
+    expect(body.maxDiscount).toBeUndefined();
   });
 
   it("createVoucher: throws ApiError on conflict without mock fallback", async () => {
@@ -135,9 +197,8 @@ describe("voucherService (Pure API)", () => {
       minOrderValue: 100000,
       usageLimit: 50,
       usagePerUser: 1,
-      startDate: "2026-06-01T00:00:00.000Z",
-      endDate: "2026-12-31T23:59:59.000Z",
-      scope: "ALL",
+      startDate: "2026-06-01",
+      endDate: "2026-12-31",
     };
 
     await expect(voucherService.createVoucher(formValues)).rejects.toThrow(
@@ -161,6 +222,54 @@ describe("voucherService (Pure API)", () => {
       body: { name: "Tên mới" },
     });
     expect(result).toEqual(updatedVoucher);
+  });
+
+  it("updateVoucher: removes the cap (null) when a percentage voucher's cap field was emptied", async () => {
+    const patchSpy = vi.spyOn(api, "patch").mockResolvedValueOnce({
+      data: mockVoucher,
+      replayed: false,
+    });
+
+    await voucherService.updateVoucher("vouch-001", {
+      discountType: "PERCENTAGE",
+      discountValue: 10,
+      maxDiscountAmount: undefined,
+    });
+
+    const body = patchSpy.mock.calls[0][1]?.body as { maxDiscount?: number | null };
+    expect(body.maxDiscount).toBeNull();
+  });
+
+  it("updateVoucher: removes the cap (null) when the voucher becomes a fixed amount", async () => {
+    const patchSpy = vi.spyOn(api, "patch").mockResolvedValueOnce({
+      data: mockVoucher,
+      replayed: false,
+    });
+
+    await voucherService.updateVoucher("vouch-001", {
+      discountType: "FIXED_AMOUNT",
+      discountValue: 50000,
+      maxDiscountAmount: 50000,
+    });
+
+    const body = patchSpy.mock.calls[0][1]?.body as { maxDiscount?: number | null };
+    expect(body.maxDiscount).toBeNull();
+  });
+
+  it("updateVoucher: keeps a cap that is still filled in", async () => {
+    const patchSpy = vi.spyOn(api, "patch").mockResolvedValueOnce({
+      data: mockVoucher,
+      replayed: false,
+    });
+
+    await voucherService.updateVoucher("vouch-001", {
+      discountType: "PERCENTAGE",
+      discountValue: 10,
+      maxDiscountAmount: 70000,
+    });
+
+    const body = patchSpy.mock.calls[0][1]?.body as { maxDiscount?: number | null };
+    expect(body.maxDiscount).toBe(70000);
   });
 
   it("toggleVoucherStatus: flips status and calls PATCH /admin/vouchers/{id}/status", async () => {

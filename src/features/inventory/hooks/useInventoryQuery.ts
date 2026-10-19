@@ -1,4 +1,5 @@
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import type { PagedList } from "@/libs/api";
 import { queryKeys } from "@/constants/queryKeys";
 import { inventoryService } from "../services/inventory.service";
 import type {
@@ -8,9 +9,10 @@ import type {
 } from "../types/inventory.types";
 
 export function useInventoryQuery(filters: InventoryFilterParams = {}) {
-  return useQuery<InventoryItem[], Error>({
+  return useQuery<PagedList<InventoryItem>, Error>({
     queryKey: queryKeys.inventory.list(filters),
     queryFn: () => inventoryService.getInventory(filters),
+    placeholderData: keepPreviousData,
   });
 }
 

@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { useForm, useWatch, type Control } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Button, Input, Select, Textarea } from "@/components/ui";
+import { Button, Input, Select } from "@/components/ui";
 import { Icon } from "@/components/common/Icon";
 import { formatCurrency } from "@/utils/format";
 import {
@@ -9,6 +9,7 @@ import {
   type VoucherFormValues,
 } from "../schemas/voucher.schema";
 import type { Voucher } from "../types/voucher.types";
+import { isoToDay, today } from "../utils/dates";
 
 export interface VoucherDialogProps {
   isOpen: boolean;
@@ -54,9 +55,7 @@ function LiveVoucherPreviewCard({ control }: LiveVoucherPreviewCardProps) {
             <span className="inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-[var(--accent-soft)] text-[var(--accent-text)]">
               {discountType === "PERCENTAGE"
                 ? `Giảm ${discountValue || 0}%`
-                : discountType === "FREE_SHIPPING"
-                  ? "Freeship"
-                  : `Giảm ${formatCurrency(discountValue || 0)}`}
+                : `Giảm ${formatCurrency(discountValue || 0)}`}
             </span>
             <h3 className="font-bold text-sm text-[var(--fg)] mt-1 line-clamp-1">
               {name || "Tên chiến dịch khuyến mãi"}
@@ -118,18 +117,15 @@ export function VoucherDialog({
   const defaultValues: VoucherFormValues = {
     code: "",
     name: "",
-    description: "",
     discountType: "PERCENTAGE",
     discountValue: 10,
-    maxDiscountAmount: 50000,
+    // No cap here: a default would come back for a voucher with no cap (see `reset` below)
+    maxDiscountAmount: undefined,
     minOrderValue: 100000,
     usageLimit: 100,
     usagePerUser: 1,
-    startDate: new Date().toISOString().split("T")[0],
-    endDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
-      .toISOString()
-      .split("T")[0],
-    scope: "ALL",
+    startDate: today(),
+    endDate: isoToDay(new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString()),
   };
 
   const {
@@ -165,20 +161,19 @@ export function VoucherDialog({
         reset({
           code: voucher.code,
           name: voucher.name,
-          description: voucher.description || "",
           discountType: voucher.discountType,
           discountValue: voucher.discountValue,
-          maxDiscountAmount: voucher.maxDiscountAmount || 0,
+          maxDiscountAmount: voucher.maxDiscountAmount,
           minOrderValue: voucher.minOrderValue,
           usageLimit: voucher.usageLimit,
           usagePerUser: voucher.usagePerUser,
-          startDate: voucher.startDate.split("T")[0],
-          endDate: voucher.endDate.split("T")[0],
-          scope: voucher.scope,
+          startDate: isoToDay(voucher.startDate),
+          endDate: isoToDay(voucher.endDate),
         });
       } else {
         reset({
           ...defaultValues,
+          maxDiscountAmount: 50000, // a suggestion for a new percentage voucher
           code: generateRandomCode(),
         });
       }
@@ -287,23 +282,6 @@ export function VoucherDialog({
                   />
                 </div>
 
-                {/* Description */}
-                <div>
-                  <label
-                    htmlFor="voucher-description"
-                    className="block text-xs font-semibold text-[var(--fg)] mb-1"
-                  >
-                    Mô tả chiến dịch
-                  </label>
-                  <Textarea
-                    id="voucher-description"
-                    rows={2}
-                    placeholder="Ghi chú điều kiện hoặc mục tiêu chiến dịch…"
-                    error={errors.description?.message}
-                    {...register("description")}
-                  />
-                </div>
-
                 {/* Discount Type & Value */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
@@ -318,7 +296,6 @@ export function VoucherDialog({
                       options={[
                         { value: "PERCENTAGE", label: "Giảm theo phần trăm (%)" },
                         { value: "FIXED_AMOUNT", label: "Giảm số tiền cố định (₫)" },
-                        { value: "FREE_SHIPPING", label: "Miễn phí vận chuyển" },
                       ]}
                       error={errors.discountType?.message}
                       {...register("discountType")}
@@ -356,8 +333,8 @@ export function VoucherDialog({
                       type="number"
                       placeholder="VD: 50000 (Để trống nếu không giới hạn)"
                       error={errors.maxDiscountAmount?.message}
+                      // `valueAsNumber` would win over `setValueAs` and turn an empty field into NaN
                       {...register("maxDiscountAmount", {
-                        valueAsNumber: true,
                         setValueAs: (v) =>
                           v === "" || v === undefined || Number.isNaN(Number(v))
                             ? undefined

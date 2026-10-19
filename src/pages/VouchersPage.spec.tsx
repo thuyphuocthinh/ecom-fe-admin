@@ -6,6 +6,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { VouchersPage } from "./VouchersPage";
 import { voucherService } from "@/features/vouchers";
 import type { Voucher } from "@/features/vouchers";
+import { pagedOf } from "@/test-utils/paged";
 
 function renderWithProviders(initialEntries: string[] = ["/vouchers"]) {
   const queryClient = new QueryClient({
@@ -42,14 +43,13 @@ const INITIAL_MOCK_VOUCHERS: Voucher[] = [
     startDate: "2026-06-01T00:00:00.000Z",
     endDate: "2026-08-31T23:59:59.000Z",
     status: "ACTIVE",
-    scope: "ALL",
     createdAt: "2026-05-25T10:00:00.000Z",
   },
   {
     id: "vouch-002",
     code: "FREESHIP50K",
     name: "Miễn phí vận chuyển đơn từ 300k",
-    discountType: "FREE_SHIPPING",
+    discountType: "FIXED_AMOUNT",
     discountValue: 50000,
     minOrderValue: 300000,
     usageLimit: 500,
@@ -58,7 +58,6 @@ const INITIAL_MOCK_VOUCHERS: Voucher[] = [
     startDate: "2026-06-01T00:00:00.000Z",
     endDate: "2026-09-30T23:59:59.000Z",
     status: "ACTIVE",
-    scope: "ALL",
     createdAt: "2026-05-28T09:00:00.000Z",
   },
   {
@@ -74,7 +73,6 @@ const INITIAL_MOCK_VOUCHERS: Voucher[] = [
     startDate: "2026-07-01T00:00:00.000Z",
     endDate: "2026-07-05T23:59:59.000Z",
     status: "DISABLED",
-    scope: "ALL",
     createdAt: "2026-06-20T14:30:00.000Z",
   },
 ];
@@ -102,7 +100,7 @@ describe("VouchersPage Integration", () => {
             v.name.toLowerCase().includes(q)
         );
       }
-      return filtered;
+      return pagedOf(filtered);
     });
 
     vi.spyOn(voucherService, "getVoucherKpis").mockResolvedValue({
@@ -132,7 +130,6 @@ describe("VouchersPage Integration", () => {
         startDate: data.startDate,
         endDate: data.endDate,
         status: "ACTIVE",
-        scope: data.scope,
         createdAt: new Date().toISOString(),
       };
       vouchers.push(newV);

@@ -1,5 +1,11 @@
 import { Icon } from "@/components/common/Icon";
 import { Input, Select } from "@/components/ui";
+import {
+  ORDER_STATUSES,
+  PAYMENT_LABELS,
+  PAYMENT_METHODS,
+} from "../types/order.types";
+import { ORDER_STATUS_CONFIG } from "./OrderStatusBadge";
 
 export interface OrdersFilterBarProps {
   currentStatus: string;
@@ -13,13 +19,14 @@ export interface OrdersFilterBarProps {
   onPeriodChange: (days: number) => void;
 }
 
+// One tab per status the backend knows, labelled like the status badge, so no order is hidden
 const TABS = [
   { key: "", label: "Tất cả" },
-  { key: "CONFIRMED", label: "Chờ giao" },
-  { key: "SHIPPING", label: "Đang giao" },
-  { key: "DELIVERED", label: "Đã giao" },
-  { key: "CANCELLED", label: "Đã hủy" },
-] as const;
+  ...ORDER_STATUSES.map((status) => ({
+    key: status,
+    label: ORDER_STATUS_CONFIG[status].label,
+  })),
+];
 
 export function OrdersFilterBar({
   currentStatus,
@@ -92,9 +99,11 @@ export function OrdersFilterBar({
           containerClassName="w-auto min-w-[170px]"
         >
           <option value="">Tất cả thanh toán</option>
-          <option value="COD">Thanh toán khi nhận hàng</option>
-          <option value="BANKING">Chuyển khoản ngân hàng</option>
-          <option value="MOMO">Ví MoMo</option>
+          {PAYMENT_METHODS.map((method) => (
+            <option key={method} value={method}>
+              {PAYMENT_LABELS[method]}
+            </option>
+          ))}
         </Select>
 
         {/* Period Select */}

@@ -1,12 +1,12 @@
-import { api } from "@/libs/api";
-import type { User, UserFilterParams, UserRole } from "../types/user.types";
+import { api, toPagedList, type PagedList } from "@/libs/api";
+import type { User, UserFilterParams } from "../types/user.types";
 
 /**
  * Pure User Admin API Service:
  * Directly communicates with backend /admin/users endpoints with zero mock fallback.
  */
 export const userService = {
-  async getUsers(filters: UserFilterParams = {}): Promise<User[]> {
+  async getUsers(filters: UserFilterParams = {}): Promise<PagedList<User>> {
     const res = await api.get("/admin/users", {
       query: {
         page: filters.page,
@@ -17,20 +17,29 @@ export const userService = {
       },
     });
 
-    return res.data;
+    return toPagedList(res, filters);
+  },
+
+  /**
+   * How many users there are in total and in each status. The backend counts them: asking for one
+   * row of each status costs one small answer each and `meta.total` is the real count.
+   */
+  async getStatusCounts(): Promise<Record<string, number>> {
+    const [all, active, suspended] = await Promise.all([
+      this.getUsers({ limit: 1 }),
+      this.getUsers({ status: "ACTIVE", limit: 1 }),
+      this.getUsers({ status: "SUSPENDED", limit: 1 }),
+    ]);
+    return {
+      "": all.total,
+      ACTIVE: active.total,
+      SUSPENDED: suspended.total,
+    };
   },
 
   async getUserDetail(id: string): Promise<User> {
     const res = await api.get("/admin/users/{id}", {
       params: { id },
-    });
-    return res.data;
-  },
-
-  async updateUserRole(id: string, role: UserRole): Promise<User> {
-    const res = await api.patch("/admin/users/{id}/role", {
-      params: { id },
-      body: { role },
     });
     return res.data;
   },

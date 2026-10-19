@@ -1,4 +1,3 @@
-import { useState, useMemo } from "react";
 import { Button, Pagination } from "@/components/ui";
 import { StockStatusBadge } from "./StockStatusBadge";
 import type { InventoryItem } from "../types/inventory.types";
@@ -7,54 +6,24 @@ export interface InventoryTableProps {
   items: InventoryItem[];
   isLoading?: boolean;
   onAdjust: (item: InventoryItem) => void;
-  page?: number;
-  limit?: number;
-  onPageChange?: (page: number) => void;
-  onLimitChange?: (limit: number) => void;
+  /** Rows of all pages that match: the backend counts them */
+  total: number;
+  page: number;
+  limit: number;
+  onPageChange: (page: number) => void;
+  onLimitChange: (limit: number) => void;
 }
 
 export function InventoryTable({
   items,
   isLoading = false,
   onAdjust,
-  page: controlledPage,
-  limit: controlledLimit,
+  total,
+  page,
+  limit,
   onPageChange,
   onLimitChange,
 }: InventoryTableProps) {
-  // Internal pagination fallback if not controlled
-  const [internalPage, setInternalPage] = useState(1);
-  const [internalLimit, setInternalLimit] = useState(10);
-
-  const currentPage = controlledPage ?? internalPage;
-  const currentLimit = controlledLimit ?? internalLimit;
-
-  const handlePageChange = (p: number) => {
-    if (onPageChange) {
-      onPageChange(p);
-    } else {
-      setInternalPage(p);
-    }
-  };
-
-  const handleLimitChange = (l: number) => {
-    if (onLimitChange) {
-      onLimitChange(l);
-    } else {
-      setInternalLimit(l);
-      setInternalPage(1);
-    }
-  };
-
-  // Slice items for current page if client-side
-  const paginatedItems = useMemo(() => {
-    if (controlledPage !== undefined) {
-      return items;
-    }
-    const start = (currentPage - 1) * currentLimit;
-    return items.slice(start, start + currentLimit);
-  }, [items, controlledPage, currentPage, currentLimit]);
-
   if (isLoading) {
     return (
       <div className="bg-[var(--surface)] border border-[var(--line)] rounded-lg overflow-hidden">
@@ -90,7 +59,7 @@ export function InventoryTable({
             </tr>
           </thead>
           <tbody className="divide-y divide-[var(--line)]">
-            {paginatedItems.map((item) => (
+            {items.map((item) => (
               <tr
                 key={item.id}
                 data-testid={`inventory-row-${item.id}`}
@@ -143,11 +112,11 @@ export function InventoryTable({
 
       {/* Pagination Footer */}
       <Pagination
-        page={currentPage}
-        limit={currentLimit}
-        total={items.length}
-        onPageChange={handlePageChange}
-        onLimitChange={handleLimitChange}
+        page={page}
+        limit={limit}
+        total={total}
+        onPageChange={onPageChange}
+        onLimitChange={onLimitChange}
       />
     </div>
   );

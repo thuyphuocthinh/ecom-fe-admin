@@ -1,4 +1,4 @@
-import { api } from "@/libs/api";
+import { api, toPagedList, type PagedList } from "@/libs/api";
 import type {
   InventoryItem,
   InventoryStats,
@@ -11,7 +11,9 @@ export const inventoryService = {
   /**
    * Fetch inventory items with optional status, pagination, and text search filtering.
    */
-  async getInventory(filters: InventoryFilterParams = {}): Promise<InventoryItem[]> {
+  async getInventory(
+    filters: InventoryFilterParams = {},
+  ): Promise<PagedList<InventoryItem>> {
     const res = await api.get("/admin/inventory", {
       query: {
         page: filters.page,
@@ -20,7 +22,7 @@ export const inventoryService = {
         q: filters.query || undefined,
       },
     });
-    return res.data;
+    return toPagedList(res, filters);
   },
 
   /**

@@ -1,0 +1,22 @@
+import { useOrderCountsQuery } from "@/features/orders/hooks/useOrdersQuery";
+import { useProductCountsQuery } from "@/features/products/hooks/useProductsQuery";
+
+/** What a menu item can show next to its name. */
+export type SidebarBadgeKey = "pendingOrders" | "products";
+
+/**
+ * The numbers beside some menu items, read from the backend (the same queries the pages use, so
+ * they share the cache). A number that is not known yet, or is 0, shows no badge.
+ */
+export function useSidebarBadges(): Record<SidebarBadgeKey, number | undefined> {
+  const { data: orderCounts } = useOrderCountsQuery();
+  const { data: productCounts } = useProductCountsQuery();
+
+  const positive = (n: number | undefined) => (n && n > 0 ? n : undefined);
+
+  return {
+    // Orders that are confirmed and waiting for the admin to ship them
+    pendingOrders: positive(orderCounts?.CONFIRMED),
+    products: positive(productCounts?.[""]),
+  };
+}

@@ -1,5 +1,6 @@
 import { api, createIdempotencyKey } from "@/libs/api";
 import type { components } from "@/libs/api";
+import { attributesToRecord } from "../utils/attributes";
 import type {
   Product,
   Sku,
@@ -7,10 +8,34 @@ import type {
   ProductFilterParams,
   ProductFormData,
   SkuFormData,
+  SkuPriceChange,
 } from "../types/product.types";
 
 export type ProductDto = components["schemas"]["ProductResponseDto"];
 export type SkuDto = components["schemas"]["SkuResponseDto"];
+
+/** The most the backend gives in one page of the admin product list */
+export const PRODUCTS_PAGE_SIZE = 50;
+
+export interface ProductPage {
+  items: Product[];
+  nextCursor: string | null;
+  hasMore: boolean;
+}
+
+// The generated API types (libs/api/generated) describe an attributes object, and a price that may
+// be removed, as empty objects, so the payloads below are cast to them where they are sent.
+type GeneratedObject = Record<string, never>;
+
+export function mapDtoToSku(s: SkuDto): Sku {
+  return {
+    id: s.id,
+    skuCode: s.skuCode,
+    price: s.price,
+    compareAtPrice: typeof s.compareAtPrice === "number" ? s.compareAtPrice : null,
+    attributes: (s.attributes ?? {}) as Record<string, string>,
+  };
+}
 
 export function mapDtoToProduct(dto: ProductDto): Product {
   return {
@@ -21,15 +46,7 @@ export function mapDtoToProduct(dto: ProductDto): Product {
     description: typeof dto.description === "string" ? dto.description : undefined,
     status: (dto.status as ProductStatus) || "DRAFT",
     createdAt: dto.createdAt,
-    skus: (dto.skus || []).map((s: SkuDto) => ({
-      id: s.id,
-      skuCode: s.skuCode,
-      price: s.price,
-      compareAtPrice: typeof s.compareAtPrice === "number" ? s.compareAtPrice : null,
-      barcode: null,
-      totalStock: 0,
-      reserved: 0,
-    })),
+    skus: (dto.skus || []).map(mapDtoToSku),
   };
 }
 
@@ -38,22 +55,43 @@ export function mapDtoToProduct(dto: ProductDto): Product {
  * Contains no business logic, no cross-domain coordination, and no local state.
  */
 export const productService = {
-  async getProducts(filters: ProductFilterParams = {}): Promise<Product[]> {
-    const query: Record<string, string | number | undefined> = {};
+  /**
+   * One page of products. The list is read by cursor (the backend has no page numbers for it):
+   * give the `nextCursor` of the page before to read the next one.
+   */
+  async getProductPage(
+    filters: ProductFilterParams = {},
+    cursor?: string,
+  ): Promise<ProductPage> {
+    const query: Record<string, string | number | undefined> = {
+      limit: PRODUCTS_PAGE_SIZE,
+      cursor,
+    };
     if (filters.status) query.status = filters.status;
     if (filters.categoryId) query.categoryId = filters.categoryId;
     if (filters.query) query.search = filters.query;
 
     const res = await api.get("/admin/catalog/products", { query });
     const data = res?.data;
-    let dtoList: ProductDto[] = [];
-    if (Array.isArray(data)) {
-      dtoList = data;
-    } else if (data && "data" in data && Array.isArray(data.data)) {
-      dtoList = data.data;
-    }
+    const dtoList: ProductDto[] = Array.isArray(data) ? data : [];
 
-    return dtoList.map(mapDtoToProduct);
+    return {
+      items: dtoList.map(mapDtoToProduct),
+      nextCursor: res.meta?.nextCursor ?? null,
+      hasMore: Boolean(res.meta?.hasMore),
+    };
+  },
+
+  /** How many products there are in all and in each status, counted by the backend. */
+  async getProductCounts(): Promise<Record<string, number>> {
+    const res = await api.get("/admin/catalog/products/counts");
+    const counts = res.data ?? {};
+    return {
+      "": counts.ALL ?? 0,
+      PUBLISHED: counts.PUBLISHED ?? 0,
+      DRAFT: counts.DRAFT ?? 0,
+      ARCHIVED: counts.ARCHIVED ?? 0,
+    };
   },
 
   async getProductById(id: string): Promise<Product> {
@@ -74,7 +112,7 @@ export const productService = {
             skuCode: data.skuCode.trim().toUpperCase(),
             price: data.price,
             compareAtPrice: data.compareAtPrice,
-            attributes: {},
+            attributes: attributesToRecord(data.attributes) as GeneratedObject,
           },
         ]
       : undefined;
@@ -132,44 +170,35 @@ export const productService = {
         body: {
           skuCode: data.skuCode.trim().toUpperCase(),
           price: data.price,
+          compareAtPrice: data.compareAtPrice,
           barcode: data.barcode?.trim() || undefined,
-          attributes: {},
+          attributes: attributesToRecord(data.attributes) as GeneratedObject,
         },
         idempotencyKey: createIdempotencyKey(),
       }
     );
 
-    const s = res.data;
-    return {
-      id: s.id,
-      skuCode: s.skuCode,
-      price: s.price,
-      compareAtPrice: typeof s.compareAtPrice === "number" ? s.compareAtPrice : null,
-      barcode: null,
-      totalStock: 0,
-      reserved: 0,
-    };
+    return mapDtoToSku(res.data);
   },
 
-  async updateSkuPrice(productId: string, skuId: string, price: number): Promise<Sku> {
+  /** Changes the price of a SKU, and sets or removes (null) its crossed-out price. */
+  async updateSkuPrice(
+    productId: string,
+    skuId: string,
+    change: SkuPriceChange,
+  ): Promise<Sku> {
     const res = await api.patch<"/admin/catalog/products/{id}/skus/{skuId}/price", SkuDto>(
       "/admin/catalog/products/{id}/skus/{skuId}/price",
       {
         params: { id: productId, skuId },
-        body: { price },
+        body: {
+          price: change.price,
+          compareAtPrice: change.compareAtPrice as unknown as GeneratedObject | null,
+        },
       }
     );
 
-    const s = res.data;
-    return {
-      id: s.id,
-      skuCode: s.skuCode,
-      price: s.price,
-      compareAtPrice: typeof s.compareAtPrice === "number" ? s.compareAtPrice : null,
-      barcode: null,
-      totalStock: 0,
-      reserved: 0,
-    };
+    return mapDtoToSku(res.data);
   },
 
   async deleteSku(productId: string, skuId: string): Promise<void> {

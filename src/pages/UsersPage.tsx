@@ -11,6 +11,7 @@ import {
 } from "@/features/users";
 
 import { useDebounce } from "@/hooks/useDebounce";
+import { usePagination } from "@/hooks/usePagination";
 
 export function UsersPage() {
   const navigate = useNavigate();
@@ -27,10 +28,15 @@ export function UsersPage() {
   } | null>(null);
 
   // Queries
-  const { data: users = [], isLoading } = useUsersQuery({
+  const pagination = usePagination(JSON.stringify([currentStatus, debouncedSearch]));
+  const { data: usersPage, isLoading } = useUsersQuery({
     status: currentStatus,
     query: debouncedSearch,
+    page: pagination.page,
+    limit: pagination.limit,
   });
+  pagination.fit(usersPage?.totalPages);
+  const users = usersPage?.items ?? [];
 
   const {
     data: statusCounts = {
@@ -111,6 +117,11 @@ export function UsersPage() {
       {/* Users Table */}
       <UsersTable
         users={users}
+        total={usersPage?.total ?? 0}
+        page={pagination.page}
+        limit={pagination.limit}
+        onPageChange={pagination.setPage}
+        onLimitChange={pagination.setLimit}
         isLoading={isLoading}
         onRequestSuspend={handleRequestSuspend}
         onReinstate={handleReinstate}

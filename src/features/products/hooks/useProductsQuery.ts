@@ -1,31 +1,29 @@
-import { useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { queryKeys } from "@/constants/queryKeys";
 import { productService } from "../services/product.service";
 import type { ProductFilterParams } from "../types/product.types";
 
 /**
- * Hook to retrieve products matching the specified filters.
+ * The products matching the filters, read page by page by cursor: `fetchNextPage` adds the next
+ * page, and `data.products` is every product loaded so far.
  */
 export function useProductsQuery(filters: ProductFilterParams = {}) {
-  return useQuery({
+  return useInfiniteQuery({
     queryKey: queryKeys.products.list(filters),
-    queryFn: () => productService.getProducts(filters),
+    queryFn: ({ pageParam }) => productService.getProductPage(filters, pageParam),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (lastPage) =>
+      lastPage.hasMore && lastPage.nextCursor ? lastPage.nextCursor : undefined,
+    select: (data) => ({
+      products: data.pages.flatMap((page) => page.items),
+    }),
   });
 }
 
-/**
- * Hook to retrieve product status counts.
- * Uses TanStack Query `select` to derive counts from the product list query.
- */
+/** Product counts per status for the filter tabs, counted by the backend. */
 export function useProductCountsQuery() {
   return useQuery({
     queryKey: queryKeys.products.counts(),
-    queryFn: () => productService.getProducts(),
-    select: (allProducts) => ({
-      "": allProducts.length,
-      PUBLISHED: allProducts.filter((p) => p.status === "PUBLISHED").length,
-      DRAFT: allProducts.filter((p) => p.status === "DRAFT").length,
-      ARCHIVED: allProducts.filter((p) => p.status === "ARCHIVED").length,
-    }),
+    queryFn: () => productService.getProductCounts(),
   });
 }

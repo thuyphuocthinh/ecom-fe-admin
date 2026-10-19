@@ -1,8 +1,11 @@
-// What the customer reads when a call fails. Every sentence is for the customer: no error codes and no
-// technical words. The backend's own English sentence stays in ApiError.message for the logs.
+// What the admin reads when a call fails: one friendly Vietnamese sentence per backend error code, no
+// error codes in it. The backend's own English sentence stays in ApiError.message for the logs, and is
+// added to the sentence only for the few codes whose detail the admin needs to act (see DETAILED_CODES).
 
 export interface ErrorInfo {
   status: number;
+  /** The backend's own sentence (English) */
+  message?: string;
   code: string;
   retryAfterSeconds?: number;
   errors?: unknown;
@@ -47,6 +50,11 @@ export const MESSAGES: Record<string, string> = {
   "AUTH-019": "Chưa có tài khoản Google nào được liên kết.",
   "AUTH-020": "Tài khoản này đã bị tạm khóa. Vui lòng liên hệ hỗ trợ.",
 
+  // Product images
+  "STO-001": "Chưa tải ảnh lên được: dịch vụ lưu ảnh chưa được cấu hình.",
+  "STO-002": "Chưa lưu được ảnh. Hãy thử lại sau.",
+  "STO-003": "Không đọc được tệp này như một ảnh. Hãy chọn ảnh JPEG, PNG hoặc WebP.",
+
   // Account, addresses, locations
   "USR-000": "Thông tin tài khoản chưa hợp lệ.",
   "USR-001": "Không tìm thấy tài khoản này.",
@@ -60,7 +68,24 @@ export const MESSAGES: Record<string, string> = {
   "LOC-001": "Không tìm thấy tỉnh hoặc thành phố này.",
   "LOC-002": "Không tìm thấy phường hoặc xã này.",
 
-  // Catalog (the codes a customer can meet)
+  // Catalog: products, SKUs and categories (the admin meets all of them, the customer a few)
+  "CAT-000": "Yêu cầu về sản phẩm hoặc danh mục chưa hợp lệ.",
+  "CAT-001": "Cây danh mục đã đạt độ sâu tối đa, không thêm được cấp nữa.",
+  "CAT-002":
+    "Biến thể này trùng thuộc tính với một biến thể khác của sản phẩm. Hãy đổi thuộc tính (ví dụ màu sắc hoặc kích cỡ).",
+  "CAT-003": "Sản phẩm cần ít nhất một biến thể có giá thì mới đăng bán được.",
+  "CAT-004": "Danh mục này đang có danh mục con nên không thêm sản phẩm trực tiếp vào được.",
+  "CAT-005": "Không tìm thấy danh mục này.",
+  "CAT-006": "Giá không được âm.",
+  "CAT-007": "Không đăng bán được: có biến thể giá bằng 0 hoặc âm.",
+  "CAT-008": "Không thể chuyển danh mục vào chính nó.",
+  "CAT-009": "Không thể chuyển danh mục vào một danh mục con của nó.",
+  "CAT-011":
+    "Danh mục đang có sản phẩm nên chưa xóa được. Hãy chuyển sản phẩm sang danh mục khác trước.",
+  "CAT-012": "Không tìm thấy biến thể (SKU) này.",
+  "CAT-013": "Danh mục đang có danh mục con nên chưa xóa được.",
+  "CAT-014": "Sản phẩm vừa được người khác sửa. Hãy tải lại trang rồi thử lại.",
+  "CAT-015": "Thuộc tính của biến thể phải có cả tên và giá trị.",
   "CAT-010": "Không tìm thấy sản phẩm này.",
   "CAT-017":
     "Không tìm được với tổ hợp bộ lọc này. Hãy bớt bộ lọc hoặc đổi cách tìm.",
@@ -106,7 +131,8 @@ export const MESSAGES: Record<string, string> = {
   "INV-008": "Không thực hiện được việc này với đơn hàng hiện tại.",
   "INV-009": "Không thể gia hạn thời gian giữ hàng cho đơn này.",
   "INV-010": "Biến thể sản phẩm (SKU) không tồn tại.",
-  "INV-011": "Số lượng tồn kho không được nhỏ hơn số lượng khách đang giữ chỗ.",
+  "INV-011":
+    "Tồn kho không được thấp hơn số hàng đang giữ cho các đơn, kể cả đơn khách đang đặt.",
 
   // Vouchers
   "VOU-000": "Yêu cầu voucher chưa hợp lệ.",
@@ -115,11 +141,16 @@ export const MESSAGES: Record<string, string> = {
   "VOU-003": "Voucher không áp dụng được cho đơn này.",
   "VOU-004": "Voucher đã hết lượt sử dụng.",
   "VOU-005": "Bạn đã dùng hết số lượt cho phép của voucher này.",
+  "VOU-006": "Đơn này đã dùng một voucher khác.",
+  "VOU-007": "Voucher tạm thời chưa dùng được. Hãy thử lại sau.",
   "VOU-008": "Mã voucher này đã tồn tại, vui lòng chọn mã khác.",
   "VOU-009": "Không thể xóa voucher đã phát sinh đơn hàng. Bạn có thể tạm ngưng voucher này.",
+  "VOU-010": "Thiết lập voucher chưa hợp lệ.",
 
   // Auth additions
+  "AUTH-021": "Không thể khóa tài khoản của một Quản trị viên.",
   "AUTH-022": "Bạn không thể tự hạ quyền Quản trị viên của chính tài khoản này.",
+  "AUTH-023": "Không thể hạ quyền của một Quản trị viên qua giao diện này.",
 };
 
 /** Why the backend refused a password (AUTH-010), as `errors.reason` says. */
@@ -130,6 +161,23 @@ const WEAK_PASSWORD_REASONS: Record<string, string> = {
   CONTAINS_EMAIL: "Mật khẩu không được chứa email của bạn.",
   CONTAINS_APP_NAME: "Mật khẩu không được chứa tên cửa hàng.",
 };
+
+/**
+ * Codes whose English sentence from the backend says exactly what to fix (which rule of a voucher, how
+ * many units are held), so it is added after our own sentence. Validation errors list their fields.
+ */
+const DETAILED_CODES = new Set(["VOU-010", "INV-011", "VAL-001"]);
+
+function detailFor(error: ErrorInfo): string | undefined {
+  if (!DETAILED_CODES.has(error.code)) return undefined;
+  if (error.code === "VAL-001") {
+    const fields = Array.isArray(error.errors)
+      ? error.errors.filter((e): e is string => typeof e === "string")
+      : [];
+    return fields.length > 0 ? fields.slice(0, 3).join("; ") : undefined;
+  }
+  return error.message?.trim() || undefined;
+}
 
 const NETWORK = "Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.";
 const BAD_RESPONSE = "Hệ thống trả về dữ liệu không đọc được. Hãy thử lại sau.";
@@ -176,7 +224,9 @@ export function userMessageFor(error: ErrorInfo): string {
     error.code === "AUTH-010"
       ? (weakPasswordReason(error.errors) ?? MESSAGES[error.code])
       : MESSAGES[error.code];
-  const message = known ?? byStatus(error.status);
+  const base = known ?? byStatus(error.status);
+  const detail = detailFor(error);
+  const message = detail ? `${base} (${detail})` : base;
 
   // A reference the customer can read out to support, only when the fault is ours or unknown
   const unknownOrServerFault = known === undefined || error.status >= 500;

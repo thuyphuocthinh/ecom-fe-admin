@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { queryKeys } from "@/constants/queryKeys";
 import { orderService } from "../services/order.service";
 import type { OrderFilterParams } from "../types/order.types";
@@ -10,6 +10,8 @@ export function useOrdersQuery(filters: OrderFilterParams = {}) {
   return useQuery({
     queryKey: queryKeys.orders.list(filters),
     queryFn: () => orderService.getOrders(filters),
+    // The old page stays on screen while the next one loads, so the table does not flash empty
+    placeholderData: keepPreviousData,
   });
 }
 

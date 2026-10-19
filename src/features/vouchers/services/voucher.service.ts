@@ -1,10 +1,11 @@
-import { api } from "@/libs/api";
+import { api, toPagedList, type PagedList } from "@/libs/api";
 import type {
   Voucher,
   VoucherFilterParams,
   VoucherKpiSummary,
 } from "../types/voucher.types";
 import type { VoucherFormValues } from "../schemas/voucher.schema";
+import { dayToIso } from "../utils/dates";
 
 /**
  * Pure Voucher API Service (ADR-0002):
@@ -15,15 +16,33 @@ export const voucherService = {
   /**
    * Retrieves list of vouchers with optional filters (status, type, search keyword).
    */
-  async getVouchers(filters: VoucherFilterParams = {}): Promise<Voucher[]> {
+  async getVouchers(
+    filters: VoucherFilterParams = {},
+  ): Promise<PagedList<Voucher>> {
     const res = await api.get("/admin/vouchers", {
       query: {
+        page: filters.page,
+        limit: filters.limit,
         status: filters.status || undefined,
         type: filters.discountType || undefined,
         q: filters.query || undefined,
       },
     });
-    return res.data || [];
+    return toPagedList(res, filters);
+  },
+
+  /**
+   * How many vouchers there are in total and in each status, counted by the backend (one small
+   * answer per status; `meta.total` is the real count).
+   */
+  async getStatusCounts(): Promise<Record<string, number>> {
+    const statuses = ["", "ACTIVE", "UPCOMING", "EXPIRED", "DISABLED"] as const;
+    const pages = await Promise.all(
+      statuses.map((status) => this.getVouchers({ status, limit: 1 })),
+    );
+    return Object.fromEntries(
+      statuses.map((status, index) => [status, pages[index].total]),
+    );
   },
 
   /**
@@ -59,14 +78,16 @@ export const voucherService = {
       body: {
         code: data.code.trim().toUpperCase(),
         name: data.name.trim(),
-        type: data.discountType === "PERCENTAGE" ? "PERCENTAGE" : "FIXED_AMOUNT",
+        type: data.discountType,
         value: data.discountValue,
-        maxDiscount: data.maxDiscountAmount || undefined,
+        // Only a percentage voucher can have a cap: the backend refuses one on a fixed amount
+        maxDiscount:
+          data.discountType === "PERCENTAGE" ? data.maxDiscountAmount : undefined,
         minOrderValue: data.minOrderValue,
         totalLimit: data.usageLimit,
         perUserLimit: data.usagePerUser,
-        startsAt: new Date(data.startDate).toISOString(),
-        endsAt: new Date(data.endDate).toISOString(),
+        startsAt: dayToIso(data.startDate, "start"),
+        endsAt: dayToIso(data.endDate, "end"),
         active: true,
       },
     });
@@ -74,7 +95,8 @@ export const voucherService = {
   },
 
   /**
-   * Updates an existing voucher campaign.
+   * Updates an existing voucher campaign. The cap is always spelled out: `null` removes it (the
+   * field was emptied, or the voucher is now a fixed amount, which cannot have one).
    */
   async updateVoucher(
     id: string,
@@ -84,7 +106,7 @@ export const voucherService = {
       name?: string;
       type?: "PERCENTAGE" | "FIXED_AMOUNT";
       value?: number;
-      maxDiscount?: number;
+      maxDiscount?: number | null;
       minOrderValue?: number;
       totalLimit?: number;
       perUserLimit?: number;
@@ -93,16 +115,20 @@ export const voucherService = {
     } = {};
 
     if (data.name !== undefined) body.name = data.name.trim();
-    if (data.discountType !== undefined) {
-      body.type = data.discountType === "PERCENTAGE" ? "PERCENTAGE" : "FIXED_AMOUNT";
-    }
+    if (data.discountType !== undefined) body.type = data.discountType;
     if (data.discountValue !== undefined) body.value = data.discountValue;
-    if (data.maxDiscountAmount !== undefined) body.maxDiscount = data.maxDiscountAmount;
+    if (data.discountType === "FIXED_AMOUNT") {
+      body.maxDiscount = null;
+    } else if (data.discountType === "PERCENTAGE") {
+      body.maxDiscount = data.maxDiscountAmount ?? null;
+    } else if (data.maxDiscountAmount !== undefined) {
+      body.maxDiscount = data.maxDiscountAmount;
+    }
     if (data.minOrderValue !== undefined) body.minOrderValue = data.minOrderValue;
     if (data.usageLimit !== undefined) body.totalLimit = data.usageLimit;
     if (data.usagePerUser !== undefined) body.perUserLimit = data.usagePerUser;
-    if (data.startDate !== undefined) body.startsAt = new Date(data.startDate).toISOString();
-    if (data.endDate !== undefined) body.endsAt = new Date(data.endDate).toISOString();
+    if (data.startDate !== undefined) body.startsAt = dayToIso(data.startDate, "start");
+    if (data.endDate !== undefined) body.endsAt = dayToIso(data.endDate, "end");
 
     const res = await api.patch("/admin/vouchers/{id}", {
       params: { id },

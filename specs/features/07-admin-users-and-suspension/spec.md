@@ -1,7 +1,7 @@
 # Spec: Admin Users Management & Account Suspension Guard
 
 > **Decisions**: 0001-admin-architecture-and-folder-structure, 0002-server-state-services-and-validation-architecture, 0003-unified-form-ui-primitives, 0004-mandatory-zod-react-hook-form-integration
-> **Contracts**: `POST /api/v1/admin/users/{id}/suspend`, `POST /api/v1/admin/users/{id}/reinstate`
+> **Contracts**:
 
 ## Overview
 
@@ -27,7 +27,7 @@ Phân hệ Quản trị Khách hàng & Khóa tài khoản (`src/features/users`)
 ### AC-1: Bảng dữ liệu Người dùng & Tab trạng thái
 Given Quản trị viên truy cập trang `/users`  
 When dữ liệu người dùng được tải  
-Then hiển thị các tab trạng thái: "Tất cả", "Hoạt động (ACTIVE)", "Bị khóa (SUSPENDED)" kèm số lượng đếm thực tế  
+Then hiển thị các tab trạng thái: "Tất cả", "Hoạt động (ACTIVE)", "Bị khóa (SUSPENDED)" kèm số lượng đếm thực tế do backend đếm (`meta.total` của một lời gọi `limit=1` cho mỗi trạng thái), không phải số dòng của trang đang xem  
 And hiển thị bảng dữ liệu với các cột: Checkbox chọn dòng, Người dùng (Avatar + Tên + Email), Vai trò (Role badge), Số điện thoại, Đơn hàng, Trạng thái (Badge), Ngày tham gia và Nút menu thao tác (`...`).
 
 ### AC-2: Bộ lọc & Tìm kiếm thời gian thực
@@ -61,17 +61,22 @@ Then hiển thị số lượng tài khoản đã chọn cùng các nút "Khóa 
 When bấm "Khóa tài khoản" hàng loạt, hệ thống tự động lọc bỏ các tài khoản có vai trò `ADMIN` và chỉ hiển thị xác nhận cho các khách hàng hợp lệ  
 And nếu toàn bộ tài khoản được chọn là `ADMIN`, hệ thống hiển thị Toast lỗi: *"Không có tài khoản nào có thể khóa trong số đã chọn. Tài khoản quản trị viên không thể bị khóa."*
 
+### AC-7: Phân trang thật từ backend
+Given có nhiều khách hàng hơn một trang
+Then bảng gửi `page` và `limit` cho `GET /admin/users`, chân bảng hiện tổng số khách khớp và nhảy được tới trang bất kỳ; đổi bộ lọc hoặc ô tìm kiếm thì về trang 1
+And "Xem đơn hàng" của một khách mở `/orders?query=<tên khách>` và trang đơn hàng lọc theo đó.
+
 ### AC-6: Quy tắc Bảo vệ Quản trị viên (Admin Protection Guard)
 Given dòng người dùng hiển thị tài khoản có vai trò `ADMIN`  
 Then menu thao tác của dòng đó KHÔNG hiển thị tùy chọn "Khóa tài khoản"  
 And trên bảng hiển thị ghi chú/badge an toàn  
 And nếu cố tình gọi API suspend cho Admin, backend/service sẽ chặn và báo lỗi `403 Forbidden` / `ADMIN_CANNOT_BE_SUSPENDED`.
 
-## Technical Constraints & Design Alignment
+## Technical Constraints
 
 - **Kiến trúc Feature-Driven (ADR-0001)**: Toàn bộ code đặt trong `src/features/users/` gồm:
   - `types/user.types.ts`: `User`, `UserRole`, `UserStatus`, `UserFilterParams`.
-  - `services/user.service.ts`: Pure API Service gọi `/admin/users/{id}/suspend`, `/admin/users/{id}/reinstate` kèm `INITIAL_USERS` dev fallback.
+  - `services/user.service.ts`: Pure API Service gọi `/admin/users/{id}/suspend`, `/admin/users/{id}/reinstate`.
   - `hooks/useUsersQuery.ts`: React Query hook tải danh sách và đếm số lượng status.
   - `hooks/useUserMutations.ts`: React Query mutations cho suspend/reinstate và bulk actions kèm Sonner toast.
   - `components/UsersFilterBar.tsx`: Tabs trạng thái (`role="tab"`) và ô tìm kiếm compact.
@@ -83,3 +88,16 @@ And nếu cố tình gọi API suspend cho Admin, backend/service sẽ chặn v�
 - **100% UI Primitives (ADR-0003)**: Dùng `Input`, `Button`, `Checkbox`, `Badge`, `Dialog` từ `@/components/ui`. Không dùng thẻ HTML thô.
 - **Tuyệt đối không dùng `as any` hay `any`**: Sử dụng 100% strict TypeScript types.
 - **Design Tokens & Compact Density**: Bám sát 100% `frontend/ecom-admin.html` (chiều cao `h-8`, font `text-[13px]`, màu CSS tokens, số liệu `tabular-nums`).
+
+## Out of Scope
+
+- Đổi vai trò người dùng từ giao diện: backend chỉ còn thăng CUSTOMER lên ADMIN và việc đó làm bằng SQL, nên admin không có chức năng này.
+
+## Open Questions
+
+- (không còn câu hỏi mở)
+
+## Changelog
+
+- 2026-10-19: chuyển sang dữ liệu thật từ backend (phân trang thật, số đếm do backend đếm, bỏ tính năng giả).
+- 2026-10-19 · admin-real-data-working-lists-and-removal-of-fake-features · Review của frontend admin cho thấy nhiều màn hình trông chạy nhưng hiển thị sai hoặc hứa điều không có thật: · review: review.md · chi tiết: .history/2026-10-19-admin-real-data-working-lists-and-removal-of-fake-features

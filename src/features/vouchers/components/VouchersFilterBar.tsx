@@ -42,7 +42,6 @@ export function VouchersFilterBar({
               { value: "", label: "Tất cả hình thức" },
               { value: "PERCENTAGE", label: "Giảm theo phần trăm (%)" },
               { value: "FIXED_AMOUNT", label: "Giảm tiền cố định (₫)" },
-              { value: "FREE_SHIPPING", label: "Miễn phí vận chuyển" },
             ]}
           />
         </div>

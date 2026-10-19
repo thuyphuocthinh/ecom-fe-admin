@@ -16,6 +16,7 @@ import {
 } from "@/features/inventory";
 
 import { useDebounce } from "@/hooks/useDebounce";
+import { usePagination } from "@/hooks/usePagination";
 
 export function InventoryPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -26,10 +27,15 @@ export function InventoryPage() {
   const [adjustItem, setAdjustItem] = useState<InventoryItem | null>(null);
 
   // Queries
-  const { data: items = [], isLoading } = useInventoryQuery({
+  const pagination = usePagination(JSON.stringify([currentStatus, debouncedSearch]));
+  const { data: itemsPage, isLoading } = useInventoryQuery({
     status: currentStatus,
     query: debouncedSearch,
+    page: pagination.page,
+    limit: pagination.limit,
   });
+  pagination.fit(itemsPage?.totalPages);
+  const items = itemsPage?.items ?? [];
 
   const {
     data: stats = {
@@ -117,6 +123,11 @@ export function InventoryPage() {
       {/* Inventory Table */}
       <InventoryTable
         items={items}
+        total={itemsPage?.total ?? 0}
+        page={pagination.page}
+        limit={pagination.limit}
+        onPageChange={pagination.setPage}
+        onLimitChange={pagination.setLimit}
         isLoading={isLoading}
         onAdjust={handleAdjustClick}
       />

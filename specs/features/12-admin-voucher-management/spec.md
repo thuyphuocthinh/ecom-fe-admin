@@ -1,7 +1,7 @@
 # Spec: Admin Voucher & Discount Management
 
 > **Decisions**: 0001-admin-architecture-and-folder-structure, 0002-server-state-services-and-validation-architecture, 0003-unified-form-ui-primitives, 0004-mandatory-zod-react-hook-form-integration
-> **Status**: SPECIFIED (Pending Implementation)
+> **Status**: IMPLEMENTED (kết nối backend `/admin/vouchers`)
 
 ---
 
@@ -10,18 +10,17 @@
 Phân hệ **Quản lý Voucher & Khuyến mãi** (`src/features/vouchers`) cung cấp giao diện quản trị chiến dịch giảm giá toàn diện cho Admin. Tính năng cho phép:
 - Xem danh sách mã giảm giá kèm thống kê chỉ số hiệu quả kinh doanh (KPIs).
 - Lọc voucher theo trạng thái vòng đời (`ACTIVE`, `UPCOMING`, `EXPIRED`, `DISABLED`).
-- Tìm kiếm theo mã (code), tên chiến dịch, lọc theo loại giảm giá (`PERCENTAGE`, `FIXED_AMOUNT`, `FREE_SHIPPING`).
+- Tìm kiếm theo mã (code), tên chiến dịch, lọc theo loại giảm giá (`PERCENTAGE`, `FIXED_AMOUNT`: backend chỉ có hai loại này).
 - Tạo mới và chỉnh sửa voucher bằng Modal Dialog với tính năng **Tự sinh mã (Random Code Generator)**, **Xác thực Zod chặt chẽ**, và **Xem trước trực quan (Live Voucher Card Preview)**.
 - Thao tác nhanh qua Menu dòng (`DropdownMenu`): Chỉnh sửa, Sao chép mã vào clipboard, Bật/Tắt kích hoạt (Toggle Status), Xóa voucher.
 - Bảng dữ liệu tích hợp phân trang chuẩn [`Pagination`](../../src/components/ui/Pagination.tsx).
-- Giai đoạn này sử dụng dữ liệu mô phỏng chuẩn mực (Mock Service & Local Storage sync) độc lập, sẵn sàng chuyển đổi sang API Backend NestJS khi backend triển khai module Voucher.
+- Dữ liệu đến từ `/api/v1/admin/vouchers` (không còn dữ liệu mô phỏng).
 
 ---
 
 ## 2. Feature Type
 
-- [x] Feature with mock service / business logic — + test review
-- [ ] API integration (Sẽ kết nối khi backend sẵn sàng)
+- [x] Feature with API / business logic — + test review
 
 ---
 
@@ -29,7 +28,7 @@ Phân hệ **Quản lý Voucher & Khuyến mãi** (`src/features/vouchers`) cung
 
 1. **Xem danh sách & chỉ số**: Là **Quản trị viên**, tôi muốn xem 4 thẻ KPI tổng quan (Số voucher đang chạy, Tổng lượt sử dụng, Doanh thu từ voucher, Ngân sách giảm giá đã chi) và danh sách voucher dạng bảng trực quan.
 2. **Lọc trạng thái**: Là **Quản trị viên**, tôi muốn chuyển đổi giữa các tab trạng thái (`Tất cả`, `Đang diễn ra`, `Sắp diễn ra`, `Hết hạn`, `Tạm ngưng`) để quản lý các chiến dịch khuyến mãi theo thời gian.
-3. **Tìm kiếm & Phân loại**: Là **Quản trị viên**, tôi muốn tìm kiếm nhanh theo mã code hoặc tên chiến dịch, lọc theo loại giảm giá (`%`, `Tiền cố định`, `Freeship`) và phạm vi áp dụng (`Toàn shop`, `Danh mục`, `Sản phẩm`).
+3. **Tìm kiếm & Phân loại**: Là **Quản trị viên**, tôi muốn tìm kiếm nhanh theo mã code hoặc tên chiến dịch, lọc theo loại giảm giá (`%`, `Tiền cố định`).
 4. **Tạo voucher mới**: Là **Quản trị viên**, tôi muốn nhấn nút "+ Tạo voucher mới" để mở hộp thoại, có thể tự nhập mã hoặc bấm "Tạo mã ngẫu nhiên", thiết lập mức giảm, giới hạn tối đa, đơn tối thiểu, số lượng phát hành, giới hạn dùng trên mỗi khách hàng, và ngày hiệu lực.
 5. **Xem trước (Live Preview)**: Là **Quản trị viên**, khi đang nhập form tạo voucher, tôi muốn thấy thẻ xem trước (Card preview) hiển thị diện mạo chiếc voucher như phía người mua nhìn thấy để kiểm tra tính hấp dẫn và chính xác.
 6. **Thao tác nhanh**: Là **Quản trị viên**, tôi muốn bấm menu thao tác (`DropdownMenu`) để sửa thông tin, sao chép nhanh mã để gửi chiến dịch marketing, tạm ngưng/kích hoạt lại, hoặc xóa voucher khi không còn nhu cầu.
@@ -48,19 +47,20 @@ Phân hệ **Quản lý Voucher & Khuyến mãi** (`src/features/vouchers`) cung
   4. *Ngân sách đã giảm* (Total discount given)
 - **And** hiển thị bảng dữ liệu với các cột:
   - **Mã & Chiến dịch**: Mã in hoa font monospace kèm nút Copy nhanh; tên chiến dịch phía dưới.
-  - **Mức giảm**: Ví dụ `Giảm 15% (Tối đa 50.000₫)` hoặc `Giảm 30.000₫` hoặc `Freeship`.
-  - **Điều kiện**: Đơn tối thiểu `Từ 200.000₫`; Phạm vi (`Toàn sàn` / `Danh mục` / `Sản phẩm`).
+  - **Mức giảm**: Ví dụ `Giảm 15% (Tối đa 50.000₫)` hoặc `Giảm 30.000₫`.
+  - **Điều kiện**: Đơn tối thiểu `Từ 200.000₫`.
   - **Lượt dùng**: Hiển thị `đã dùng / tổng giới hạn` kèm thanh tiến độ (Progress bar).
   - **Thời hạn**: Ngày bắt đầu $\to$ Ngày kết thúc (`dd/MM/yyyy`).
   - **Trạng thái**: Badge màu (`ACTIVE` xanh lá, `UPCOMING` xanh dương, `EXPIRED` xám, `DISABLED` cam).
   - **Thao tác**: Menu `DropdownMenu` với các action (Sửa, Copy mã, Tạm ngưng/Kích hoạt, Xóa).
-- **And** chân bảng có thanh phân trang [`Pagination`](../../src/components/ui/Pagination.tsx) (10, 20, 50 dòng).
+- **And** chân bảng có thanh phân trang [`Pagination`](../../src/components/ui/Pagination.tsx) (10, 20, 50, 100 dòng) nối với `meta` của backend: tổng số voucher khớp bộ lọc và nhảy tới trang bất kỳ; đổi bộ lọc thì về trang 1
+- **And** số trên các tab trạng thái là số backend đếm (`meta.total` của một lời gọi `limit=1` cho mỗi trạng thái), không phải số dòng của trang.
 
 ### AC-2: Bộ lọc đa chiều & Đồng bộ URL Query
 - **Given** Quản trị viên đang ở bảng Voucher
 - **When** chuyển đổi giữa các tab trạng thái (`all`, `active`, `upcoming`, `expired`, `disabled`)
 - **Or** nhập từ khóa tìm kiếm (theo code hoặc tên chiến dịch)
-- **Or** lọc theo loại giảm giá (`PERCENTAGE`, `FIXED_AMOUNT`, `FREE_SHIPPING`)
+- **Or** lọc theo loại giảm giá (`PERCENTAGE`, `FIXED_AMOUNT`)
 - **Then** danh sách voucher được lọc ngay lập tức và URL query params được cập nhật đồng bộ (`?status=...&discountType=...&search=...`).
 
 ### AC-3: Modal Tạo & Sửa Voucher (`VoucherDialog`)
@@ -69,21 +69,23 @@ Phân hệ **Quản lý Voucher & Khuyến mãi** (`src/features/vouchers`) cung
 - **Then** giao diện form chia thành 2 phần:
   - **Bên trái**: Form nhập liệu với các trường:
     - *Mã voucher*: Tự động chuyển thành chữ in hoa không dấu, có nút "Tạo mã ngẫu nhiên" (VD: `SUMMER-8X2F`).
-    - *Tên chiến dịch* & *Mô tả*.
-    - *Hình thức giảm*: Radio hoặc Select (`Phần trăm`, `Số tiền cố định`, `Miễn phí vận chuyển`).
-    - *Mức giảm* & *Mức giảm tối đa* (nếu chọn Phần trăm).
+    - *Tên chiến dịch* (không có ô mô tả: backend không lưu).
+    - *Hình thức giảm*: Select (`Phần trăm`, `Số tiền cố định`).
+    - *Mức giảm* & *Mức giảm tối đa* (chỉ khi chọn Phần trăm; để trống là không giới hạn).
     - *Giá trị đơn hàng tối thiểu*.
     - *Tổng số lượt sử dụng tối đa* & *Lượt dùng tối đa mỗi khách*.
-    - *Thời gian áp dụng*: Ngày bắt đầu & Ngày kết thúc.
-    - *Phạm vi*: Áp dụng toàn sàn (`ALL`), Danh mục (`CATEGORY`), hoặc Sản phẩm chỉ định (`PRODUCT`).
+    - *Thời gian áp dụng*: Ngày bắt đầu & Ngày kết thúc (chọn theo ngày; ngày bắt đầu là 00:00:00 và ngày kết thúc là 23:59:59 giờ của trình duyệt, nên voucher vẫn dùng được trong cả ngày cuối).
   - **Bên phải**: Thẻ xem trước trực tiếp (**Live Preview Voucher Card**) cập nhật thời gian thực theo từng phím gõ.
 - **When** Quản trị viên bấm "Lưu voucher"
 - **Then** form được validate bằng Zod schema:
-  - Mã code: bắt buộc, 3-20 ký tự, chỉ chứa chữ in hoa, số và gạch ngang.
-  - Tỷ lệ phần trăm: từ 1% đến 100%.
-  - Ngày kết thúc phải sau ngày bắt đầu.
-  - Đơn tối thiểu $\ge 0$.
-- **And** khi hợp lệ: lưu vào state/service, hiển thị toast Sonner thành công và đóng dialog.
+  - Mã code: bắt buộc, 3-20 ký tự, chỉ chứa chữ in hoa, số, gạch ngang và gạch dưới.
+  - Phần trăm: số nguyên từ 1% đến 100%; số tiền cố định: lớn hơn 0.
+  - Mức giảm tối đa: chỉ cho voucher phần trăm, lớn hơn 0 khi có nhập.
+  - Đơn tối thiểu $\ge 0$; tổng lượt và lượt mỗi khách là số nguyên từ 1, lượt mỗi khách không lớn hơn tổng lượt.
+  - Ngày kết thúc không trước ngày bắt đầu (cho phép cùng một ngày).
+  - Đây đúng là các luật backend ép bằng `VOU-010`; sai thì lỗi hiện ngay cạnh ô nhập, không phải sau một lần gọi backend.
+- **And** khi hợp lệ: gọi backend, hiển thị toast Sonner thành công và đóng dialog
+- **And** khi sửa voucher, ô "mức giảm tối đa" để trống nghĩa là bỏ mức tối đa (gửi `maxDiscount: null`), và đổi sang số tiền cố định cũng gửi `null` vì loại này không có mức tối đa; voucher chưa có mức tối đa mở ra với ô trống, không phải một giá trị mặc định tự điền.
 
 ### AC-4: Thao tác Kích hoạt / Tạm ngưng / Xóa / Sao chép mã
 - **Given** Quản trị viên click vào menu hành động của một dòng voucher
@@ -95,114 +97,19 @@ Phân hệ **Quản lý Voucher & Khuyến mãi** (`src/features/vouchers`) cung
 
 ## 5. Data Model & Types
 
-```typescript
-// src/features/vouchers/types/voucher.types.ts
-
-export type DiscountType = "PERCENTAGE" | "FIXED_AMOUNT" | "FREE_SHIPPING";
-
-export type VoucherStatus = "ACTIVE" | "UPCOMING" | "EXPIRED" | "DISABLED";
-
-export type VoucherScope = "ALL" | "CATEGORY" | "PRODUCT";
-
-export interface Voucher {
-  id: string;
-  code: string;
-  name: string;
-  description?: string;
-  discountType: DiscountType;
-  discountValue: number;         // % (VD: 15) hoặc số tiền (VD: 50000)
-  maxDiscountAmount?: number;    // Giảm tối đa nếu là %
-  minOrderValue: number;         // Đơn tối thiểu
-  usageLimit: number;            // Tổng lượt phát hành
-  usagePerUser: number;          // Giới hạn lượt/khách
-  usedCount: number;             // Đã dùng
-  startDate: string;             // ISO Date string
-  endDate: string;               // ISO Date string
-  status: VoucherStatus;
-  scope: VoucherScope;
-  categoryIds?: string[];
-  productIds?: string[];
-  createdAt: string;
-}
-
-export interface VoucherFilterParams {
-  status?: string;
-  discountType?: string;
-  scope?: string;
-  query?: string;
-}
-
-export interface VoucherKpiSummary {
-  activeCount: number;
-  totalUsedCount: number;
-  totalRevenueDriven: number;
-  totalDiscountAmount: number;
-}
-```
+`src/features/vouchers/types/voucher.types.ts`: `DiscountType = "PERCENTAGE" | "FIXED_AMOUNT"`, `VoucherStatus = "ACTIVE" | "UPCOMING" | "EXPIRED" | "DISABLED"`, và `Voucher` gồm `id`, `code`, `name`, `discountType`, `discountValue`, `maxDiscountAmount?`, `minOrderValue`, `usageLimit`, `usagePerUser`, `usedCount`, `startDate`, `endDate`, `status`, `createdAt`. Không có mô tả, phạm vi (`scope`), `categoryIds` hay `productIds`: backend không có.
 
 ---
 
 ## 6. Validation Schema (Zod)
 
-```typescript
-// src/features/vouchers/schemas/voucher.schema.ts
-import { z } from "zod";
-
-export const voucherFormSchema = z
-  .object({
-    code: z
-      .string()
-      .trim()
-      .min(3, "Mã voucher tối thiểu 3 ký tự.")
-      .max(20, "Mã voucher tối đa 20 ký tự.")
-      .regex(/^[A-Z0-9_-]+$/, "Mã chỉ chứa chữ in hoa, số, gạch nối (-) hoặc gạch dưới (_)."),
-    name: z.string().trim().min(3, "Vui lòng nhập tên chiến dịch khuyến mãi."),
-    description: z.string().trim().optional(),
-    discountType: z.enum(["PERCENTAGE", "FIXED_AMOUNT", "FREE_SHIPPING"]),
-    discountValue: z.coerce.number().min(0, "Giá trị giảm không được âm."),
-    maxDiscountAmount: z.coerce.number().min(0).optional(),
-    minOrderValue: z.coerce.number().min(0, "Giá trị đơn tối thiểu không được âm."),
-    usageLimit: z.coerce.number().min(1, "Tổng lượt dùng tối thiểu là 1."),
-    usagePerUser: z.coerce.number().min(1, "Lượt dùng mỗi người tối thiểu là 1."),
-    startDate: z.string().min(1, "Vui lòng chọn ngày bắt đầu."),
-    endDate: z.string().min(1, "Vui lòng chọn ngày kết thúc."),
-    scope: z.enum(["ALL", "CATEGORY", "PRODUCT"]).default("ALL"),
-  })
-  .superRefine((data, ctx) => {
-    // 1. Kiểm tra mức giảm %
-    if (data.discountType === "PERCENTAGE" && (data.discountValue <= 0 || data.discountValue > 100)) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ["discountValue"],
-        message: "Mức giảm phần trăm phải nằm trong khoảng từ 1% đến 100%.",
-      });
-    }
-
-    // 2. Ngày kết thúc phải sau ngày bắt đầu
-    if (data.startDate && data.endDate) {
-      const start = new Date(data.startDate).getTime();
-      const end = new Date(data.endDate).getTime();
-      if (end <= start) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          path: ["endDate"],
-          message: "Thời gian kết thúc phải diễn ra sau thời gian bắt đầu.",
-        });
-      }
-    }
-  });
-
-export type VoucherFormValues = z.infer<typeof voucherFormSchema>;
-```
+`voucher.schema.ts` kiểm tra đúng các luật ở AC-3 (mã, phần trăm nguyên 1 đến 100, mức tối đa chỉ cho phần trăm, lượt mỗi khách không quá tổng lượt, ngày kết thúc không trước ngày bắt đầu), với câu báo lỗi tiếng Việt cạnh từng ô; ô số để trống báo "Vui lòng nhập ...". `utils/dates.ts` đổi ngày chọn thành thời điểm (`dayToIso`) và ngược lại (`isoToDay`).
 
 ---
 
-## 7. Mock Data Strategy (Chuẩn bị sẵn cho tương lai kết nối Backend)
+## 7. Dữ liệu
 
-Khi triển khai code ở pha tiếp theo, ta tổ chức cấu trúc:
-- `src/features/vouchers/services/voucher.service.ts`: Khai báo các hàm pure async (`getVouchers`, `getVoucherKpis`, `createVoucher`, `updateVoucher`, `toggleVoucherStatus`, `deleteVoucher`).
-- Trong giai đoạn chưa có endpoint backend: Service đọc/ghi dữ liệu vào `localStorage` có sẵn 6-8 bản ghi mẫu thực tế (VD: `CHAOHAY2026`, `FREESHIP50K`, `VIPMEMBER`, `FLASHDEAL10`).
-- Khi backend NestJS hoàn tất controller `/api/v1/vouchers`: Chỉ cần thay đổi ruột gọi `api.get / api.post` mà không cần sửa bất kỳ file UI nào.
+`voucher.service.ts` là Pure service gọi `api` client: `getVouchers` (có `page`, `limit`, `status`, `type`, `q`), `getStatusCounts`, `getVoucherKpis`, `createVoucher`, `updateVoucher`, `toggleVoucherStatus`, `deleteVoucher`. Không còn `localStorage` hay mảng mẫu.
 
 ---
 
@@ -235,3 +142,16 @@ src/features/vouchers/
 - **UI Primitives**: 100% form controls dùng `<Input>`, `<Select>`, `<Button>`, `<Badge>`, `<Pagination>`, `<DropdownMenu>` từ `@/components/ui`.
 - **Icons**: 100% icons qua `<Icon name="..." />` (bao gồm icon mới `ticket`).
 - **Strict Typing**: Tuyệt đối không dùng `any`, 0 lỗi typecheck (`tsc --noEmit`), 100% tests pass.
+
+## Out of Scope
+
+- Voucher theo từng khách hàng hoặc từng sản phẩm.
+
+## Open Questions
+
+- (không còn câu hỏi mở)
+
+## Changelog
+
+- 2026-10-19: chuyển sang dữ liệu thật từ backend (phân trang thật, số đếm do backend đếm, bỏ tính năng giả).
+- 2026-10-19 · admin-real-data-working-lists-and-removal-of-fake-features · Review của frontend admin cho thấy nhiều màn hình trông chạy nhưng hiển thị sai hoặc hứa điều không có thật: · review: review.md · chi tiết: .history/2026-10-19-admin-real-data-working-lists-and-removal-of-fake-features

@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState } from "react";
 import { Icon } from "@/components/common/Icon";
 import {
   Button,
@@ -19,10 +19,12 @@ export interface OrdersTableProps {
   onDeliverOrder: (order: Order) => void;
   onBulkDispatch: (ids: string[], targetStatus: "SHIPPING" | "DELIVERED") => void;
   isPending?: boolean;
-  page?: number;
-  limit?: number;
-  onPageChange?: (page: number) => void;
-  onLimitChange?: (limit: number) => void;
+  /** Rows of all pages that match: the backend counts them */
+  total: number;
+  page: number;
+  limit: number;
+  onPageChange: (page: number) => void;
+  onLimitChange: (limit: number) => void;
 }
 
 export function OrdersTable({
@@ -33,56 +35,24 @@ export function OrdersTable({
   onDeliverOrder,
   onBulkDispatch,
   isPending = false,
-  page: controlledPage,
-  limit: controlledLimit,
+  total,
+  page,
+  limit,
   onPageChange,
   onLimitChange,
 }: OrdersTableProps) {
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
 
-  // Internal pagination fallback if not controlled
-  const [internalPage, setInternalPage] = useState(1);
-  const [internalLimit, setInternalLimit] = useState(10);
-
-  const currentPage = controlledPage ?? internalPage;
-  const currentLimit = controlledLimit ?? internalLimit;
-
-  const handlePageChange = (p: number) => {
-    if (onPageChange) {
-      onPageChange(p);
-    } else {
-      setInternalPage(p);
-    }
-  };
-
-  const handleLimitChange = (l: number) => {
-    if (onLimitChange) {
-      onLimitChange(l);
-    } else {
-      setInternalLimit(l);
-      setInternalPage(1);
-    }
-  };
-
-  // Slice orders for current page if client-side
-  const paginatedOrders = useMemo(() => {
-    if (controlledPage !== undefined) {
-      return orders;
-    }
-    const start = (currentPage - 1) * currentLimit;
-    return orders.slice(start, start + currentLimit);
-  }, [orders, controlledPage, currentPage, currentLimit]);
-
   const allSelected =
-    paginatedOrders.length > 0 && selectedIds.length === paginatedOrders.length;
+    orders.length > 0 && selectedIds.length === orders.length;
   const isIndeterminate =
-    selectedIds.length > 0 && selectedIds.length < paginatedOrders.length;
+    selectedIds.length > 0 && selectedIds.length < orders.length;
 
   const toggleSelectAll = () => {
     if (allSelected) {
       setSelectedIds([]);
     } else {
-      setSelectedIds(paginatedOrders.map((o) => o.id));
+      setSelectedIds(orders.map((o) => o.id));
     }
   };
 
@@ -181,7 +151,7 @@ export function OrdersTable({
                 </td>
               </tr>
             ) : (
-              paginatedOrders.map((o) => {
+              orders.map((o) => {
                 const isSelected = selectedIds.includes(o.id);
                 const itemCount = o.items.reduce(
                   (sum, it) => sum + it.quantity,
@@ -358,11 +328,17 @@ export function OrdersTable({
 
       {/* Pagination Footer */}
       <Pagination
-        page={currentPage}
-        limit={currentLimit}
-        total={orders.length}
-        onPageChange={handlePageChange}
-        onLimitChange={handleLimitChange}
+        page={page}
+        limit={limit}
+        total={total}
+        onPageChange={(next) => {
+          setSelectedIds([]);
+          onPageChange(next);
+        }}
+        onLimitChange={(next) => {
+          setSelectedIds([]);
+          onLimitChange(next);
+        }}
       />
     </div>
   );

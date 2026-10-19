@@ -1,6 +1,20 @@
-export type OrderStatus = "CONFIRMED" | "SHIPPING" | "DELIVERED" | "CANCELLED";
+/** Every status an order can have in the backend, in the order of its life. */
+export const ORDER_STATUSES = [
+  "PENDING",
+  "PAYMENT_PROCESSING",
+  "CONFIRMED",
+  "SHIPPING",
+  "DELIVERED",
+  "CANCELLED",
+  "EXPIRED",
+] as const;
 
-export type PaymentMethod = "COD" | "BANKING" | "MOMO";
+export type OrderStatus = (typeof ORDER_STATUSES)[number];
+
+/** How the customer pays: when the parcel arrives (COD) or online before it is sent. */
+export const PAYMENT_METHODS = ["COD", "ONLINE"] as const;
+
+export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
 
 export interface OrderItem {
   id?: string;
@@ -35,6 +49,5 @@ export interface OrderFilterParams {
 
 export const PAYMENT_LABELS: Record<PaymentMethod, string> = {
   COD: "Thanh toán khi nhận hàng",
-  BANKING: "Chuyển khoản ngân hàng",
-  MOMO: "Ví MoMo",
+  ONLINE: "Thanh toán online",
 };

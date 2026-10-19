@@ -2,7 +2,6 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { api } from "@/libs/api";
 import {
   dashboardService,
-  getDashboardData,
   type DashboardKpis,
   type ChartDataPoint,
   type TopProduct,
@@ -97,7 +96,11 @@ describe("dashboardService (Pure Admin API)", () => {
       if (path === "/admin/dashboard/revenue-chart") return { data: mockChart, replayed: false };
       if (path === "/admin/dashboard/top-products") return { data: mockTopProducts, replayed: false };
       if (path === "/admin/orders") return { data: [], replayed: false };
-      if (path === "/admin/inventory") return { data: [], replayed: false };
+      if (path === "/admin/inventory/stats")
+        return {
+          data: { totalSkus: 40, totalStock: 900, lowStockCount: 17, outOfStockCount: 2 },
+          replayed: false,
+        };
       if (path === "/admin/catalog/products/counts") return { data: { DRAFT: 3 }, replayed: false };
       return { data: null, replayed: false };
     });
@@ -109,19 +112,8 @@ describe("dashboardService (Pure Admin API)", () => {
     expect(result.chart).toEqual(mockChart);
     expect(result.topProducts).toEqual(mockTopProducts);
     expect(result.todoList.length).toBe(3);
-  });
-
-  it("synchronous getDashboardData generates valid calculation for ranges", () => {
-    const data7 = getDashboardData(7);
-    expect(data7.rangeDays).toBe(7);
-    expect(data7.kpis.revenue.total).toBeGreaterThan(0);
-
-    const data14 = getDashboardData(14);
-    expect(data14.rangeDays).toBe(14);
-    expect(data14.kpis.revenue.total).toBeGreaterThan(data7.kpis.revenue.total);
-
-    const data30 = getDashboardData(30);
-    expect(data30.rangeDays).toBe(30);
-    expect(data30.kpis.revenue.total).toBeGreaterThan(data14.kpis.revenue.total);
+    // The low-stock number is the backend's count (17), not the length of a first page of 10
+    expect(result.todoList.find((t) => t.id === "td2")?.count).toBe(17);
+    expect(result.todoList.find((t) => t.id === "td3")?.count).toBe(3);
   });
 });

@@ -1,5 +1,4 @@
 import { render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { describe, it, expect } from "vitest";
 import { MemoryRouter } from "react-router";
 import { AdminUIProvider } from "@/context/AdminUIContext";
@@ -16,39 +15,25 @@ function renderSettingsPage(initialEntries = ["/settings"]) {
 }
 
 describe("SettingsPage Integration", () => {
-  it("renders page header and tabs with connection panel active by default", () => {
+  it("renders the page header and the display settings", () => {
     renderSettingsPage();
 
     expect(screen.getByRole("heading", { name: "Cài đặt", level: 1 })).toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: "Kết nối máy chủ" })).toHaveAttribute(
-      "aria-selected",
-      "true"
-    );
-    expect(screen.getByRole("tab", { name: "Hiển thị" })).toHaveAttribute(
-      "aria-selected",
-      "false"
-    );
-    expect(screen.getByRole("heading", { name: "Kết nối máy chủ", level: 2 })).toBeInTheDocument();
-  });
-
-  it("switches to display tab when clicking 'Hiển thị' tab", async () => {
-    const user = userEvent.setup();
-    renderSettingsPage();
-
-    const displayTab = screen.getByRole("tab", { name: "Hiển thị" });
-    await user.click(displayTab);
-
-    expect(displayTab).toHaveAttribute("aria-selected", "true");
     expect(screen.getByRole("heading", { name: "Hiển thị", level: 2 })).toBeInTheDocument();
   });
 
-  it("loads display panel when url has ?tab=display", () => {
-    renderSettingsPage(["/settings?tab=display"]);
+  it("has no server connection settings: the API address is fixed and the login comes from signing in", () => {
+    renderSettingsPage();
 
-    expect(screen.getByRole("tab", { name: "Hiển thị" })).toHaveAttribute(
-      "aria-selected",
-      "true"
-    );
+    expect(screen.queryByText(/Kết nối máy chủ/)).toBeNull();
+    expect(screen.queryByText(/dữ liệu mẫu/i)).toBeNull();
+    expect(screen.queryByLabelText(/Mã truy cập/)).toBeNull();
+    expect(screen.queryByRole("tablist")).toBeNull();
+  });
+
+  it("still shows the display panel for an old ?tab=connection link", () => {
+    renderSettingsPage(["/settings?tab=connection"]);
+
     expect(screen.getByRole("heading", { name: "Hiển thị", level: 2 })).toBeInTheDocument();
   });
 });

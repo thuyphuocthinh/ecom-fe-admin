@@ -70,9 +70,66 @@ describe("ProductDialog Component", () => {
         skuCode: "POLO-01",
         price: 280000,
         compareAtPrice: undefined,
+        attributes: [],
         totalStock: 0,
       });
     });
+  });
+
+  it("sends the first SKU's attributes and the initial stock to be set in the inventory", async () => {
+    const handleSubmit = vi.fn();
+    render(
+      <ProductDialog
+        isOpen={true}
+        onClose={vi.fn()}
+        categories={MOCK_CATEGORIES}
+        onSubmit={handleSubmit}
+      />
+    );
+
+    fireEvent.change(screen.getByLabelText(/Tên sản phẩm/i), { target: { value: "Áo polo" } });
+    fireEvent.change(screen.getByLabelText(/Mã SKU/i), { target: { value: "POLO-RED-M" } });
+    fireEvent.change(screen.getByLabelText(/Giá bán/i), { target: { value: "280000" } });
+    fireEvent.change(screen.getByLabelText(/Tồn kho ban đầu/i), { target: { value: "25" } });
+    fireEvent.click(screen.getByRole("button", { name: /Thêm thuộc tính/ }));
+    fireEvent.change(screen.getByLabelText("Tên thuộc tính 1"), { target: { value: "Màu sắc" } });
+    fireEvent.change(screen.getByLabelText("Giá trị thuộc tính 1"), { target: { value: "Đỏ" } });
+
+    fireEvent.click(screen.getByRole("button", { name: "Lưu sản phẩm" }));
+
+    await waitFor(() => {
+      expect(handleSubmit).toHaveBeenCalledWith(
+        expect.objectContaining({
+          skuCode: "POLO-RED-M",
+          attributes: [{ name: "Màu sắc", value: "Đỏ" }],
+          totalStock: 25,
+        })
+      );
+    });
+  });
+
+  it("rejects a crossed-out price that is not above the selling price", async () => {
+    const handleSubmit = vi.fn();
+    render(
+      <ProductDialog
+        isOpen={true}
+        onClose={vi.fn()}
+        categories={MOCK_CATEGORIES}
+        onSubmit={handleSubmit}
+      />
+    );
+
+    fireEvent.change(screen.getByLabelText(/Tên sản phẩm/i), { target: { value: "Áo polo" } });
+    fireEvent.change(screen.getByLabelText(/Mã SKU/i), { target: { value: "POLO-1" } });
+    fireEvent.change(screen.getByLabelText(/Giá bán/i), { target: { value: "280000" } });
+    fireEvent.change(screen.getByLabelText(/Giá gốc/i), { target: { value: "200000" } });
+
+    fireEvent.click(screen.getByRole("button", { name: "Lưu sản phẩm" }));
+
+    expect(
+      await screen.findByText("Giá gốc phải lớn hơn giá bán (để trống nếu không giảm giá).")
+    ).toBeInTheDocument();
+    expect(handleSubmit).not.toHaveBeenCalled();
   });
 
   it("validates required name field via Zod and displays error on input", async () => {

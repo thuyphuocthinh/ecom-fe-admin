@@ -3,6 +3,7 @@ import { NavLink, useLocation } from "react-router";
 import { Icon, type IconName } from "@/components/common/Icon";
 import { Tooltip } from "@/components/ui";
 import { useAdminUI } from "@/context/AdminUIContext";
+import { useSidebarBadges, type SidebarBadgeKey } from "./useSidebarBadges";
 
 interface NavSubItem {
   name: string;
@@ -14,7 +15,8 @@ interface NavItem {
   name: string;
   to: string;
   iconName: IconName;
-  badge?: string | number;
+  /** Which backend number to show beside the name */
+  badgeKey?: SidebarBadgeKey;
   badgeTone?: "warn" | "neutral";
   children?: NavSubItem[];
 }
@@ -38,7 +40,7 @@ const NAV_GROUPS: NavGroup[] = [
         name: "Đơn hàng",
         to: "/orders",
         iconName: "orders",
-        badge: 3,
+        badgeKey: "pendingOrders",
         badgeTone: "warn",
         children: [
           { name: "Tất cả đơn", to: "/orders" },
@@ -68,7 +70,7 @@ const NAV_GROUPS: NavGroup[] = [
         name: "Sản phẩm & SKU",
         to: "/products",
         iconName: "products",
-        badge: 24,
+        badgeKey: "products",
         badgeTone: "neutral",
         children: [
           { name: "Tất cả sản phẩm", to: "/products" },
@@ -112,13 +114,9 @@ const NAV_GROUPS: NavGroup[] = [
     items: [
       {
         id: "settings",
-        name: "Cấu hình & Kết nối",
+        name: "Cài đặt",
         to: "/settings",
         iconName: "settings",
-        children: [
-          { name: "Kết nối máy chủ", to: "/settings?tab=connection" },
-          { name: "Hiển thị", to: "/settings?tab=display" },
-        ],
       },
     ],
   },
@@ -127,6 +125,9 @@ const NAV_GROUPS: NavGroup[] = [
 export function Sidebar() {
   const { isCollapsed } = useAdminUI();
   const location = useLocation();
+  const badges = useSidebarBadges();
+  const badgeOf = (item: NavItem) =>
+    item.badgeKey ? badges[item.badgeKey] : undefined;
 
   // Track expanded parent items
   const [expandedIds, setExpandedIds] = useState<Set<string>>(() => {
@@ -239,11 +240,11 @@ export function Sidebar() {
                     <div className="flex items-center">
                       <Tooltip
                         content={
-                          item.badge !== undefined ? (
+                          badgeOf(item) !== undefined ? (
                             <span className="flex items-center gap-1.5">
                               <span>{item.name}</span>
                               <span className="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-[var(--subtle)] text-[var(--muted)]">
-                                {item.badge}
+                                {badgeOf(item)}
                               </span>
                             </span>
                           ) : (
@@ -270,7 +271,7 @@ export function Sidebar() {
                           )}
 
                           {/* Badge */}
-                          {item.badge !== undefined && (
+                          {badgeOf(item) !== undefined && (
                             <span
                               className={`text-[10px] font-bold px-1.5 py-0.2 rounded-full shrink-0 ${
                                 item.badgeTone === "warn"
@@ -282,7 +283,7 @@ export function Sidebar() {
                                   : ""
                               }`}
                             >
-                              {item.badge}
+                              {badgeOf(item)}
                             </span>
                           )}
                         </NavLink>
@@ -338,26 +339,6 @@ export function Sidebar() {
           );
         })}
       </nav>
-
-      {/* Footer info: Real API Connection Status */}
-      <div className="border-t border-[var(--line)] p-2 shrink-0">
-        <Tooltip content="Hệ thống: API Trực tuyến" side="right" disabled={!isCollapsed}>
-          <NavLink
-            to="/settings"
-            className="flex items-center gap-2.5 h-9 px-2.5 rounded-lg text-xs text-[var(--muted)] hover:bg-[var(--subtle)] hover:text-[var(--fg)] transition-colors"
-          >
-            <span className="relative flex h-2 w-2 shrink-0 items-center justify-center">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[var(--ok)] opacity-75" />
-              <span className="relative inline-flex h-2 w-2 rounded-full bg-[var(--ok)]" />
-            </span>
-            {!isCollapsed && (
-              <span className="truncate text-xs font-medium text-[var(--fg)]">
-                API Trực tuyến
-              </span>
-            )}
-          </NavLink>
-        </Tooltip>
-      </div>
     </aside>
   );
 }

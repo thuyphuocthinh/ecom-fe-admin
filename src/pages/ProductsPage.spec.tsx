@@ -21,8 +21,7 @@ const MOCK_PRODUCTS: Product[] = [
         skuCode: "OXF-WHT-M",
         price: 350000,
         compareAtPrice: 450000,
-        totalStock: 45,
-        reserved: 2,
+        attributes: {},
       },
     ],
   },
@@ -39,8 +38,7 @@ const MOCK_PRODUCTS: Product[] = [
         skuCode: "JNS-SLIM-30",
         price: 650000,
         compareAtPrice: 800000,
-        totalStock: 20,
-        reserved: 1,
+        attributes: {},
       },
     ],
   },
@@ -67,13 +65,19 @@ function renderWithProviders() {
 describe("ProductsPage Integration", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
-    vi.spyOn(productService, "getProducts").mockImplementation(async (filters) => {
-      if (filters?.query) {
-        return MOCK_PRODUCTS.filter((p) =>
-          p.name.toLowerCase().includes(filters.query!.toLowerCase())
-        );
-      }
-      return MOCK_PRODUCTS;
+    vi.spyOn(productService, "getProductPage").mockImplementation(async (filters) => {
+      const items = filters?.query
+        ? MOCK_PRODUCTS.filter((p) =>
+            p.name.toLowerCase().includes(filters.query!.toLowerCase())
+          )
+        : MOCK_PRODUCTS;
+      return { items, nextCursor: null, hasMore: false };
+    });
+    vi.spyOn(productService, "getProductCounts").mockResolvedValue({
+      "": MOCK_PRODUCTS.length,
+      PUBLISHED: 0,
+      DRAFT: 0,
+      ARCHIVED: 0,
     });
     vi.spyOn(categoryService, "getCategories").mockResolvedValue([]);
   });

@@ -11,12 +11,14 @@ import {
 } from "@/features/orders";
 
 import { useDebounce } from "@/hooks/useDebounce";
+import { usePagination } from "@/hooks/usePagination";
 
 export function OrdersPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const currentStatus = searchParams.get("status") || "";
 
-  const [searchQuery, setSearchQuery] = useState("");
+  // "View orders" of the users page arrives with ?query=<customer name>
+  const [searchQuery, setSearchQuery] = useState(searchParams.get("query") ?? "");
   const debouncedSearch = useDebounce(searchQuery, 250);
   const [selectedPayment, setSelectedPayment] = useState("");
   const [selectedPeriod, setSelectedPeriod] = useState(0);
@@ -25,21 +27,22 @@ export function OrdersPage() {
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
 
   // Queries
-  const { data: orders = [], isLoading } = useOrdersQuery({
+  const pagination = usePagination(
+    JSON.stringify([currentStatus, debouncedSearch, selectedPayment, selectedPeriod]),
+  );
+  const { data: ordersPage, isLoading } = useOrdersQuery({
     status: currentStatus,
     query: debouncedSearch,
     paymentMethod: selectedPayment,
     periodDays: selectedPeriod,
+    page: pagination.page,
+    limit: pagination.limit,
   });
+  pagination.fit(ordersPage?.totalPages);
+  const orders = ordersPage?.items ?? [];
 
   const {
-    data: statusCounts = {
-      "": 0,
-      CONFIRMED: 0,
-      SHIPPING: 0,
-      DELIVERED: 0,
-      CANCELLED: 0,
-    },
+    data: statusCounts = {},
   } = useOrderCountsQuery();
 
   // Mutations
@@ -105,6 +108,11 @@ export function OrdersPage() {
       {/* Orders Table */}
       <OrdersTable
         orders={orders}
+        total={ordersPage?.total ?? 0}
+        page={pagination.page}
+        limit={pagination.limit}
+        onPageChange={pagination.setPage}
+        onLimitChange={pagination.setLimit}
         isLoading={isLoading}
         onSelectOrder={setSelectedOrder}
         onShipOrder={handleShipOrder}

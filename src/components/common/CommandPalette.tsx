@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { Icon, type IconName } from "@/components/common/Icon";
+import { Input } from "@/components/ui";
 import { useAdminUI } from "@/context/AdminUIContext";
 
 interface NavCommand {
@@ -18,7 +19,7 @@ const COMMANDS: NavCommand[] = [
   { id: "nav-cats", title: "Cây Danh mục Sản phẩm", path: "/categories", category: "Trang", iconName: "categories" },
   { id: "nav-inv", title: "Quản lý Kho hàng (Inventory)", path: "/inventory", category: "Trang", iconName: "inventory" },
   { id: "nav-users", title: "Khách hàng & Khóa tài khoản", path: "/users", category: "Trang", iconName: "users" },
-  { id: "nav-settings", title: "Cấu hình & Kết nối API", path: "/settings", category: "Cài đặt", iconName: "settings" },
+  { id: "nav-settings", title: "Cài đặt hiển thị", path: "/settings", category: "Cài đặt", iconName: "settings" },
 ];
 
 export function CommandPalette() {
@@ -88,7 +89,7 @@ export function CommandPalette() {
       >
         <div className="flex items-center gap-3 px-4 h-12 border-b border-[var(--line)]">
           <Icon name="search" className="w-4 h-4 text-[var(--muted)] shrink-0" />
-          <input
+          <Input
             ref={inputRef}
             type="text"
             role="combobox"
@@ -101,7 +102,9 @@ export function CommandPalette() {
             }}
             onKeyDown={handleKeyDown}
             placeholder="Tìm trang, sản phẩm, đơn hàng, khách hàng…"
-            className="flex-1 bg-transparent text-sm text-[var(--fg)] placeholder:text-[var(--muted)] outline-none"
+            // The palette's own bar draws the frame, so the field itself has none
+            className="!h-8 !px-0 !border-transparent !bg-transparent !text-sm focus:!border-transparent focus:!ring-0"
+            containerClassName="flex-1"
           />
           <kbd className="px-1.5 py-0.5 rounded text-[11px] font-mono border border-[var(--line)] bg-[var(--subtle)] text-[var(--muted)]">
             Esc

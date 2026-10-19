@@ -8,3 +8,4 @@ export * from "./DropdownMenu";
 export * from "./Pagination";
 export * from "./ConfirmDialog";
 export * from "./Tooltip";
+export * from "./ComparisonLineChart";

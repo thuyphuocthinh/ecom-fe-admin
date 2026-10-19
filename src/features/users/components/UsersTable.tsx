@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState } from "react";
 import { Icon } from "@/components/common/Icon";
 import {
   Badge,
@@ -21,10 +21,12 @@ export interface UsersTableProps {
   onBulkSuspend: (ids: string[]) => void;
   onBulkReinstate: (ids: string[]) => void;
   isPending?: boolean;
-  page?: number;
-  limit?: number;
-  onPageChange?: (page: number) => void;
-  onLimitChange?: (limit: number) => void;
+  /** Rows of all pages that match: the backend counts them */
+  total: number;
+  page: number;
+  limit: number;
+  onPageChange: (page: number) => void;
+  onLimitChange: (limit: number) => void;
 }
 
 export function UsersTable({
@@ -36,48 +38,16 @@ export function UsersTable({
   onBulkSuspend,
   onBulkReinstate,
   isPending = false,
-  page: controlledPage,
-  limit: controlledLimit,
+  total,
+  page,
+  limit,
   onPageChange,
   onLimitChange,
 }: UsersTableProps) {
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
 
-  // Internal pagination fallback if not controlled
-  const [internalPage, setInternalPage] = useState(1);
-  const [internalLimit, setInternalLimit] = useState(10);
-
-  const currentPage = controlledPage ?? internalPage;
-  const currentLimit = controlledLimit ?? internalLimit;
-
-  const handlePageChange = (p: number) => {
-    if (onPageChange) {
-      onPageChange(p);
-    } else {
-      setInternalPage(p);
-    }
-  };
-
-  const handleLimitChange = (l: number) => {
-    if (onLimitChange) {
-      onLimitChange(l);
-    } else {
-      setInternalLimit(l);
-      setInternalPage(1);
-    }
-  };
-
-  // Slice users for current page if client-side
-  const paginatedUsers = useMemo(() => {
-    if (controlledPage !== undefined) {
-      return users;
-    }
-    const start = (currentPage - 1) * currentLimit;
-    return users.slice(start, start + currentLimit);
-  }, [users, controlledPage, currentPage, currentLimit]);
-
   // Don't allow selecting admin users for bulk suspension
-  const selectableUsers = paginatedUsers.filter((u) => u.role !== "ADMIN");
+  const selectableUsers = users.filter((u) => u.role !== "ADMIN");
   const allSelected =
     selectableUsers.length > 0 &&
     selectableUsers.every((u) => selectedIds.includes(u.id));
@@ -181,7 +151,7 @@ export function UsersTable({
                 </td>
               </tr>
             ) : (
-              paginatedUsers.map((u) => {
+              users.map((u) => {
                 const isSelected = selectedIds.includes(u.id);
                 const isAdmin = u.role === "ADMIN";
 
@@ -305,11 +275,17 @@ export function UsersTable({
 
       {/* Pagination Footer */}
       <Pagination
-        page={currentPage}
-        limit={currentLimit}
-        total={users.length}
-        onPageChange={handlePageChange}
-        onLimitChange={handleLimitChange}
+        page={page}
+        limit={limit}
+        total={total}
+        onPageChange={(next) => {
+          setSelectedIds([]);
+          onPageChange(next);
+        }}
+        onLimitChange={(next) => {
+          setSelectedIds([]);
+          onLimitChange(next);
+        }}
       />
     </div>
   );

@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { OrdersPage } from "./OrdersPage";
 import { orderService } from "@/features/orders";
 import type { Order } from "@/features/orders/types/order.types";
+import { pagedOf } from "@/test-utils/paged";
 
 const MOCK_ORDERS: Order[] = [
   {
@@ -33,7 +34,7 @@ const MOCK_ORDERS: Order[] = [
       { name: "Đầm suông linen", sku: "DAM-LIN-S", price: 590000, quantity: 1 },
     ],
     totalAmount: 590000,
-    paymentMethod: "BANKING",
+    paymentMethod: "ONLINE",
     status: "SHIPPING",
     createdAt: "2026-10-15T10:00:00.000Z",
   },
@@ -48,7 +49,7 @@ const MOCK_ORDERS: Order[] = [
       { name: "Giày da Oxford Brogue", sku: "GIAY-OXF-41", price: 1450000, quantity: 1 },
     ],
     totalAmount: 1450000,
-    paymentMethod: "MOMO",
+    paymentMethod: "ONLINE",
     status: "DELIVERED",
     createdAt: "2026-10-14T09:00:00.000Z",
   },
@@ -88,7 +89,7 @@ describe("OrdersPage Integration", () => {
             o.customerName.toLowerCase().includes(q)
         );
       }
-      return filtered;
+      return pagedOf(filtered);
     });
 
     vi.spyOn(orderService, "shipOrder").mockImplementation(async (id) => {
@@ -174,6 +175,84 @@ describe("OrdersPage Integration", () => {
 
     await waitFor(() => {
       expect(orderService.shipOrder).toHaveBeenCalledWith("ord-1001");
+    });
+  });
+
+  it("shows the real total from the server and asks the server for the page the user picks", async () => {
+    const getOrders = vi
+      .spyOn(orderService, "getOrders")
+      .mockImplementation(async (params) => ({
+        items: MOCK_ORDERS,
+        page: params?.page ?? 1,
+        limit: params?.limit ?? 10,
+        total: 25,
+        totalPages: 3,
+      }));
+    renderWithProviders();
+
+    await waitFor(() => {
+      expect(screen.getByText("#1001")).toBeInTheDocument();
+    });
+    // 25 orders match in all, though this page holds only three rows
+    expect(screen.getByText(/trong tổng số/).textContent).toContain("25");
+
+    fireEvent.click(screen.getByRole("button", { name: "2" }));
+
+    await waitFor(() => {
+      expect(getOrders).toHaveBeenLastCalledWith(
+        expect.objectContaining({ page: 2, limit: 10 }),
+      );
+    });
+  });
+
+  it("starts from the customer name the users page sends in ?query=", async () => {
+    window.history.pushState({}, "", "/orders?query=Mai");
+    renderWithProviders();
+
+    await waitFor(() => {
+      expect(orderService.getOrders).toHaveBeenCalledWith(
+        expect.objectContaining({ query: "Mai" }),
+      );
+    });
+    window.history.pushState({}, "", "/");
+  });
+
+  it("has a tab for every status the backend knows, so no order is hidden", async () => {
+    renderWithProviders();
+    await waitFor(() => {
+      expect(screen.getByText("#1001")).toBeInTheDocument();
+    });
+
+    for (const label of [
+      "Chờ xử lý",
+      "Đang thanh toán",
+      "Chờ giao",
+      "Đang giao",
+      "Đã giao",
+      "Đã hủy",
+      "Hết hạn",
+    ]) {
+      expect(screen.getByRole("tab", { name: new RegExp(label, "i") })).toBeInTheDocument();
+    }
+  });
+
+  it("filters by the payment methods the backend has (COD, ONLINE), nothing else", async () => {
+    const getOrders = vi.spyOn(orderService, "getOrders");
+    renderWithProviders();
+    await waitFor(() => {
+      expect(screen.getByText("#1001")).toBeInTheDocument();
+    });
+
+    const select = screen.getByLabelText("Lọc theo phương thức thanh toán");
+    const values = Array.from(select.querySelectorAll("option")).map((o) => o.getAttribute("value"));
+    expect(values).toEqual(["", "COD", "ONLINE"]);
+
+    fireEvent.change(select, { target: { value: "ONLINE" } });
+
+    await waitFor(() => {
+      expect(getOrders).toHaveBeenLastCalledWith(
+        expect.objectContaining({ paymentMethod: "ONLINE", page: 1 }),
+      );
     });
   });
 });

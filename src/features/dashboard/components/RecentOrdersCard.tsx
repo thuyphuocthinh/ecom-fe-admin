@@ -1,5 +1,5 @@
 import { Link } from "react-router";
-import type { Order } from "@/types";
+import type { Order } from "@/features/orders/types/order.types";
 import { formatCurrency, formatDate } from "@/utils/format";
 import { OrderStatusBadge } from "@/features/orders";
 

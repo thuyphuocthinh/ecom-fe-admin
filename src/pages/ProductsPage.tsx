@@ -15,6 +15,7 @@ import {
   type ProductStatus,
   type ProductFormData,
   type SkuFormData,
+  type SkuPriceChange,
 } from "@/features/products";
 import { useCategoriesListQuery } from "@/features/categories";
 import { useDebounce } from "@/hooks/useDebounce";
@@ -34,11 +35,17 @@ export function ProductsPage() {
   const [selectedSkuProductId, setSelectedSkuProductId] = useState<string | null>(null);
 
   // Queries
-  const { data: products = [], isLoading: isProductsLoading } = useProductsQuery({
+  const productsQuery = useProductsQuery({
     status: currentStatus,
     categoryId: selectedCategory,
     query: debouncedSearch,
   });
+  const products = useMemo(
+    () => productsQuery.data?.products ?? [],
+    [productsQuery.data],
+  );
+  const isProductsLoading = productsQuery.isLoading;
+  const searchQueryIsEmpty = debouncedSearch.trim() === "";
 
   const { data: statusCounts = { "": 0, PUBLISHED: 0, DRAFT: 0, ARCHIVED: 0 } } =
     useProductCountsQuery();
@@ -106,23 +113,26 @@ export function ProductsPage() {
     }
   };
 
-  const handleAddSku = async (productId: string, data: SkuFormData) => {
+  // The SKU dialog keeps what the admin typed when a call is refused, so these say whether it worked
+  const handleAddSku = async (productId: string, data: SkuFormData): Promise<boolean> => {
     try {
       await addSku({ productId, data });
+      return true;
     } catch {
-      // Handled by ToastHost
+      return false; // The backend error is shown by api.onError (ToastHost)
     }
   };
 
   const handleUpdateSkuPrice = async (
     productId: string,
     skuId: string,
-    price: number
-  ) => {
+    change: SkuPriceChange
+  ): Promise<boolean> => {
     try {
-      await updateSkuPrice({ productId, skuId, price });
+      await updateSkuPrice({ productId, skuId, change });
+      return true;
     } catch {
-      // Handled by ToastHost
+      return false;
     }
   };
 
@@ -217,6 +227,13 @@ export function ProductsPage() {
       <ProductTable
         products={products}
         isLoading={isProductsLoading}
+        total={
+          // The backend counts per status only: with a search or a category it cannot say how many match
+          searchQueryIsEmpty && !selectedCategory ? statusCounts[currentStatus] : undefined
+        }
+        hasMore={Boolean(productsQuery.hasNextPage)}
+        isLoadingMore={productsQuery.isFetchingNextPage}
+        onLoadMore={() => void productsQuery.fetchNextPage()}
         onEditProduct={handleEditProduct}
         onOpenSkuDialog={(p) => setSelectedSkuProductId(p.id)}
         onBulkStatusChange={handleBulkStatusChange}

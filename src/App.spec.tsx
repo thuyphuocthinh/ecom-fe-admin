@@ -3,6 +3,10 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { session } from "@/libs/api";
 import { authService } from "@/features/auth";
+import { dashboardService } from "@/features/dashboard";
+import { orderService } from "@/features/orders";
+import { dashboardFor } from "@/test-utils/dashboard";
+import { pagedOf } from "@/test-utils/paged";
 import { App } from "./App";
 
 describe("Admin Shell Integration Test", () => {
@@ -12,6 +16,12 @@ describe("Admin Shell Integration Test", () => {
       accessToken: "mock-admin-access-token",
       refreshToken: "mock-admin-refresh-token",
     });
+
+    vi.spyOn(dashboardService, "getDashboardData").mockResolvedValue(
+      dashboardFor(7, 12345000, 34),
+    );
+    vi.spyOn(orderService, "getOrders").mockResolvedValue(pagedOf([]));
+    vi.spyOn(orderService, "getOrderCounts").mockResolvedValue({ "": 0 });
 
     vi.spyOn(authService, "getMe").mockResolvedValue({
       id: "admin-1",

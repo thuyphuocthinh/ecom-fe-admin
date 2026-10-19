@@ -17,15 +17,13 @@ const MOCK_PRODUCTS: Product[] = [
         skuCode: "OXF-WHT-M",
         price: 350000,
         compareAtPrice: 450000,
-        totalStock: 50,
-        reserved: 5,
+        attributes: {},
       },
       {
         id: "sku-2",
         skuCode: "OXF-WHT-L",
         price: 380000,
-        totalStock: 30,
-        reserved: 0,
+        attributes: {},
       },
     ],
   },
@@ -41,21 +39,22 @@ const MOCK_PRODUCTS: Product[] = [
         id: "sku-3",
         skuCode: "JNS-30",
         price: 650000,
-        totalStock: 20,
-        reserved: 0,
+        attributes: {},
       },
     ],
   },
 ];
 
 describe("ProductTable Component", () => {
-  it("renders product rows with name, status badge, available stock and price range", () => {
+  it("renders product rows with name, status badge and price range", () => {
     render(
       <ProductTable
         products={MOCK_PRODUCTS}
         onEditProduct={vi.fn()}
         onOpenSkuDialog={vi.fn()}
         onBulkStatusChange={vi.fn()}
+        hasMore={false}
+        onLoadMore={vi.fn()}
       />
     );
 
@@ -66,8 +65,8 @@ describe("ProductTable Component", () => {
     expect(screen.getByText("Đang bán")).toBeInTheDocument();
     expect(screen.getByText("Bản nháp")).toBeInTheDocument();
 
-    // Available stock: (50-5) + (30-0) = 75
-    expect(screen.getByText("75")).toBeInTheDocument();
+    // The backend sends no stock with a product, so the table has no stock column (the Kho hàng page has it)
+    expect(screen.queryByText("Tồn kho khả dụng")).toBeNull();
 
     // 2 biến thể
     expect(screen.getByText("2 biến thể")).toBeInTheDocument();
@@ -82,6 +81,8 @@ describe("ProductTable Component", () => {
         onEditProduct={vi.fn()}
         onOpenSkuDialog={vi.fn()}
         onBulkStatusChange={handleBulkStatusChange}
+        hasMore={false}
+        onLoadMore={vi.fn()}
       />
     );
 
@@ -114,6 +115,8 @@ describe("ProductTable Component", () => {
         onEditProduct={handleEditProduct}
         onOpenSkuDialog={vi.fn()}
         onBulkStatusChange={vi.fn()}
+        hasMore={false}
+        onLoadMore={vi.fn()}
       />
     );
 
@@ -132,6 +135,8 @@ describe("ProductTable Component", () => {
         onEditProduct={vi.fn()}
         onOpenSkuDialog={handleOpenSkuDialog}
         onBulkStatusChange={vi.fn()}
+        hasMore={false}
+        onLoadMore={vi.fn()}
       />
     );
 
@@ -139,5 +144,41 @@ describe("ProductTable Component", () => {
     fireEvent.click(variantBtn);
 
     expect(handleOpenSkuDialog).toHaveBeenCalledWith(MOCK_PRODUCTS[0]);
+  });
+
+  it("offers to load more when the backend has another page, and says how many are shown", () => {
+    const handleLoadMore = vi.fn();
+
+    render(
+      <ProductTable
+        products={MOCK_PRODUCTS}
+        total={120}
+        hasMore
+        onLoadMore={handleLoadMore}
+        onEditProduct={vi.fn()}
+        onOpenSkuDialog={vi.fn()}
+        onBulkStatusChange={vi.fn()}
+      />
+    );
+
+    expect(screen.getByText(/trong tổng số/).textContent).toContain("120");
+    fireEvent.click(screen.getByRole("button", { name: "Tải thêm" }));
+
+    expect(handleLoadMore).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows no load-more button when everything is loaded", () => {
+    render(
+      <ProductTable
+        products={MOCK_PRODUCTS}
+        hasMore={false}
+        onLoadMore={vi.fn()}
+        onEditProduct={vi.fn()}
+        onOpenSkuDialog={vi.fn()}
+        onBulkStatusChange={vi.fn()}
+      />
+    );
+
+    expect(screen.queryByRole("button", { name: "Tải thêm" })).toBeNull();
   });
 });
