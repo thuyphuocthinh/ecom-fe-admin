@@ -1,9 +1,8 @@
-import { useState } from "react";
+import { useState, lazy, Suspense } from "react";
 import { useSearchParams } from "react-router";
 import {
   OrdersFilterBar,
   OrdersTable,
-  OrderDrawer,
   useOrdersQuery,
   useOrderCountsQuery,
   useOrderMutations,
@@ -11,6 +10,12 @@ import {
 } from "@/features/orders";
 
 import { usePagination } from "@/hooks/usePagination";
+
+const OrderDrawer = lazy(() =>
+  import("@/features/orders/components/OrderDrawer").then((m) => ({
+    default: m.OrderDrawer,
+  }))
+);
 
 export function OrdersPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -120,14 +125,18 @@ export function OrdersPage() {
       />
 
       {/* Order Drawer (Off-canvas) */}
-      <OrderDrawer
-        isOpen={!!selectedOrder}
-        onClose={() => setSelectedOrder(null)}
-        order={selectedOrder}
-        onShipOrder={handleShipOrder}
-        onDeliverOrder={handleDeliverOrder}
-        isPending={isPending}
-      />
+      {Boolean(selectedOrder) && (
+        <Suspense fallback={null}>
+          <OrderDrawer
+            isOpen={!!selectedOrder}
+            onClose={() => setSelectedOrder(null)}
+            order={selectedOrder}
+            onShipOrder={handleShipOrder}
+            onDeliverOrder={handleDeliverOrder}
+            isPending={isPending}
+          />
+        </Suspense>
+      )}
     </div>
   );
 }

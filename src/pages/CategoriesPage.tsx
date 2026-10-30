@@ -1,17 +1,27 @@
-import { useState } from "react";
+import { useState, lazy, Suspense } from "react";
 import { toast } from "sonner";
 import { Icon } from "@/components/common/Icon";
 import { Button, ConfirmDialog } from "@/components/ui";
 import {
   CategoryTreeList,
-  CategoryDialog,
-  MoveCategoryDialog,
   canDeleteCategory,
   useCategoriesTreeQuery,
   useCategoriesListQuery,
   useCategoryMutations,
   type CategoryNode,
 } from "@/features/categories";
+
+const CategoryDialog = lazy(() =>
+  import("@/features/categories/components/CategoryDialog").then((m) => ({
+    default: m.CategoryDialog,
+  }))
+);
+
+const MoveCategoryDialog = lazy(() =>
+  import("@/features/categories/components/MoveCategoryDialog").then((m) => ({
+    default: m.MoveCategoryDialog,
+  }))
+);
 
 export function CategoriesPage() {
   const { data: nodes = [], isLoading } = useCategoriesTreeQuery();
@@ -145,25 +155,33 @@ export function CategoriesPage() {
       />
 
       {/* Category Add/Edit Modal Dialog */}
-      <CategoryDialog
-        isOpen={isCategoryDialogOpen}
-        onClose={() => setIsCategoryDialogOpen(false)}
-        editingCategory={editingCategory}
-        initialParentId={initialParentId}
-        categories={flatCategories}
-        onSubmit={handleSaveCategory}
-        isSubmitting={isMutationPending}
-      />
+      {isCategoryDialogOpen && (
+        <Suspense fallback={null}>
+          <CategoryDialog
+            isOpen={isCategoryDialogOpen}
+            onClose={() => setIsCategoryDialogOpen(false)}
+            editingCategory={editingCategory}
+            initialParentId={initialParentId}
+            categories={flatCategories}
+            onSubmit={handleSaveCategory}
+            isSubmitting={isMutationPending}
+          />
+        </Suspense>
+      )}
 
       {/* Move Category Modal Dialog */}
-      <MoveCategoryDialog
-        isOpen={isMoveDialogOpen}
-        onClose={() => setIsMoveDialogOpen(false)}
-        category={movingCategory}
-        categories={flatCategories}
-        onSubmit={handleMoveCategory}
-        isSubmitting={isMutationPending}
-      />
+      {isMoveDialogOpen && (
+        <Suspense fallback={null}>
+          <MoveCategoryDialog
+            isOpen={isMoveDialogOpen}
+            onClose={() => setIsMoveDialogOpen(false)}
+            category={movingCategory}
+            categories={flatCategories}
+            onSubmit={handleMoveCategory}
+            isSubmitting={isMutationPending}
+          />
+        </Suspense>
+      )}
 
       {/* Delete Category Confirmation Dialog */}
       <ConfirmDialog
