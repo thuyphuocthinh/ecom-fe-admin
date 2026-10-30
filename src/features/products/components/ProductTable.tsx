@@ -1,12 +1,11 @@
-import { useState } from "react";
 import { Icon } from "@/components/common/Icon";
 import {
   Badge,
   type BadgeTone,
   Button,
-  Checkbox,
   DropdownMenu,
   type DropdownMenuItem,
+  Table,
 } from "@/components/ui";
 import { formatCurrency, formatDate } from "@/utils/format";
 import type { Product, ProductStatus } from "../types/product.types";
@@ -59,269 +58,218 @@ export function ProductTable({
   isLoadingMore = false,
   onLoadMore,
 }: ProductTableProps) {
-  const [selectedIds, setSelectedIds] = useState<string[]>([]);
-
-  const allSelected =
-    products.length > 0 &&
-    selectedIds.length === products.length;
-
-  const isIndeterminate =
-    selectedIds.length > 0 && selectedIds.length < products.length;
-
-  const toggleSelectAll = () => {
-    if (allSelected) {
-      setSelectedIds([]);
-    } else {
-      setSelectedIds(products.map((p) => p.id));
-    }
-  };
-
-  const toggleSelectRow = (id: string) => {
-    setSelectedIds((prev) =>
-      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
-    );
-  };
-
-  const handleBulkAction = (status: ProductStatus) => {
-    onBulkStatusChange(selectedIds, status);
-    setSelectedIds([]);
-  };
-
   return (
-    <div className="rounded-xl border border-[var(--line)] bg-[var(--surface)] text-[var(--fg)] shadow-xs">
+    <Table items={products}>
       {/* Bulk Action Bar (when rows are selected) */}
-      {selectedIds.length > 0 && (
-        <div className="flex items-center justify-between gap-3 px-4 py-2 bg-[var(--accent-soft)] border-b border-[var(--line)] text-xs first:rounded-t-xl">
-          <span className="font-semibold text-[var(--accent-text)]">
-            Đã chọn {selectedIds.length} sản phẩm
-          </span>
-          <div className="flex items-center gap-2">
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => handleBulkAction("PUBLISHED")}
-            >
-              Đăng bán
-            </Button>
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => handleBulkAction("DRAFT")}
-            >
-              Gỡ bán
-            </Button>
-            <Button
-              variant="danger"
-              size="sm"
-              onClick={() => handleBulkAction("ARCHIVED")}
-            >
-              Lưu trữ
-            </Button>
-          </div>
-        </div>
-      )}
+      <Table.BulkBar>
+        {({ selectedIds, selectedCount, clearSelection }) => (
+          <>
+            <span className="font-semibold text-[var(--accent-text)]">
+              Đã chọn {selectedCount} sản phẩm
+            </span>
+            <div className="flex items-center gap-2">
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => {
+                  onBulkStatusChange(selectedIds, "PUBLISHED");
+                  clearSelection();
+                }}
+              >
+                Đăng bán
+              </Button>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => {
+                  onBulkStatusChange(selectedIds, "DRAFT");
+                  clearSelection();
+                }}
+              >
+                Gỡ bán
+              </Button>
+              <Button
+                variant="danger"
+                size="sm"
+                onClick={() => {
+                  onBulkStatusChange(selectedIds, "ARCHIVED");
+                  clearSelection();
+                }}
+              >
+                Lưu trữ
+              </Button>
+            </div>
+          </>
+        )}
+      </Table.BulkBar>
 
       {/* Table Container */}
-      <div className="overflow-x-auto">
-        <table className="w-full text-left text-xs border-collapse">
-          <thead>
-            <tr className="border-b border-[var(--line)] bg-[var(--subtle)] text-[var(--muted)] font-medium">
-              <th className="py-2.5 px-3 w-10 text-center">
-                <Checkbox
-                  checked={allSelected}
-                  indeterminate={isIndeterminate}
-                  onChange={toggleSelectAll}
-                  aria-label="Chọn tất cả sản phẩm"
-                />
-              </th>
-              <th className="py-2.5 px-3 font-semibold text-[var(--fg)]">
-                Sản phẩm
-              </th>
-              <th className="py-2.5 px-3">Danh mục</th>
-              <th className="py-2.5 px-3">Biến thể</th>
-              <th className="py-2.5 px-3">Trạng thái</th>
-              <th className="py-2.5 px-3 text-right">Khoảng giá</th>
-              <th className="py-2.5 px-3">Cập nhật</th>
-              <th className="py-2.5 px-3 text-right">Thao tác</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-[var(--line)]">
-            {isLoading ? (
-              <tr>
-                <td
-                  colSpan={8}
-                  className="py-12 text-center text-xs text-[var(--muted)]"
-                >
-                  Đang tải danh sách sản phẩm…
-                </td>
-              </tr>
-            ) : products.length === 0 ? (
-              <tr>
-                <td
-                  colSpan={8}
-                  className="py-12 text-center text-xs text-[var(--muted)]"
-                >
-                  Không tìm thấy sản phẩm nào phù hợp.
-                </td>
-              </tr>
-            ) : (
-              products.map((p) => {
-                const isSelected = selectedIds.includes(p.id);
+      <Table.Container>
+        <Table.Header>
+          <Table.Head type="select" ariaLabel="Chọn tất cả sản phẩm" />
+          <Table.Head className="font-semibold text-[var(--fg)]">
+            Sản phẩm
+          </Table.Head>
+          <Table.Head>Danh mục</Table.Head>
+          <Table.Head>Biến thể</Table.Head>
+          <Table.Head>Trạng thái</Table.Head>
+          <Table.Head className="text-right">Khoảng giá</Table.Head>
+          <Table.Head>Cập nhật</Table.Head>
+          <Table.Head className="text-right">Thao tác</Table.Head>
+        </Table.Header>
 
-                const menuItems: DropdownMenuItem[] = [
-                  {
-                    key: "skus",
-                    label: "Quản lý biến thể",
+        <Table.Body
+          isLoading={isLoading}
+          loadingMessage="Đang tải danh sách sản phẩm…"
+          emptyMessage="Không tìm thấy sản phẩm nào phù hợp."
+          colSpan={8}
+        >
+          {(p: Product) => {
+            const menuItems: DropdownMenuItem[] = [
+              {
+                key: "skus",
+                label: "Quản lý biến thể",
+                icon: (
+                  <Icon
+                    name="products"
+                    size={14}
+                    className="text-[var(--muted)]"
+                  />
+                ),
+                onClick: () => onOpenSkuDialog(p),
+              },
+              p.status !== "PUBLISHED"
+                ? {
+                    key: "publish",
+                    label: "Đăng bán",
                     icon: (
                       <Icon
-                        name="products"
+                        name="check"
+                        size={14}
+                        className="text-[var(--ok)]"
+                      />
+                    ),
+                    dividerBefore: true,
+                    onClick: () => onBulkStatusChange([p.id], "PUBLISHED"),
+                  }
+                : {
+                    key: "draft",
+                    label: "Gỡ bán (Bản nháp)",
+                    icon: (
+                      <Icon
+                        name="x"
                         size={14}
                         className="text-[var(--muted)]"
                       />
                     ),
-                    onClick: () => onOpenSkuDialog(p),
+                    dividerBefore: true,
+                    onClick: () => onBulkStatusChange([p.id], "DRAFT"),
                   },
-                  p.status !== "PUBLISHED"
-                    ? {
-                        key: "publish",
-                        label: "Đăng bán",
-                        icon: (
-                          <Icon
-                            name="check"
-                            size={14}
-                            className="text-[var(--ok)]"
-                          />
-                        ),
-                        dividerBefore: true,
-                        onClick: () => onBulkStatusChange([p.id], "PUBLISHED"),
-                      }
-                    : {
-                        key: "draft",
-                        label: "Gỡ bán (Bản nháp)",
-                        icon: (
-                          <Icon
-                            name="x"
-                            size={14}
-                            className="text-[var(--muted)]"
-                          />
-                        ),
-                        dividerBefore: true,
-                        onClick: () => onBulkStatusChange([p.id], "DRAFT"),
-                      },
-                  ...(p.status !== "ARCHIVED"
-                    ? [
-                        {
-                          key: "archive",
-                          label: "Lưu trữ",
-                          icon: <Icon name="trash" size={14} />,
-                          danger: true,
-                          onClick: () => onBulkStatusChange([p.id], "ARCHIVED"),
-                        },
-                      ]
-                    : []),
-                ];
+              ...(p.status !== "ARCHIVED"
+                ? [
+                    {
+                      key: "archive",
+                      label: "Lưu trữ",
+                      icon: <Icon name="trash" size={14} />,
+                      danger: true,
+                      onClick: () => onBulkStatusChange([p.id], "ARCHIVED"),
+                    },
+                  ]
+                : []),
+            ];
 
-                return (
-                  <tr
-                    key={p.id}
-                    className={`hover:bg-[var(--subtle)] transition-colors ${
-                      isSelected ? "bg-[var(--accent-soft)]/40" : ""
-                    }`}
-                  >
-                    <td className="py-2.5 px-3 text-center">
-                      <Checkbox
-                        checked={isSelected}
-                        onChange={() => toggleSelectRow(p.id)}
-                        aria-label={`Chọn sản phẩm ${p.name}`}
-                      />
-                    </td>
-                    <td className="py-2.5 px-3">
-                      <div className="flex items-center gap-3">
-                        <div className="w-9 h-9 rounded-md border border-[var(--line)] bg-[var(--subtle)] shrink-0 flex items-center justify-center overflow-hidden">
-                          {p.thumbnail ? (
-                            <img
-                              src={p.thumbnail}
-                              alt={p.name}
-                              className="w-full h-full object-cover"
-                            />
-                          ) : (
-                            <Icon
-                              name="products"
-                              size={16}
-                              className="text-[var(--muted)]"
-                            />
-                          )}
-                        </div>
-                        <div className="min-w-0">
-                          <button
-                            type="button"
-                            onClick={() => onEditProduct(p)}
-                            className="font-semibold text-[var(--fg)] truncate hover:text-[var(--accent)] hover:underline text-left cursor-pointer"
-                          >
-                            {p.name}
-                          </button>
-                        </div>
-                      </div>
-                    </td>
-                    <td className="py-2.5 px-3 text-[var(--muted)] whitespace-nowrap">
-                      {p.categoryName || "Chưa phân loại"}
-                    </td>
-                    <td className="py-2.5 px-3">
+            return (
+              <Table.Row key={p.id} id={p.id}>
+                <Table.Cell
+                  type="select"
+                  itemId={p.id}
+                  ariaLabel={`Chọn sản phẩm ${p.name}`}
+                />
+                <Table.Cell>
+                  <div className="flex items-center gap-3">
+                    <div className="w-9 h-9 rounded-md border border-[var(--line)] bg-[var(--subtle)] shrink-0 flex items-center justify-center overflow-hidden">
+                      {p.thumbnail ? (
+                        <img
+                          src={p.thumbnail}
+                          alt={p.name}
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <Icon
+                          name="products"
+                          size={16}
+                          className="text-[var(--muted)]"
+                        />
+                      )}
+                    </div>
+                    <div className="min-w-0">
                       <button
                         type="button"
-                        onClick={() => onOpenSkuDialog(p)}
-                        className="font-medium text-[var(--accent-text)] hover:underline cursor-pointer"
+                        onClick={() => onEditProduct(p)}
+                        className="font-semibold text-[var(--fg)] truncate hover:text-[var(--accent)] hover:underline text-left cursor-pointer"
                       >
-                        {p.skus.length} biến thể
+                        {p.name}
                       </button>
-                    </td>
-                    <td className="py-2.5 px-3 whitespace-nowrap">
-                      {getStatusBadge(p.status)}
-                    </td>
-                    <td className="py-2.5 px-3 text-right font-medium text-[var(--fg)] whitespace-nowrap tabular-nums">
-                      {getPriceDisplay(p)}
-                    </td>
-                    <td className="py-2.5 px-3 text-[var(--muted)] whitespace-nowrap tabular-nums">
-                      {formatDate(p.createdAt)}
-                    </td>
+                    </div>
+                  </div>
+                </Table.Cell>
+                <Table.Cell className="text-[var(--muted)] whitespace-nowrap">
+                  {p.categoryName || "Chưa phân loại"}
+                </Table.Cell>
+                <Table.Cell>
+                  <button
+                    type="button"
+                    onClick={() => onOpenSkuDialog(p)}
+                    className="font-medium text-[var(--accent-text)] hover:underline cursor-pointer"
+                  >
+                    {p.skus.length} biến thể
+                  </button>
+                </Table.Cell>
+                <Table.Cell className="whitespace-nowrap">
+                  {getStatusBadge(p.status)}
+                </Table.Cell>
+                <Table.Cell className="text-right font-medium text-[var(--fg)] whitespace-nowrap tabular-nums">
+                  {getPriceDisplay(p)}
+                </Table.Cell>
+                <Table.Cell className="text-[var(--muted)] whitespace-nowrap tabular-nums">
+                  {formatDate(p.createdAt)}
+                </Table.Cell>
 
-                    {/* Actions Menu */}
-                    <td className="py-2.5 px-3 text-right">
-                      <div className="inline-flex items-center gap-1">
+                {/* Actions Menu */}
+                <Table.Cell className="text-right">
+                  <div className="inline-flex items-center gap-1">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => onEditProduct(p)}
+                      title="Sửa thông tin sản phẩm"
+                    >
+                      <Icon name="pencil" size={13} />
+                      <span>Sửa</span>
+                    </Button>
+
+                    <DropdownMenu
+                      placement="auto"
+                      align="right"
+                      items={menuItems}
+                      trigger={
                         <Button
-                          variant="ghost"
+                          variant="icon"
                           size="sm"
-                          onClick={() => onEditProduct(p)}
-                          title="Sửa thông tin sản phẩm"
+                          aria-label={`Thao tác khác cho ${p.name}`}
+                          className="!w-7 !h-7 text-[var(--muted)] hover:text-[var(--fg)] hover:bg-[var(--subtle)] rounded-md cursor-pointer"
                         >
-                          <Icon name="pencil" size={13} />
-                          <span>Sửa</span>
+                          <Icon name="ellipsis" size={14} />
                         </Button>
-
-                        <DropdownMenu
-                          placement="auto"
-                          align="right"
-                          items={menuItems}
-                          trigger={
-                            <Button
-                              variant="icon"
-                              size="sm"
-                              aria-label={`Thao tác khác cho ${p.name}`}
-                              className="!w-7 !h-7 text-[var(--muted)] hover:text-[var(--fg)] hover:bg-[var(--subtle)] rounded-md cursor-pointer"
-                            >
-                              <Icon name="ellipsis" size={14} />
-                            </Button>
-                          }
-                        />
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })
-            )}
-          </tbody>
-        </table>
-      </div>
+                      }
+                    />
+                  </div>
+                </Table.Cell>
+              </Table.Row>
+            );
+          }}
+        </Table.Body>
+      </Table.Container>
 
       {/* Footer: the list is read by cursor, so there are no page numbers, only "load more" */}
       <div className="flex items-center justify-between gap-3 px-4 py-3 border-t border-[var(--line)] text-xs text-[var(--muted)]">
@@ -353,6 +301,6 @@ export function ProductTable({
           </Button>
         )}
       </div>
-    </div>
+    </Table>
   );
 }

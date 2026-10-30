@@ -1,10 +1,9 @@
-import { useState } from "react";
 import { Icon } from "@/components/common/Icon";
 import {
   Button,
-  Checkbox,
   DropdownMenu,
   Pagination,
+  Table,
   type DropdownMenuItem,
 } from "@/components/ui";
 import { formatCurrency, formatDate } from "@/utils/format";
@@ -41,28 +40,11 @@ export function OrdersTable({
   onPageChange,
   onLimitChange,
 }: OrdersTableProps) {
-  const [selectedIds, setSelectedIds] = useState<string[]>([]);
-
-  const allSelected =
-    orders.length > 0 && selectedIds.length === orders.length;
-  const isIndeterminate =
-    selectedIds.length > 0 && selectedIds.length < orders.length;
-
-  const toggleSelectAll = () => {
-    if (allSelected) {
-      setSelectedIds([]);
-    } else {
-      setSelectedIds(orders.map((o) => o.id));
-    }
-  };
-
-  const toggleSelectRow = (id: string) => {
-    setSelectedIds((prev) =>
-      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
-    );
-  };
-
-  const handleBulkAction = (targetStatus: "SHIPPING" | "DELIVERED") => {
+  const handleBulkAction = (
+    selectedIds: string[],
+    clearSelection: () => void,
+    targetStatus: "SHIPPING" | "DELIVERED"
+  ) => {
     const validIds = orders
       .filter((o) => selectedIds.includes(o.id))
       .filter((o) =>
@@ -74,272 +56,240 @@ export function OrdersTable({
 
     if (validIds.length === 0) return;
     onBulkDispatch(validIds, targetStatus);
-    setSelectedIds([]);
+    clearSelection();
   };
 
   return (
-    <div className="rounded-xl border border-[var(--line)] bg-[var(--surface)] text-[var(--fg)] shadow-xs">
+    <Table items={orders} key={`${page}-${limit}`}>
       {/* Bulk Action Bar */}
-      {selectedIds.length > 0 && (
-        <div className="flex items-center justify-between gap-3 px-4 py-2 bg-[var(--accent-soft)] border-b border-[var(--line)] text-xs first:rounded-t-xl">
-          <span className="font-semibold text-[var(--accent-text)]">
-            Đã chọn {selectedIds.length} đơn hàng
-          </span>
-          <div className="flex items-center gap-2">
-            <Button
-              variant="secondary"
-              size="sm"
-              disabled={isPending}
-              onClick={() => handleBulkAction("SHIPPING")}
-            >
-              Giao hàng loạt
-            </Button>
-            <Button
-              variant="secondary"
-              size="sm"
-              disabled={isPending}
-              onClick={() => handleBulkAction("DELIVERED")}
-            >
-              Xác nhận đã giao hàng loạt
-            </Button>
-          </div>
-        </div>
-      )}
+      <Table.BulkBar>
+        {({ selectedIds, selectedCount, clearSelection }) => (
+          <>
+            <span className="font-semibold text-[var(--accent-text)]">
+              Đã chọn {selectedCount} đơn hàng
+            </span>
+            <div className="flex items-center gap-2">
+              <Button
+                variant="secondary"
+                size="sm"
+                disabled={isPending}
+                onClick={() =>
+                  handleBulkAction(selectedIds, clearSelection, "SHIPPING")
+                }
+              >
+                Giao hàng loạt
+              </Button>
+              <Button
+                variant="secondary"
+                size="sm"
+                disabled={isPending}
+                onClick={() =>
+                  handleBulkAction(selectedIds, clearSelection, "DELIVERED")
+                }
+              >
+                Xác nhận đã giao hàng loạt
+              </Button>
+            </div>
+          </>
+        )}
+      </Table.BulkBar>
 
       {/* Table Container */}
-      <div className="overflow-x-auto">
-        <table className="w-full text-left text-xs border-collapse">
-          <thead>
-            <tr className="border-b border-[var(--line)] bg-[var(--subtle)] text-[var(--muted)] font-medium">
-              <th className="py-2.5 px-3 w-10 text-center">
-                <Checkbox
-                  checked={allSelected}
-                  indeterminate={isIndeterminate}
-                  onChange={toggleSelectAll}
-                  aria-label="Chọn tất cả đơn hàng"
-                />
-              </th>
-              <th className="py-2.5 px-3 font-semibold text-[var(--fg)]">
-                Mã đơn
-              </th>
-              <th className="py-2.5 px-3">Khách hàng</th>
-              <th className="py-2.5 px-3">Sản phẩm</th>
-              <th className="py-2.5 px-3 text-right">Tổng tiền</th>
-              <th className="py-2.5 px-3">Thanh toán</th>
-              <th className="py-2.5 px-3">Trạng thái</th>
-              <th className="py-2.5 px-3">Thời gian</th>
-              <th className="py-2.5 px-3 text-right">Thao tác</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-[var(--line)]">
-            {isLoading ? (
-              <tr>
-                <td
-                  colSpan={9}
-                  className="py-12 text-center text-xs text-[var(--muted)]"
-                >
-                  Đang tải danh sách đơn hàng…
-                </td>
-              </tr>
-            ) : orders.length === 0 ? (
-              <tr>
-                <td
-                  colSpan={9}
-                  className="py-12 text-center text-xs text-[var(--muted)]"
-                >
-                  Không tìm thấy đơn hàng nào phù hợp.
-                </td>
-              </tr>
-            ) : (
-              orders.map((o) => {
-                const isSelected = selectedIds.includes(o.id);
-                const itemCount = o.items.reduce(
-                  (sum, it) => sum + it.quantity,
-                  0
-                );
-                const primaryItem = o.items[0];
+      <Table.Container>
+        <Table.Header>
+          <Table.Head type="select" ariaLabel="Chọn tất cả đơn hàng" />
+          <Table.Head className="font-semibold text-[var(--fg)]">
+            Mã đơn
+          </Table.Head>
+          <Table.Head>Khách hàng</Table.Head>
+          <Table.Head>Sản phẩm</Table.Head>
+          <Table.Head className="text-right">Tổng tiền</Table.Head>
+          <Table.Head>Thanh toán</Table.Head>
+          <Table.Head>Trạng thái</Table.Head>
+          <Table.Head>Thời gian</Table.Head>
+          <Table.Head className="text-right">Thao tác</Table.Head>
+        </Table.Header>
 
-                const menuItems: DropdownMenuItem[] = [
-                  {
-                    key: "detail",
-                    label: "Xem chi tiết",
-                    icon: (
-                      <Icon
-                        name="orders"
-                        size={14}
-                        className="text-[var(--muted)]"
-                      />
-                    ),
-                    onClick: () => onSelectOrder(o),
-                  },
-                  ...(o.status === "CONFIRMED"
-                    ? [
-                        {
-                          key: "ship",
-                          label: "Giao hàng",
-                          icon: <Icon name="truck" size={14} />,
-                          dividerBefore: true,
-                          onClick: () => onShipOrder(o),
-                        },
-                      ]
-                    : []),
-                  ...(o.status === "SHIPPING"
-                    ? [
-                        {
-                          key: "deliver",
-                          label: "Xác nhận đã giao",
-                          icon: (
-                            <Icon
-                              name="check"
-                              size={14}
-                              className="text-[var(--ok)]"
-                            />
-                          ),
-                          dividerBefore: true,
-                          onClick: () => onDeliverOrder(o),
-                        },
-                      ]
-                    : []),
-                ];
+        <Table.Body
+          isLoading={isLoading}
+          loadingMessage="Đang tải danh sách đơn hàng…"
+          emptyMessage="Không tìm thấy đơn hàng nào phù hợp."
+          colSpan={9}
+        >
+          {(o: Order) => {
+            const itemCount = o.items.reduce(
+              (sum, it) => sum + it.quantity,
+              0
+            );
+            const primaryItem = o.items[0];
 
-                return (
-                  <tr
-                    key={o.id}
-                    onClick={() => onSelectOrder(o)}
-                    className={`hover:bg-[var(--subtle)] transition-colors cursor-pointer ${
-                      isSelected ? "bg-[var(--accent-soft)]/40" : ""
-                    }`}
-                  >
-                    <td
-                      className="py-2.5 px-3 text-center"
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      <Checkbox
-                        checked={isSelected}
-                        onChange={() => toggleSelectRow(o.id)}
-                        aria-label={`Chọn đơn hàng #${o.shortCode}`}
-                      />
-                    </td>
-                    <td className="py-2.5 px-3 font-mono font-medium text-[var(--fg)]">
-                      #{o.shortCode}
-                    </td>
-                    <td className="py-2.5 px-3">
-                      <div>
-                        <p className="font-semibold text-[var(--fg)]">
-                          {o.customerName}
-                        </p>
-                        {o.customerPhone && (
-                          <p className="text-[11px] text-[var(--muted)]">
-                            {o.customerPhone}
-                          </p>
-                        )}
-                      </div>
-                    </td>
-                    <td className="py-2.5 px-3">
-                      <div className="max-w-[220px]">
-                        <p className="truncate text-[var(--fg)] font-medium">
-                          {primaryItem?.name || "Chi tiết đơn hàng"}
-                        </p>
-                        <p className="text-[11px] text-[var(--muted)]">
-                          {itemCount} sản phẩm
-                        </p>
-                      </div>
-                    </td>
-                    <td className="py-2.5 px-3 text-right font-medium text-[var(--fg)] whitespace-nowrap tabular-nums">
-                      {formatCurrency(o.totalAmount)}
-                    </td>
-                    <td className="py-2.5 px-3 whitespace-nowrap">
-                      <span className="text-[11px] text-[var(--muted)] font-medium">
-                        {PAYMENT_LABELS[o.paymentMethod] || o.paymentMethod}
-                      </span>
-                    </td>
-                    <td className="py-2.5 px-3 whitespace-nowrap">
-                      <OrderStatusBadge status={o.status} />
-                    </td>
-                    <td className="py-2.5 px-3 text-[var(--muted)] whitespace-nowrap tabular-nums">
-                      {formatDate(o.createdAt)}
-                    </td>
-
-                    {/* Actions Menu */}
-                    <td
-                      className="py-2.5 px-3 text-right"
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      <div className="inline-flex items-center gap-1">
-                        {o.status === "CONFIRMED" && (
-                          <Button
-                            variant="secondary"
-                            size="sm"
-                            disabled={isPending}
-                            onClick={() => onShipOrder(o)}
-                            title="Chuyển sang đang giao"
-                          >
-                            <Icon name="truck" size={14} />
-                            <span>Giao hàng</span>
-                          </Button>
-                        )}
-
-                        {o.status === "SHIPPING" && (
-                          <Button
-                            variant="secondary"
-                            size="sm"
-                            disabled={isPending}
-                            onClick={() => onDeliverOrder(o)}
-                            title="Xác nhận đã giao hàng thành công"
-                          >
-                            <Icon name="check" size={14} />
-                            <span>Đã giao</span>
-                          </Button>
-                        )}
-
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => onSelectOrder(o)}
-                          title="Xem chi tiết đơn"
-                        >
-                          <span>Chi tiết</span>
-                        </Button>
-
-                        <DropdownMenu
-                          placement="auto"
-                          align="right"
-                          items={menuItems}
-                          trigger={
-                            <Button
-                              variant="icon"
-                              size="sm"
-                              aria-label={`Thao tác khác cho #${o.shortCode}`}
-                              className="!w-7 !h-7 text-[var(--muted)] hover:text-[var(--fg)] hover:bg-[var(--subtle)] rounded-md cursor-pointer"
-                            >
-                              <Icon name="ellipsis" size={14} />
-                            </Button>
-                          }
+            const menuItems: DropdownMenuItem[] = [
+              {
+                key: "detail",
+                label: "Xem chi tiết",
+                icon: (
+                  <Icon
+                    name="orders"
+                    size={14}
+                    className="text-[var(--muted)]"
+                  />
+                ),
+                onClick: () => onSelectOrder(o),
+              },
+              ...(o.status === "CONFIRMED"
+                ? [
+                    {
+                      key: "ship",
+                      label: "Giao hàng",
+                      icon: <Icon name="truck" size={14} />,
+                      dividerBefore: true,
+                      onClick: () => onShipOrder(o),
+                    },
+                  ]
+                : []),
+              ...(o.status === "SHIPPING"
+                ? [
+                    {
+                      key: "deliver",
+                      label: "Xác nhận đã giao",
+                      icon: (
+                        <Icon
+                          name="check"
+                          size={14}
+                          className="text-[var(--ok)]"
                         />
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })
-            )}
-          </tbody>
-        </table>
-      </div>
+                      ),
+                      dividerBefore: true,
+                      onClick: () => onDeliverOrder(o),
+                    },
+                  ]
+                : []),
+            ];
+
+            return (
+              <Table.Row
+                key={o.id}
+                id={o.id}
+                onClick={() => onSelectOrder(o)}
+                className="cursor-pointer"
+              >
+                <Table.Cell
+                  type="select"
+                  itemId={o.id}
+                  ariaLabel={`Chọn đơn hàng #${o.shortCode}`}
+                />
+                <Table.Cell className="font-mono font-medium text-[var(--fg)]">
+                  #{o.shortCode}
+                </Table.Cell>
+                <Table.Cell>
+                  <div>
+                    <p className="font-semibold text-[var(--fg)]">
+                      {o.customerName}
+                    </p>
+                    {o.customerPhone && (
+                      <p className="text-[11px] text-[var(--muted)]">
+                        {o.customerPhone}
+                      </p>
+                    )}
+                  </div>
+                </Table.Cell>
+                <Table.Cell>
+                  <div className="max-w-[220px]">
+                    <p className="truncate text-[var(--fg)] font-medium">
+                      {primaryItem?.name || "Chi tiết đơn hàng"}
+                    </p>
+                    <p className="text-[11px] text-[var(--muted)]">
+                      {itemCount} sản phẩm
+                    </p>
+                  </div>
+                </Table.Cell>
+                <Table.Cell className="text-right font-medium text-[var(--fg)] whitespace-nowrap tabular-nums">
+                  {formatCurrency(o.totalAmount)}
+                </Table.Cell>
+                <Table.Cell className="whitespace-nowrap">
+                  <span className="text-[11px] text-[var(--muted)] font-medium">
+                    {PAYMENT_LABELS[o.paymentMethod] || o.paymentMethod}
+                  </span>
+                </Table.Cell>
+                <Table.Cell className="whitespace-nowrap">
+                  <OrderStatusBadge status={o.status} />
+                </Table.Cell>
+                <Table.Cell className="text-[var(--muted)] whitespace-nowrap tabular-nums">
+                  {formatDate(o.createdAt)}
+                </Table.Cell>
+
+                {/* Actions Menu */}
+                <Table.Cell
+                  className="text-right"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <div className="inline-flex items-center gap-1">
+                    {o.status === "CONFIRMED" && (
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        disabled={isPending}
+                        onClick={() => onShipOrder(o)}
+                        title="Chuyển sang đang giao"
+                      >
+                        <Icon name="truck" size={14} />
+                        <span>Giao hàng</span>
+                      </Button>
+                    )}
+
+                    {o.status === "SHIPPING" && (
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        disabled={isPending}
+                        onClick={() => onDeliverOrder(o)}
+                        title="Xác nhận đã giao hàng thành công"
+                      >
+                        <Icon name="check" size={14} />
+                        <span>Đã giao</span>
+                      </Button>
+                    )}
+
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => onSelectOrder(o)}
+                      title="Xem chi tiết đơn"
+                    >
+                      <span>Chi tiết</span>
+                    </Button>
+
+                    <DropdownMenu
+                      placement="auto"
+                      align="right"
+                      items={menuItems}
+                      trigger={
+                        <Button
+                          variant="icon"
+                          size="sm"
+                          aria-label={`Thao tác khác cho #${o.shortCode}`}
+                          className="!w-7 !h-7 text-[var(--muted)] hover:text-[var(--fg)] hover:bg-[var(--subtle)] rounded-md cursor-pointer"
+                        >
+                          <Icon name="ellipsis" size={14} />
+                        </Button>
+                      }
+                    />
+                  </div>
+                </Table.Cell>
+              </Table.Row>
+            );
+          }}
+        </Table.Body>
+      </Table.Container>
 
       {/* Pagination Footer */}
       <Pagination
         page={page}
         limit={limit}
         total={total}
-        onPageChange={(next) => {
-          setSelectedIds([]);
-          onPageChange(next);
-        }}
-        onLimitChange={(next) => {
-          setSelectedIds([]);
-          onLimitChange(next);
-        }}
+        onPageChange={onPageChange}
+        onLimitChange={onLimitChange}
       />
-    </div>
+    </Table>
   );
 }

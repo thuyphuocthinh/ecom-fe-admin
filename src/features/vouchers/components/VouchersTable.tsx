@@ -3,10 +3,10 @@ import { toast } from "sonner";
 import { Icon } from "@/components/common/Icon";
 import {
   Button,
-  Checkbox,
   ConfirmDialog,
   DropdownMenu,
   Pagination,
+  Table,
   type DropdownMenuItem,
 } from "@/components/ui";
 import { formatCurrency, formatDate, formatNumber } from "@/utils/format";
@@ -39,29 +39,7 @@ export function VouchersTable({
   onPageChange,
   onLimitChange,
 }: VouchersTableProps) {
-  const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [voucherToDelete, setVoucherToDelete] = useState<Voucher | null>(null);
-
-  const allSelected =
-    vouchers.length > 0 &&
-    selectedIds.length === vouchers.length;
-
-  const isIndeterminate =
-    selectedIds.length > 0 && selectedIds.length < vouchers.length;
-
-  const toggleSelectAll = () => {
-    if (allSelected) {
-      setSelectedIds([]);
-    } else {
-      setSelectedIds(vouchers.map((v) => v.id));
-    }
-  };
-
-  const toggleSelectRow = (id: string) => {
-    setSelectedIds((prev) =>
-      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
-    );
-  };
 
   const handleCopyCode = async (code: string) => {
     try {
@@ -108,239 +86,202 @@ export function VouchersTable({
   };
 
   return (
-    <div className="rounded-xl border border-[var(--line)] bg-[var(--surface)] text-[var(--fg)] shadow-xs">
+    <Table items={vouchers} key={`${page}-${limit}`}>
       {/* Bulk Action Toolbar */}
-      {selectedIds.length > 0 && (
-        <div className="flex items-center justify-between px-3 py-2 bg-[var(--subtle)] border-b border-[var(--line)] text-xs">
-          <span className="font-medium text-[var(--fg)]">
-            Đã chọn <strong className="text-[var(--accent)]">{selectedIds.length}</strong> voucher
-          </span>
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            onClick={() => setSelectedIds([])}
-            className="text-xs !py-1 !px-2 cursor-pointer"
-          >
-            Bỏ chọn
-          </Button>
-        </div>
-      )}
+      <Table.BulkBar>
+        {({ selectedCount, clearSelection }) => (
+          <>
+            <span className="font-medium text-[var(--fg)]">
+              Đã chọn <strong className="text-[var(--accent)]">{selectedCount}</strong> voucher
+            </span>
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={clearSelection}
+              className="text-xs !py-1 !px-2 cursor-pointer"
+            >
+              Bỏ chọn
+            </Button>
+          </>
+        )}
+      </Table.BulkBar>
 
       {/* Table Container */}
-      <div className="overflow-x-auto">
-        <table className="w-full text-left text-xs border-collapse">
-          <thead>
-            <tr className="border-b border-[var(--line)] bg-[var(--subtle)] text-[var(--muted)] font-medium">
-              <th className="py-2.5 px-3 w-10 text-center">
-                <Checkbox
-                  checked={allSelected}
-                  indeterminate={isIndeterminate}
-                  onChange={toggleSelectAll}
-                  aria-label="Chọn tất cả voucher"
+      <Table.Container>
+        <Table.Header>
+          <Table.Head type="select" ariaLabel="Chọn tất cả voucher" />
+          <Table.Head className="font-semibold text-[var(--fg)]">
+            Mã & Chiến dịch
+          </Table.Head>
+          <Table.Head>Mức giảm</Table.Head>
+          <Table.Head>Điều kiện áp dụng</Table.Head>
+          <Table.Head>Lượt dùng</Table.Head>
+          <Table.Head>Thời hạn</Table.Head>
+          <Table.Head>Trạng thái</Table.Head>
+          <Table.Head className="text-right">Thao tác</Table.Head>
+        </Table.Header>
+
+        <Table.Body
+          isLoading={isLoading}
+          loadingMessage="Đang tải danh sách voucher…"
+          emptyMessage="Không tìm thấy voucher nào phù hợp."
+          colSpan={8}
+        >
+          {(v: Voucher) => {
+            const percentUsed =
+              v.usageLimit > 0
+                ? Math.min(100, Math.round((v.usedCount / v.usageLimit) * 100))
+                : 0;
+
+            const menuItems: DropdownMenuItem[] = [
+              {
+                key: "edit",
+                label: "Chỉnh sửa thông tin",
+                icon: <Icon name="pencil" size={13} className="text-[var(--muted)]" />,
+                onClick: () => onEditVoucher(v),
+              },
+              {
+                key: "copy",
+                label: "Sao chép mã voucher",
+                icon: <Icon name="download" size={13} className="text-[var(--muted)]" />,
+                onClick: () => handleCopyCode(v.code),
+              },
+              {
+                key: "toggle",
+                label:
+                  v.status === "DISABLED"
+                    ? "Kích hoạt áp dụng"
+                    : "Tạm ngưng voucher",
+                icon: (
+                  <Icon
+                    name={v.status === "DISABLED" ? "check" : "x"}
+                    size={13}
+                    className={v.status === "DISABLED" ? "text-[var(--ok)]" : "text-[var(--muted)]"}
+                  />
+                ),
+                dividerBefore: true,
+                onClick: () => onToggleStatus(v),
+              },
+              {
+                key: "delete",
+                label: "Xóa voucher",
+                icon: <Icon name="trash" size={13} />,
+                danger: true,
+                dividerBefore: true,
+                onClick: () => setVoucherToDelete(v),
+              },
+            ];
+
+            return (
+              <Table.Row key={v.id} id={v.id}>
+                {/* Checkbox */}
+                <Table.Cell
+                  type="select"
+                  itemId={v.id}
+                  ariaLabel={`Chọn voucher ${v.code}`}
                 />
-              </th>
-              <th className="py-2.5 px-3 font-semibold text-[var(--fg)]">
-                Mã & Chiến dịch
-              </th>
-              <th className="py-2.5 px-3">Mức giảm</th>
-              <th className="py-2.5 px-3">Điều kiện áp dụng</th>
-              <th className="py-2.5 px-3">Lượt dùng</th>
-              <th className="py-2.5 px-3">Thời hạn</th>
-              <th className="py-2.5 px-3">Trạng thái</th>
-              <th className="py-2.5 px-3 text-right">Thao tác</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-[var(--line)]">
-            {isLoading ? (
-              <tr>
-                <td
-                  colSpan={8}
-                  className="py-12 text-center text-xs text-[var(--muted)]"
-                >
-                  Đang tải danh sách voucher…
-                </td>
-              </tr>
-            ) : vouchers.length === 0 ? (
-              <tr>
-                <td
-                  colSpan={8}
-                  className="py-12 text-center text-xs text-[var(--muted)]"
-                >
-                  Không tìm thấy voucher nào phù hợp.
-                </td>
-              </tr>
-            ) : (
-              vouchers.map((v) => {
-                const isSelected = selectedIds.includes(v.id);
-                const percentUsed =
-                  v.usageLimit > 0
-                    ? Math.min(100, Math.round((v.usedCount / v.usageLimit) * 100))
-                    : 0;
 
-                const menuItems: DropdownMenuItem[] = [
-                  {
-                    key: "edit",
-                    label: "Chỉnh sửa thông tin",
-                    icon: <Icon name="pencil" size={13} className="text-[var(--muted)]" />,
-                    onClick: () => onEditVoucher(v),
-                  },
-                  {
-                    key: "copy",
-                    label: "Sao chép mã voucher",
-                    icon: <Icon name="download" size={13} className="text-[var(--muted)]" />,
-                    onClick: () => handleCopyCode(v.code),
-                  },
-                  {
-                    key: "toggle",
-                    label:
-                      v.status === "DISABLED"
-                        ? "Kích hoạt áp dụng"
-                        : "Tạm ngưng voucher",
-                    icon: (
-                      <Icon
-                        name={v.status === "DISABLED" ? "check" : "x"}
-                        size={13}
-                        className={v.status === "DISABLED" ? "text-[var(--ok)]" : "text-[var(--muted)]"}
-                      />
-                    ),
-                    dividerBefore: true,
-                    onClick: () => onToggleStatus(v),
-                  },
-                  {
-                    key: "delete",
-                    label: "Xóa voucher",
-                    icon: <Icon name="trash" size={13} />,
-                    danger: true,
-                    dividerBefore: true,
-                    onClick: () => setVoucherToDelete(v),
-                  },
-                ];
+                {/* Code & Campaign Name */}
+                <Table.Cell>
+                  <div className="flex items-center gap-2">
+                    <span className="font-mono font-bold text-[13px] text-[var(--fg)] tracking-wide bg-[var(--subtle)] px-2 py-0.5 rounded border border-[var(--line)]">
+                      {v.code}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => handleCopyCode(v.code)}
+                      title="Sao chép mã"
+                      aria-label={`Sao chép mã ${v.code}`}
+                      className="text-[var(--muted)] hover:text-[var(--fg)] p-1 rounded hover:bg-[var(--subtle)] cursor-pointer transition-colors"
+                    >
+                      <Icon name="download" size={12} />
+                    </button>
+                  </div>
+                  <p className="font-medium text-[var(--fg)] text-xs mt-1 truncate max-w-[200px]">
+                    {v.name}
+                  </p>
+                </Table.Cell>
 
-                return (
-                  <tr
-                    key={v.id}
-                    className={`hover:bg-[var(--subtle)] transition-colors ${
-                      isSelected ? "bg-[var(--accent-soft)]/40" : ""
-                    }`}
-                  >
-                    {/* Checkbox */}
-                    <td className="py-2.5 px-3 text-center">
-                      <Checkbox
-                        checked={isSelected}
-                        onChange={() => toggleSelectRow(v.id)}
-                        aria-label={`Chọn voucher ${v.code}`}
-                      />
-                    </td>
+                {/* Discount Value */}
+                <Table.Cell className="whitespace-nowrap">
+                  {getDiscountDisplay(v)}
+                </Table.Cell>
 
-                    {/* Code & Campaign Name */}
-                    <td className="py-2.5 px-3">
-                      <div className="flex items-center gap-2">
-                        <span className="font-mono font-bold text-[13px] text-[var(--fg)] tracking-wide bg-[var(--subtle)] px-2 py-0.5 rounded border border-[var(--line)]">
-                          {v.code}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => handleCopyCode(v.code)}
-                          title="Sao chép mã"
-                          aria-label={`Sao chép mã ${v.code}`}
-                          className="text-[var(--muted)] hover:text-[var(--fg)] p-1 rounded hover:bg-[var(--subtle)] cursor-pointer transition-colors"
-                        >
-                          <Icon name="download" size={12} />
-                        </button>
-                      </div>
-                      <p className="font-medium text-[var(--fg)] text-xs mt-1 truncate max-w-[200px]">
-                        {v.name}
-                      </p>
-                    </td>
+                {/* Condition */}
+                <Table.Cell className="whitespace-nowrap">
+                  <p className="text-[var(--fg)] font-medium">
+                    Đơn từ {formatCurrency(v.minOrderValue)}
+                  </p>
+                </Table.Cell>
 
-                    {/* Discount Value */}
-                    <td className="py-2.5 px-3 whitespace-nowrap">
-                      {getDiscountDisplay(v)}
-                    </td>
+                {/* Usage Progress */}
+                <Table.Cell className="whitespace-nowrap min-w-[130px]">
+                  <div className="flex items-center justify-between text-[11px] mb-1">
+                    <span className="font-medium text-[var(--fg)] tabular-nums">
+                      {formatNumber(v.usedCount)} / {formatNumber(v.usageLimit)}
+                    </span>
+                    <span className="text-[var(--muted)] tabular-nums">
+                      {percentUsed}%
+                    </span>
+                  </div>
+                  <div className="w-full bg-[var(--subtle)] h-1.5 rounded-full overflow-hidden border border-[var(--line)]">
+                    <div
+                      className={`h-full transition-all duration-300 ${
+                        percentUsed >= 95
+                          ? "bg-[var(--bad)]"
+                          : percentUsed >= 75
+                            ? "bg-[var(--warn)]"
+                            : "bg-[var(--accent)]"
+                      }`}
+                      style={{ width: `${percentUsed}%` }}
+                    />
+                  </div>
+                </Table.Cell>
 
-                    {/* Condition */}
-                    <td className="py-2.5 px-3 whitespace-nowrap">
-                      <p className="text-[var(--fg)] font-medium">
-                        Đơn từ {formatCurrency(v.minOrderValue)}
-                      </p>
-                    </td>
+                {/* Date Range */}
+                <Table.Cell className="whitespace-nowrap tabular-nums text-[var(--muted)] text-[11px]">
+                  <p>{formatDate(v.startDate)}</p>
+                  <p>đến {formatDate(v.endDate)}</p>
+                </Table.Cell>
 
-                    {/* Usage Progress */}
-                    <td className="py-2.5 px-3 whitespace-nowrap min-w-[130px]">
-                      <div className="flex items-center justify-between text-[11px] mb-1">
-                        <span className="font-medium text-[var(--fg)] tabular-nums">
-                          {formatNumber(v.usedCount)} / {formatNumber(v.usageLimit)}
-                        </span>
-                        <span className="text-[var(--muted)] tabular-nums">
-                          {percentUsed}%
-                        </span>
-                      </div>
-                      <div className="w-full bg-[var(--subtle)] h-1.5 rounded-full overflow-hidden border border-[var(--line)]">
-                        <div
-                          className={`h-full transition-all duration-300 ${
-                            percentUsed >= 95
-                              ? "bg-[var(--bad)]"
-                              : percentUsed >= 75
-                                ? "bg-[var(--warn)]"
-                                : "bg-[var(--accent)]"
-                          }`}
-                          style={{ width: `${percentUsed}%` }}
-                        />
-                      </div>
-                    </td>
+                {/* Status Badge */}
+                <Table.Cell className="whitespace-nowrap">
+                  <VoucherStatusBadge status={v.status} />
+                </Table.Cell>
 
-                    {/* Date Range */}
-                    <td className="py-2.5 px-3 whitespace-nowrap tabular-nums text-[var(--muted)] text-[11px]">
-                      <p>{formatDate(v.startDate)}</p>
-                      <p>đến {formatDate(v.endDate)}</p>
-                    </td>
-
-                    {/* Status Badge */}
-                    <td className="py-2.5 px-3 whitespace-nowrap">
-                      <VoucherStatusBadge status={v.status} />
-                    </td>
-
-                    {/* Row Actions Menu */}
-                    <td className="py-2.5 px-3 text-right">
-                      <DropdownMenu
-                        placement="auto"
-                        align="right"
-                        items={menuItems}
-                        trigger={
-                          <Button
-                            type="button"
-                            variant="icon"
-                            size="sm"
-                            aria-label={`Thao tác cho voucher ${v.code}`}
-                            className="!w-7 !h-7 text-[var(--muted)] hover:text-[var(--fg)] hover:bg-[var(--subtle)] rounded-md cursor-pointer"
-                          >
-                            <Icon name="ellipsis" size={14} />
-                          </Button>
-                        }
-                      />
-                    </td>
-                  </tr>
-                );
-              })
-            )}
-          </tbody>
-        </table>
-      </div>
+                {/* Row Actions Menu */}
+                <Table.Cell className="text-right">
+                  <DropdownMenu
+                    placement="auto"
+                    align="right"
+                    items={menuItems}
+                    trigger={
+                      <Button
+                        type="button"
+                        variant="icon"
+                        size="sm"
+                        aria-label={`Thao tác cho voucher ${v.code}`}
+                        className="!w-7 !h-7 text-[var(--muted)] hover:text-[var(--fg)] hover:bg-[var(--subtle)] rounded-md cursor-pointer"
+                      >
+                        <Icon name="ellipsis" size={14} />
+                      </Button>
+                    }
+                  />
+                </Table.Cell>
+              </Table.Row>
+            );
+          }}
+        </Table.Body>
+      </Table.Container>
 
       {/* Pagination Footer */}
       <Pagination
         page={page}
         limit={limit}
         total={total}
-        onPageChange={(next) => {
-          setSelectedIds([]);
-          onPageChange(next);
-        }}
-        onLimitChange={(next) => {
-          setSelectedIds([]);
-          onLimitChange(next);
-        }}
+        onPageChange={onPageChange}
+        onLimitChange={onLimitChange}
       />
 
       {/* Delete Confirmation Dialog */}
@@ -363,6 +304,6 @@ export function VouchersTable({
           ) : undefined
         }
       />
-    </div>
+    </Table>
   );
 }
