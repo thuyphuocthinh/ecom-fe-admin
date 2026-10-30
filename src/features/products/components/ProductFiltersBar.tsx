@@ -1,5 +1,5 @@
 import { Icon } from "@/components/common/Icon";
-import { Input, Select } from "@/components/ui";
+import { DebouncedSearchInput, Select } from "@/components/ui";
 import type { CategoryOption } from "../types/product.types";
 
 export interface ProductFiltersBarProps {
@@ -73,10 +73,9 @@ export function ProductFiltersBar({
       <div className="flex flex-wrap items-center justify-between gap-2.5">
         <div className="flex flex-wrap items-center gap-2 flex-1 min-w-[280px]">
           {/* Search Input */}
-          <Input
-            type="search"
+          <DebouncedSearchInput
             value={searchQuery}
-            onChange={(e) => onSearchChange(e.target.value)}
+            onSearch={onSearchChange}
             placeholder="Tìm tên sản phẩm hoặc mã SKU…"
             aria-label="Tìm kiếm sản phẩm"
             leftIcon={<Icon name="search" size={16} />}

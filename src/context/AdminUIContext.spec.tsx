@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import { renderHook, act } from "@testing-library/react";
-import { AdminUIProvider, useAdminUI } from "./AdminUIContext";
+import { AdminUIProvider, useAdminUI, useCommandPalette } from "./AdminUIContext";
 
 describe("AdminUIContext", () => {
   beforeEach(() => {
@@ -63,5 +63,32 @@ describe("AdminUIContext", () => {
     expect(result.current.density).toBe("compact");
     expect(localStorage.getItem("ecom_admin_density")).toBe("compact");
     expect(document.documentElement.style.getPropertyValue("--row-y")).toBe("6px");
+  });
+
+  it("isolates CommandPalette state so toggling cmd does not mutate useAdminUI reference", () => {
+    let adminUIRef: ReturnType<typeof useAdminUI> | undefined;
+
+    const { result: adminUIResult } = renderHook(
+      () => {
+        const val = useAdminUI();
+        adminUIRef = val;
+        return val;
+      },
+      { wrapper: AdminUIProvider }
+    );
+
+    const { result: cmdResult } = renderHook(() => useCommandPalette(), {
+      wrapper: AdminUIProvider,
+    });
+
+    expect(cmdResult.current.isCmdOpen).toBe(false);
+
+    act(() => {
+      cmdResult.current.toggleCmd();
+    });
+
+    expect(cmdResult.current.isCmdOpen).toBe(true);
+    // Verifies that AdminUI context reference did not re-calculate
+    expect(adminUIResult.current).toBe(adminUIRef);
   });
 });

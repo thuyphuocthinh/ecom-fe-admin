@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, lazy, Suspense } from "react";
 import { useSearchParams } from "react-router";
 import { toast } from "sonner";
 import { Icon } from "@/components/common/Icon";
@@ -6,8 +6,6 @@ import { Button } from "@/components/ui/Button";
 import {
   ProductFiltersBar,
   ProductTable,
-  ProductDialog,
-  SkuDialog,
   useProductsQuery,
   useProductCountsQuery,
   useProductMutations,
@@ -18,14 +16,24 @@ import {
   type SkuPriceChange,
 } from "@/features/products";
 import { useCategoriesListQuery } from "@/features/categories";
-import { useDebounce } from "@/hooks/useDebounce";
+
+const ProductDialog = lazy(() =>
+  import("@/features/products/components/ProductDialog").then((m) => ({
+    default: m.ProductDialog,
+  }))
+);
+
+const SkuDialog = lazy(() =>
+  import("@/features/products/components/SkuDialog").then((m) => ({
+    default: m.SkuDialog,
+  }))
+);
 
 export function ProductsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const currentStatus = searchParams.get("status") || "";
 
   const [searchQuery, setSearchQuery] = useState("");
-  const debouncedSearch = useDebounce(searchQuery, 250);
   const [selectedCategory, setSelectedCategory] = useState("");
 
   // Dialog states
@@ -38,14 +46,14 @@ export function ProductsPage() {
   const productsQuery = useProductsQuery({
     status: currentStatus,
     categoryId: selectedCategory,
-    query: debouncedSearch,
+    query: searchQuery,
   });
   const products = useMemo(
     () => productsQuery.data?.products ?? [],
     [productsQuery.data],
   );
   const isProductsLoading = productsQuery.isLoading;
-  const searchQueryIsEmpty = debouncedSearch.trim() === "";
+  const searchQueryIsEmpty = searchQuery.trim() === "";
 
   const { data: statusCounts = { "": 0, PUBLISHED: 0, DRAFT: 0, ARCHIVED: 0 } } =
     useProductCountsQuery();
@@ -240,28 +248,36 @@ export function ProductsPage() {
       />
 
       {/* Product Create / Edit Modal Dialog */}
-      <ProductDialog
-        isOpen={isProductDialogOpen}
-        onClose={() => {
-          setIsProductDialogOpen(false);
-          setEditingProduct(null);
-        }}
-        product={editingProduct}
-        categories={categories}
-        onSubmit={handleSaveProduct}
-        isSubmitting={isMutationPending}
-      />
+      {isProductDialogOpen && (
+        <Suspense fallback={null}>
+          <ProductDialog
+            isOpen={isProductDialogOpen}
+            onClose={() => {
+              setIsProductDialogOpen(false);
+              setEditingProduct(null);
+            }}
+            product={editingProduct}
+            categories={categories}
+            onSubmit={handleSaveProduct}
+            isSubmitting={isMutationPending}
+          />
+        </Suspense>
+      )}
 
       {/* SKU Management Modal Dialog */}
-      <SkuDialog
-        isOpen={Boolean(selectedSkuProductId)}
-        onClose={() => setSelectedSkuProductId(null)}
-        product={activeSkuProduct}
-        onAddSku={handleAddSku}
-        onUpdateSkuPrice={handleUpdateSkuPrice}
-        onDeleteSku={handleDeleteSku}
-        isPending={isMutationPending}
-      />
+      {Boolean(selectedSkuProductId) && (
+        <Suspense fallback={null}>
+          <SkuDialog
+            isOpen={Boolean(selectedSkuProductId)}
+            onClose={() => setSelectedSkuProductId(null)}
+            product={activeSkuProduct}
+            onAddSku={handleAddSku}
+            onUpdateSkuPrice={handleUpdateSkuPrice}
+            onDeleteSku={handleDeleteSku}
+            isPending={isMutationPending}
+          />
+        </Suspense>
+      )}
     </div>
   );
 }

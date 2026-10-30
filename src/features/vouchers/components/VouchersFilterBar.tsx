@@ -1,4 +1,4 @@
-import { Button, Input, Select } from "@/components/ui";
+import { Button, DebouncedSearchInput, Select } from "@/components/ui";
 import { Icon } from "@/components/common/Icon";
 
 export interface VouchersFilterBarProps {
@@ -21,11 +21,10 @@ export function VouchersFilterBar({
       <div className="flex flex-1 flex-col sm:flex-row items-stretch sm:items-center gap-2 max-w-xl">
         {/* Search Input */}
         <div className="relative flex-1">
-          <Input
+          <DebouncedSearchInput
             id="voucher-search"
-            type="search"
             value={query}
-            onChange={(e) => onQueryChange(e.target.value)}
+            onSearch={onQueryChange}
             placeholder="Tìm theo mã voucher hoặc tên chiến dịch…"
             leftIcon={<Icon name="search" size={14} className="text-[var(--muted)]" />}
             className="w-full"

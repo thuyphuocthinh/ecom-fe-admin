@@ -15,7 +15,6 @@ import {
   type InventoryStatusFilter,
 } from "@/features/inventory";
 
-import { useDebounce } from "@/hooks/useDebounce";
 import { usePagination } from "@/hooks/usePagination";
 
 export function InventoryPage() {
@@ -23,14 +22,13 @@ export function InventoryPage() {
   const currentStatus = (searchParams.get("status") || "") as InventoryStatusFilter;
 
   const [searchQuery, setSearchQuery] = useState("");
-  const debouncedSearch = useDebounce(searchQuery, 250);
   const [adjustItem, setAdjustItem] = useState<InventoryItem | null>(null);
 
   // Queries
-  const pagination = usePagination(JSON.stringify([currentStatus, debouncedSearch]));
+  const pagination = usePagination(JSON.stringify([currentStatus, searchQuery]));
   const { data: itemsPage, isLoading } = useInventoryQuery({
     status: currentStatus,
-    query: debouncedSearch,
+    query: searchQuery,
     page: pagination.page,
     limit: pagination.limit,
   });

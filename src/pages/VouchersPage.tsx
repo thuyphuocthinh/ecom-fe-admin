@@ -1,6 +1,5 @@
 import { useState, useEffect } from "react";
 import { useSearchParams } from "react-router";
-import { useDebounce } from "@/hooks/useDebounce";
 import { usePagination } from "@/hooks/usePagination";
 import {
   VoucherKpiCards,
@@ -29,18 +28,17 @@ export function VouchersPage() {
   const currentDiscountType = searchParams.get("discountType") || "";
 
   const [searchQuery, setSearchQuery] = useState(searchParams.get("q") || "");
-  const debouncedSearch = useDebounce(searchQuery, 250);
 
   // Synchronize debounced search query with URL search params (?q=...)
   useEffect(() => {
     const currentQ = searchParams.get("q") || "";
-    if (currentQ === debouncedSearch) return;
+    if (currentQ === searchQuery) return;
 
     setSearchParams(
       (prev) => {
         const next = new URLSearchParams(prev);
-        if (debouncedSearch) {
-          next.set("q", debouncedSearch);
+        if (searchQuery) {
+          next.set("q", searchQuery);
         } else {
           next.delete("q");
         }
@@ -48,7 +46,7 @@ export function VouchersPage() {
       },
       { replace: true }
     );
-  }, [debouncedSearch, searchParams, setSearchParams]);
+  }, [searchQuery, searchParams, setSearchParams]);
 
   // Dialog State
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -56,12 +54,12 @@ export function VouchersPage() {
 
   // Queries
   const pagination = usePagination(
-    JSON.stringify([currentStatus, currentDiscountType, debouncedSearch]),
+    JSON.stringify([currentStatus, currentDiscountType, searchQuery]),
   );
   const { data: vouchersPage, isLoading: isVouchersLoading } = useVouchersQuery({
     status: currentStatus,
     discountType: currentDiscountType,
-    query: debouncedSearch,
+    query: searchQuery,
     page: pagination.page,
     limit: pagination.limit,
   });

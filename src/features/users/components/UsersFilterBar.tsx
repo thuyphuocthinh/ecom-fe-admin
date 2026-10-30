@@ -1,5 +1,5 @@
 import { Icon } from "@/components/common/Icon";
-import { Input } from "@/components/ui";
+import { DebouncedSearchInput } from "@/components/ui";
 
 export interface UsersFilterBarProps {
   currentStatus: string;
@@ -63,10 +63,9 @@ export function UsersFilterBar({
 
       {/* Search Bar */}
       <div className="flex flex-wrap items-center gap-2.5">
-        <Input
-          type="search"
+        <DebouncedSearchInput
           value={searchQuery}
-          onChange={(e) => onSearchChange(e.target.value)}
+          onSearch={onSearchChange}
           placeholder="Tìm theo tên, email, SĐT…"
           aria-label="Tìm kiếm người dùng"
           leftIcon={<Icon name="search" size={16} />}

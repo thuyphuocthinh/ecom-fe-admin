@@ -1,4 +1,17 @@
-import React, { createContext, useContext, useEffect, useState, useCallback, useMemo } from "react";
+import React, {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  useCallback,
+  useMemo,
+} from "react";
+import {
+  CommandPaletteProvider,
+  useCommandPalette,
+} from "./CommandPaletteContext";
+
+export { CommandPaletteProvider, useCommandPalette };
 
 export type ThemeMode = "light" | "dark" | "system";
 export type TableDensity = "comfortable" | "compact";
@@ -10,9 +23,6 @@ interface AdminUIContextType {
   setTheme: (t: ThemeMode) => void;
   density: TableDensity;
   setDensity: (d: TableDensity) => void;
-  isCmdOpen: boolean;
-  setIsCmdOpen: (open: boolean) => void;
-  toggleCmd: () => void;
 }
 
 const AdminUIContext = createContext<AdminUIContextType | undefined>(undefined);
@@ -27,10 +37,11 @@ export function AdminUIProvider({ children }: { children: React.ReactNode }) {
   });
 
   const [density, setDensityState] = useState<TableDensity>(() => {
-    return (localStorage.getItem("ecom_admin_density") as TableDensity) || "comfortable";
+    return (
+      (localStorage.getItem("ecom_admin_density") as TableDensity) ||
+      "comfortable"
+    );
   });
-
-  const [isCmdOpen, setIsCmdOpen] = useState(false);
 
   const toggleSidebar = useCallback((force?: boolean) => {
     setIsCollapsed((prev) => {
@@ -50,16 +61,13 @@ export function AdminUIProvider({ children }: { children: React.ReactNode }) {
     localStorage.setItem("ecom_admin_density", d);
   }, []);
 
-  const toggleCmd = useCallback(() => {
-    setIsCmdOpen((prev) => !prev);
-  }, []);
-
   // Sync theme to HTML root element
   useEffect(() => {
     const root = document.documentElement;
     const isDark =
       theme === "dark" ||
-      (theme === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+      (theme === "system" &&
+        window.matchMedia("(prefers-color-scheme: dark)").matches);
 
     if (isDark) {
       root.classList.add("dark");
@@ -76,22 +84,14 @@ export function AdminUIProvider({ children }: { children: React.ReactNode }) {
     root.style.setProperty("--row-y", density === "compact" ? "6px" : "10px");
   }, [density]);
 
-  // Global keyboard shortcuts
+  // Global keyboard shortcuts for layout (e.g. sidebar)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      // Ignore if user is typing in form controls
       const target = e.target as HTMLElement;
       const isInput =
         target.tagName === "INPUT" ||
         target.tagName === "TEXTAREA" ||
         target.isContentEditable;
-
-      // Ctrl + K / Cmd + K for Command Palette
-      if ((e.ctrlKey || e.metaKey) && (e.key === "k" || e.key === "K")) {
-        e.preventDefault();
-        setIsCmdOpen((prev) => !prev);
-        return;
-      }
 
       // [ key for Sidebar toggle (when not typing in inputs)
       if (e.key === "[" && !isInput && !e.ctrlKey && !e.metaKey && !e.altKey) {
@@ -102,7 +102,7 @@ export function AdminUIProvider({ children }: { children: React.ReactNode }) {
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, []);
+  }, [toggleSidebar]);
 
   const value = useMemo<AdminUIContextType>(
     () => ({
@@ -112,26 +112,13 @@ export function AdminUIProvider({ children }: { children: React.ReactNode }) {
       setTheme,
       density,
       setDensity,
-      isCmdOpen,
-      setIsCmdOpen,
-      toggleCmd,
     }),
-    [
-      isCollapsed,
-      toggleSidebar,
-      theme,
-      setTheme,
-      density,
-      setDensity,
-      isCmdOpen,
-      setIsCmdOpen,
-      toggleCmd,
-    ]
+    [isCollapsed, toggleSidebar, theme, setTheme, density, setDensity]
   );
 
   return (
     <AdminUIContext.Provider value={value}>
-      {children}
+      <CommandPaletteProvider>{children}</CommandPaletteProvider>
     </AdminUIContext.Provider>
   );
 }

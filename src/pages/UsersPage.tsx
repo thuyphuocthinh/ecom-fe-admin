@@ -10,7 +10,6 @@ import {
   type User,
 } from "@/features/users";
 
-import { useDebounce } from "@/hooks/useDebounce";
 import { usePagination } from "@/hooks/usePagination";
 
 export function UsersPage() {
@@ -19,7 +18,6 @@ export function UsersPage() {
   const currentStatus = searchParams.get("status") || "";
 
   const [searchQuery, setSearchQuery] = useState("");
-  const debouncedSearch = useDebounce(searchQuery, 250);
 
   // Modal confirm target
   const [suspendTarget, setSuspendTarget] = useState<{
@@ -28,10 +26,10 @@ export function UsersPage() {
   } | null>(null);
 
   // Queries
-  const pagination = usePagination(JSON.stringify([currentStatus, debouncedSearch]));
+  const pagination = usePagination(JSON.stringify([currentStatus, searchQuery]));
   const { data: usersPage, isLoading } = useUsersQuery({
     status: currentStatus,
-    query: debouncedSearch,
+    query: searchQuery,
     page: pagination.page,
     limit: pagination.limit,
   });

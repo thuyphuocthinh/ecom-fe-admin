@@ -1,5 +1,5 @@
 import { Icon } from "@/components/common/Icon";
-import { Input, Select } from "@/components/ui";
+import { DebouncedSearchInput, Select } from "@/components/ui";
 import {
   ORDER_STATUSES,
   PAYMENT_LABELS,
@@ -81,10 +81,9 @@ export function OrdersFilterBar({
       {/* Filter Controls Row */}
       <div className="flex flex-wrap items-center gap-2.5">
         {/* Search Input */}
-        <Input
-          type="search"
+        <DebouncedSearchInput
           value={searchQuery}
-          onChange={(e) => onSearchChange(e.target.value)}
+          onSearch={onSearchChange}
           placeholder="Tìm theo mã đơn, tên khách, SĐT…"
           aria-label="Tìm kiếm đơn hàng"
           leftIcon={<Icon name="search" size={16} />}

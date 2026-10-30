@@ -1,6 +1,7 @@
 export * from "./Button";
 export * from "./Badge";
 export * from "./Input";
+export * from "./DebouncedSearchInput";
 export * from "./Select";
 export * from "./Textarea";
 export * from "./Checkbox";

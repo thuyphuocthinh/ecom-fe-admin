@@ -2,11 +2,13 @@ import { useState, useRef, useEffect } from "react";
 import { Icon } from "@/components/common/Icon";
 import { Badge } from "@/components/ui";
 import { useAdminUI } from "@/context/AdminUIContext";
+import { useCommandPalette } from "@/context/CommandPaletteContext";
 import { useAuth } from "@/features/auth/context/AuthContext";
 import { Breadcrumbs } from "./Breadcrumbs";
 
 export function Header() {
-  const { toggleSidebar, isCollapsed, toggleCmd, theme, setTheme } = useAdminUI();
+  const { toggleSidebar, isCollapsed, theme, setTheme } = useAdminUI();
+  const { toggleCmd } = useCommandPalette();
   const { user, logout } = useAuth();
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const profileRef = useRef<HTMLDivElement>(null);

@@ -2,11 +2,11 @@ import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
-import { AdminUIProvider, useAdminUI } from "@/context/AdminUIContext";
+import { AdminUIProvider, useCommandPalette } from "@/context/AdminUIContext";
 import { CommandPalette } from "./CommandPalette";
 
 function TriggerComponent() {
-  const { toggleCmd } = useAdminUI();
+  const { toggleCmd } = useCommandPalette();
   return <button onClick={toggleCmd}>Open Command Palette</button>;
 }
 

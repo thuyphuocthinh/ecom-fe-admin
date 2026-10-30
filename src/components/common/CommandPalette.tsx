@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { Icon, type IconName } from "@/components/common/Icon";
 import { Input } from "@/components/ui";
-import { useAdminUI } from "@/context/AdminUIContext";
+import { useCommandPalette } from "@/context/CommandPaletteContext";
 
 interface NavCommand {
   id: string;
@@ -23,7 +23,7 @@ const COMMANDS: NavCommand[] = [
 ];
 
 export function CommandPalette() {
-  const { isCmdOpen, setIsCmdOpen } = useAdminUI();
+  const { isCmdOpen, setIsCmdOpen } = useCommandPalette();
   const [query, setQuery] = useState("");
   const [selectedIndex, setSelectedIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);

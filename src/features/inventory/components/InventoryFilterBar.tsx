@@ -1,5 +1,5 @@
 import { Icon } from "@/components/common/Icon";
-import { Input } from "@/components/ui";
+import { DebouncedSearchInput } from "@/components/ui";
 import type { InventoryStatusFilter } from "../types/inventory.types";
 
 export interface InventoryFilterBarProps {
@@ -78,17 +78,14 @@ export function InventoryFilterBar({
       </div>
 
       {/* Search Input */}
-      <div className="relative w-full sm:w-72">
-        <Input
-          type="search"
-          value={searchQuery}
-          onChange={(e) => onSearchChange(e.target.value)}
-          placeholder="Tìm mã SKU hoặc tên sản phẩm…"
-          aria-label="Tìm tồn kho"
-          leftIcon={<Icon name="search" size={16} />}
-          containerClassName="w-full"
-        />
-      </div>
+      <DebouncedSearchInput
+        value={searchQuery}
+        onSearch={onSearchChange}
+        placeholder="Tìm mã SKU hoặc tên sản phẩm…"
+        aria-label="Tìm tồn kho"
+        leftIcon={<Icon name="search" size={16} />}
+        containerClassName="w-full sm:w-72"
+      />
     </div>
   );
 }

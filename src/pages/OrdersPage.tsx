@@ -10,7 +10,6 @@ import {
   type Order,
 } from "@/features/orders";
 
-import { useDebounce } from "@/hooks/useDebounce";
 import { usePagination } from "@/hooks/usePagination";
 
 export function OrdersPage() {
@@ -19,7 +18,6 @@ export function OrdersPage() {
 
   // "View orders" of the users page arrives with ?query=<customer name>
   const [searchQuery, setSearchQuery] = useState(searchParams.get("query") ?? "");
-  const debouncedSearch = useDebounce(searchQuery, 250);
   const [selectedPayment, setSelectedPayment] = useState("");
   const [selectedPeriod, setSelectedPeriod] = useState(0);
 
@@ -28,11 +26,11 @@ export function OrdersPage() {
 
   // Queries
   const pagination = usePagination(
-    JSON.stringify([currentStatus, debouncedSearch, selectedPayment, selectedPeriod]),
+    JSON.stringify([currentStatus, searchQuery, selectedPayment, selectedPeriod]),
   );
   const { data: ordersPage, isLoading } = useOrdersQuery({
     status: currentStatus,
-    query: debouncedSearch,
+    query: searchQuery,
     paymentMethod: selectedPayment,
     periodDays: selectedPeriod,
     page: pagination.page,
