@@ -192,6 +192,8 @@ export function ProductTable({
                         <img
                           src={p.thumbnail}
                           alt={p.name}
+                          loading="lazy"
+                          decoding="async"
                           className="w-full h-full object-cover"
                         />
                       ) : (
