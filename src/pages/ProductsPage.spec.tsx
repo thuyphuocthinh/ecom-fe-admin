@@ -64,6 +64,7 @@ function renderWithProviders() {
 
 describe("ProductsPage Integration", () => {
   beforeEach(() => {
+    window.history.pushState({}, "", "/");
     vi.restoreAllMocks();
     vi.spyOn(productService, "getProductPage").mockImplementation(async (filters) => {
       const items = filters?.query

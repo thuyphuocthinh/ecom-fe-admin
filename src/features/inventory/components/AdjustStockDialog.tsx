@@ -72,14 +72,14 @@ export function AdjustStockDialog({
           <h2 id="adjustStockTitle" className="text-sm font-semibold truncate">
             Điều chỉnh tồn kho {item.skuCode}
           </h2>
-          <button
-            type="button"
-            className="w-7 h-7 rounded-md inline-flex items-center justify-center text-[var(--muted)] hover:bg-[var(--subtle)] hover:text-[var(--fg)] cursor-pointer"
+          <Button
+            variant="icon"
+            size="sm"
             onClick={onClose}
             aria-label="Đóng"
           >
             <Icon name="x" size={16} />
-          </button>
+          </Button>
         </div>
 
         {/* Form Body */}

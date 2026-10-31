@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { useNavigate, useSearchParams } from "react-router";
+import { useState, useEffect } from "react";
+import { useNavigate } from "react-router";
 import {
   UsersFilterBar,
   UsersTable,
@@ -11,13 +11,14 @@ import {
 } from "@/features/users";
 
 import { usePagination } from "@/hooks/usePagination";
+import { useUrlFilters } from "@/hooks/useUrlFilters";
 
 export function UsersPage() {
   const navigate = useNavigate();
-  const [searchParams, setSearchParams] = useSearchParams();
-  const currentStatus = searchParams.get("status") || "";
-
-  const [searchQuery, setSearchQuery] = useState("");
+  const { filters, setFilter } = useUrlFilters<{ status: string; q: string }>({
+    defaultValues: { status: "", q: "" },
+    aliasMap: { q: ["query"] },
+  });
 
   // Modal confirm target
   const [suspendTarget, setSuspendTarget] = useState<{
@@ -26,14 +27,18 @@ export function UsersPage() {
   } | null>(null);
 
   // Queries
-  const pagination = usePagination(JSON.stringify([currentStatus, searchQuery]));
+  const pagination = usePagination(JSON.stringify([filters.status, filters.q]));
   const { data: usersPage, isLoading } = useUsersQuery({
-    status: currentStatus,
-    query: searchQuery,
+    status: filters.status,
+    query: filters.q,
     page: pagination.page,
     limit: pagination.limit,
   });
-  pagination.fit(usersPage?.totalPages);
+
+  useEffect(() => {
+    pagination.fit(usersPage?.totalPages);
+  }, [pagination.fit, usersPage?.totalPages]);
+
   const users = usersPage?.items ?? [];
 
   const {
@@ -47,10 +52,6 @@ export function UsersPage() {
   // Mutations
   const { suspendUser, reinstateUser, bulkSuspend, bulkReinstate, isPending } =
     useUserMutations();
-
-  const handleStatusChange = (status: string) => {
-    setSearchParams(status ? { status } : {});
-  };
 
   const handleRequestSuspend = (user: User) => {
     setSuspendTarget({ user });
@@ -105,11 +106,11 @@ export function UsersPage() {
 
       {/* Filter Bar */}
       <UsersFilterBar
-        currentStatus={currentStatus}
-        onStatusChange={handleStatusChange}
+        currentStatus={filters.status}
+        onStatusChange={(status) => setFilter("status", status)}
         statusCounts={statusCounts}
-        searchQuery={searchQuery}
-        onSearchChange={setSearchQuery}
+        searchQuery={filters.q}
+        onSearchChange={(q) => setFilter("q", q)}
       />
 
       {/* Users Table */}

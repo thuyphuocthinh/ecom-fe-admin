@@ -1,5 +1,4 @@
-import { useState, lazy, Suspense } from "react";
-import { useSearchParams } from "react-router";
+import { useState, useEffect, lazy, Suspense } from "react";
 import {
   OrdersFilterBar,
   OrdersTable,
@@ -10,6 +9,7 @@ import {
 } from "@/features/orders";
 
 import { usePagination } from "@/hooks/usePagination";
+import { useUrlFilters } from "@/hooks/useUrlFilters";
 
 const OrderDrawer = lazy(() =>
   import("@/features/orders/components/OrderDrawer").then((m) => ({
@@ -18,30 +18,38 @@ const OrderDrawer = lazy(() =>
 );
 
 export function OrdersPage() {
-  const [searchParams, setSearchParams] = useSearchParams();
-  const currentStatus = searchParams.get("status") || "";
-
-  // "View orders" of the users page arrives with ?query=<customer name>
-  const [searchQuery, setSearchQuery] = useState(searchParams.get("query") ?? "");
-  const [selectedPayment, setSelectedPayment] = useState("");
-  const [selectedPeriod, setSelectedPeriod] = useState(0);
+  const { filters, setFilter } = useUrlFilters({
+    defaultValues: {
+      status: "",
+      query: "",
+      payment: "",
+      period: 0,
+    },
+    aliasMap: {
+      query: ["q"],
+    },
+  });
 
   // Drawer state
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
 
   // Queries
   const pagination = usePagination(
-    JSON.stringify([currentStatus, searchQuery, selectedPayment, selectedPeriod]),
+    JSON.stringify([filters.status, filters.query, filters.payment, filters.period]),
   );
   const { data: ordersPage, isLoading } = useOrdersQuery({
-    status: currentStatus,
-    query: searchQuery,
-    paymentMethod: selectedPayment,
-    periodDays: selectedPeriod,
+    status: filters.status,
+    query: filters.query,
+    paymentMethod: filters.payment,
+    periodDays: filters.period,
     page: pagination.page,
     limit: pagination.limit,
   });
-  pagination.fit(ordersPage?.totalPages);
+
+  useEffect(() => {
+    pagination.fit(ordersPage?.totalPages);
+  }, [pagination.fit, ordersPage?.totalPages]);
+
   const orders = ordersPage?.items ?? [];
 
   const {
@@ -50,10 +58,6 @@ export function OrdersPage() {
 
   // Mutations
   const { shipOrder, deliverOrder, bulkDispatch, isPending } = useOrderMutations();
-
-  const handleStatusChange = (status: string) => {
-    setSearchParams(status ? { status } : {});
-  };
 
   const handleShipOrder = async (order: Order) => {
     await shipOrder.mutateAsync(order.id);
@@ -97,15 +101,15 @@ export function OrdersPage() {
 
       {/* Filters Bar */}
       <OrdersFilterBar
-        currentStatus={currentStatus}
-        onStatusChange={handleStatusChange}
+        currentStatus={filters.status}
+        onStatusChange={(status) => setFilter("status", status)}
         statusCounts={statusCounts}
-        searchQuery={searchQuery}
-        onSearchChange={setSearchQuery}
-        selectedPayment={selectedPayment}
-        onPaymentChange={setSelectedPayment}
-        selectedPeriod={selectedPeriod}
-        onPeriodChange={setSelectedPeriod}
+        searchQuery={filters.query}
+        onSearchChange={(query) => setFilter("query", query)}
+        selectedPayment={filters.payment}
+        onPaymentChange={(payment) => setFilter("payment", payment)}
+        selectedPeriod={filters.period}
+        onPeriodChange={(period) => setFilter("period", period)}
       />
 
       {/* Orders Table */}

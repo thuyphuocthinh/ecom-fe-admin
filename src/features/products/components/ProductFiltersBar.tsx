@@ -1,5 +1,5 @@
 import { Icon } from "@/components/common/Icon";
-import { DebouncedSearchInput, Select } from "@/components/ui";
+import { DebouncedSearchInput, Select, StatusTabs } from "@/components/ui";
 import type { CategoryOption } from "../types/product.types";
 
 export interface ProductFiltersBarProps {
@@ -33,41 +33,13 @@ export function ProductFiltersBar({
   return (
     <div className="space-y-3">
       {/* Status Tabs */}
-      <div
-        role="tablist"
-        aria-label="Lọc sản phẩm theo trạng thái"
-        className="flex items-center gap-1 border-b border-[var(--line)] overflow-x-auto"
-      >
-        {TABS.map((tab) => {
-          const isSelected = currentStatus === tab.key;
-          const count = statusCounts[tab.key] ?? 0;
-          return (
-            <button
-              key={tab.key}
-              role="tab"
-              type="button"
-              aria-selected={isSelected}
-              onClick={() => onStatusChange(tab.key)}
-              className={`relative inline-flex items-center gap-1.5 h-9 px-3 text-[13px] font-medium whitespace-nowrap transition-colors cursor-pointer ${
-                isSelected
-                  ? "text-[var(--fg)] font-semibold"
-                  : "text-[var(--muted)] hover:text-[var(--fg)]"
-              }`}
-            >
-              <span>{tab.label}</span>
-              <span className="text-xs font-mono tabular-nums text-[var(--muted)]">
-                {count}
-              </span>
-              {isSelected && (
-                <span
-                  className="absolute left-2 right-2 bottom-[-1px] h-0.5 rounded-full bg-[var(--accent)]"
-                  aria-hidden="true"
-                />
-              )}
-            </button>
-          );
-        })}
-      </div>
+      <StatusTabs
+        tabs={TABS}
+        activeKey={currentStatus}
+        onTabChange={onStatusChange}
+        getBadgeCount={(key) => statusCounts[key] ?? 0}
+        ariaLabel="Lọc sản phẩm theo trạng thái"
+      />
 
       {/* Filter Row: Search + Category + Create Action */}
       <div className="flex flex-wrap items-center justify-between gap-2.5">

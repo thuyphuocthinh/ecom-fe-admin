@@ -23,10 +23,6 @@ export interface ProductPage {
   hasMore: boolean;
 }
 
-// The generated API types (libs/api/generated) describe an attributes object, and a price that may
-// be removed, as empty objects, so the payloads below are cast to them where they are sent.
-type GeneratedObject = Record<string, never>;
-
 export function mapDtoToSku(s: SkuDto): Sku {
   return {
     id: s.id,
@@ -95,12 +91,9 @@ export const productService = {
   },
 
   async getProductById(id: string): Promise<Product> {
-    const res = await api.get<"/admin/catalog/products/{id}", ProductDto>(
-      "/admin/catalog/products/{id}",
-      {
-        params: { id },
-      }
-    );
+    const res = await api.get("/admin/catalog/products/{id}", {
+      params: { id },
+    });
 
     return mapDtoToProduct(res.data);
   },
@@ -112,40 +105,34 @@ export const productService = {
             skuCode: data.skuCode.trim().toUpperCase(),
             price: data.price,
             compareAtPrice: data.compareAtPrice,
-            attributes: attributesToRecord(data.attributes) as GeneratedObject,
+            attributes: attributesToRecord(data.attributes),
           },
         ]
       : undefined;
 
-    const res = await api.post<"/admin/catalog/products", ProductDto>(
-      "/admin/catalog/products",
-      {
-        body: {
-          name: data.name.trim(),
-          categoryId: data.categoryId,
-          thumbnail: data.thumbnail?.trim() || undefined,
-          description: data.description?.trim() || undefined,
-          skus: skusPayload,
-        },
-        idempotencyKey: createIdempotencyKey(),
-      }
-    );
+    const res = await api.post("/admin/catalog/products", {
+      body: {
+        name: data.name.trim(),
+        categoryId: data.categoryId,
+        thumbnail: data.thumbnail?.trim() || undefined,
+        description: data.description?.trim() || undefined,
+        skus: skusPayload,
+      },
+      idempotencyKey: createIdempotencyKey(),
+    });
 
     return mapDtoToProduct(res.data);
   },
 
   async updateProduct(id: string, data: Partial<ProductFormData>): Promise<Product> {
-    const res = await api.patch<"/admin/catalog/products/{id}", ProductDto>(
-      "/admin/catalog/products/{id}",
-      {
-        params: { id },
-        body: {
-          name: data.name?.trim(),
-          thumbnail: data.thumbnail?.trim() || undefined,
-          description: data.description?.trim() || undefined,
-        },
-      }
-    );
+    const res = await api.patch("/admin/catalog/products/{id}", {
+      params: { id },
+      body: {
+        name: data.name?.trim(),
+        thumbnail: data.thumbnail?.trim() || undefined,
+        description: data.description?.trim() || undefined,
+      },
+    });
 
     return mapDtoToProduct(res.data);
   },
@@ -163,20 +150,17 @@ export const productService = {
   },
 
   async addSku(productId: string, data: SkuFormData): Promise<Sku> {
-    const res = await api.post<"/admin/catalog/products/{id}/skus", SkuDto>(
-      "/admin/catalog/products/{id}/skus",
-      {
-        params: { id: productId },
-        body: {
-          skuCode: data.skuCode.trim().toUpperCase(),
-          price: data.price,
-          compareAtPrice: data.compareAtPrice,
-          barcode: data.barcode?.trim() || undefined,
-          attributes: attributesToRecord(data.attributes) as GeneratedObject,
-        },
-        idempotencyKey: createIdempotencyKey(),
-      }
-    );
+    const res = await api.post("/admin/catalog/products/{id}/skus", {
+      params: { id: productId },
+      body: {
+        skuCode: data.skuCode.trim().toUpperCase(),
+        price: data.price,
+        compareAtPrice: data.compareAtPrice,
+        barcode: data.barcode?.trim() || undefined,
+        attributes: attributesToRecord(data.attributes),
+      },
+      idempotencyKey: createIdempotencyKey(),
+    });
 
     return mapDtoToSku(res.data);
   },
@@ -187,16 +171,13 @@ export const productService = {
     skuId: string,
     change: SkuPriceChange,
   ): Promise<Sku> {
-    const res = await api.patch<"/admin/catalog/products/{id}/skus/{skuId}/price", SkuDto>(
-      "/admin/catalog/products/{id}/skus/{skuId}/price",
-      {
-        params: { id: productId, skuId },
-        body: {
-          price: change.price,
-          compareAtPrice: change.compareAtPrice as unknown as GeneratedObject | null,
-        },
-      }
-    );
+    const res = await api.patch("/admin/catalog/products/{id}/skus/{skuId}/price", {
+      params: { id: productId, skuId },
+      body: {
+        price: change.price,
+        compareAtPrice: change.compareAtPrice,
+      },
+    });
 
     return mapDtoToSku(res.data);
   },

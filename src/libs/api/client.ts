@@ -12,6 +12,7 @@ import type {
   HttpMethod,
   PageMeta,
   ResponseData,
+  UnwrapApiData,
 } from "./types";
 
 export interface ApiClientConfig {
@@ -74,7 +75,7 @@ export function createApiClient(config: ApiClientConfig = {}) {
     }
     if (reportedAt.has(error.userMessage)) return;
     reportedAt.set(error.userMessage, now);
-    for (const listener of [...errorListeners]) {
+    for (const listener of errorListeners) {
       try {
         listener(error);
       } catch {
@@ -304,7 +305,7 @@ export function createApiClient(config: ApiClientConfig = {}) {
   }
 
   function call<M extends HttpMethod>(method: M) {
-    return <P extends ApiPath<M>, T = ResponseData<P, M>>(
+    return <P extends ApiPath<M>, T = UnwrapApiData<ResponseData<P, M>>>(
       path: P,
       ...args: CallArgs<P, M>
     ): Promise<ApiResult<T>> =>

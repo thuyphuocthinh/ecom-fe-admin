@@ -15,8 +15,10 @@ export function useCategoryMutations() {
   const createMutation = useMutation({
     mutationFn: (data: CategoryFormData) => categoryService.createCategory(data),
     onSuccess: (cat) => {
-      invalidate();
       toast.success(`Đã tạo danh mục “${cat.name}”`);
+    },
+    onSettled: () => {
+      invalidate();
     },
   });
 
@@ -24,8 +26,10 @@ export function useCategoryMutations() {
     mutationFn: ({ id, name }: { id: string; name: string }) =>
       categoryService.updateCategory(id, name),
     onSuccess: (cat) => {
-      invalidate();
       toast.success(`Đã đổi tên thành “${cat.name}”`);
+    },
+    onSettled: () => {
+      invalidate();
     },
   });
 
@@ -33,16 +37,20 @@ export function useCategoryMutations() {
     mutationFn: ({ id, newParentId }: { id: string; newParentId: string | null }) =>
       categoryService.moveCategory(id, newParentId),
     onSuccess: () => {
-      invalidate();
       toast.success("Đã di chuyển danh mục thành công.");
+    },
+    onSettled: () => {
+      invalidate();
     },
   });
 
   const deleteMutation = useMutation({
     mutationFn: (id: string) => categoryService.deleteCategory(id),
     onSuccess: () => {
-      invalidate();
       toast.success("Đã xóa danh mục.");
+    },
+    onSettled: () => {
+      invalidate();
     },
   });
 

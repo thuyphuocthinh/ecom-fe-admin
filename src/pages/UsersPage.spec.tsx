@@ -61,6 +61,7 @@ function renderWithProviders() {
 
 describe("UsersPage Integration", () => {
   beforeEach(() => {
+    window.history.pushState({}, "", "/");
     vi.restoreAllMocks();
     vi.spyOn(userService, "getUsers").mockImplementation(async (filters) => {
       let list = [...MOCK_USERS];

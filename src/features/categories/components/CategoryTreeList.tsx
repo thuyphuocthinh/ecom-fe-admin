@@ -97,15 +97,17 @@ export function CategoryTreeList({
 
       {/* Category Tree Container - overflow-visible so dropdowns are not clipped */}
       <div className="rounded-xl border border-[var(--line)] bg-[var(--surface)] text-[var(--fg)] shadow-xs">
-        {isLoading ? (
+        {isLoading && (
           <div className="py-12 text-center text-xs text-[var(--muted)]">
             Đang tải cây danh mục…
           </div>
-        ) : nodes.length === 0 ? (
+        )}
+        {!isLoading && nodes.length === 0 && (
           <div className="py-12 text-center text-xs text-[var(--muted)]">
             Chưa có danh mục nào. Bắt đầu bằng nút “Thêm danh mục”.
           </div>
-        ) : (
+        )}
+        {!isLoading && nodes.length > 0 && (
           <ul className="divide-y divide-[var(--line)]">
             {visibleNodes.map((node) => {
               const isOpen = !closedIds.has(node.id);

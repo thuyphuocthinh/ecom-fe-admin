@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 
 export interface Pagination {
   page: number;
@@ -37,10 +37,13 @@ export function usePagination(
       setLimitState(next);
       setPage(1);
     },
-    fit: (totalPages) => {
-      if (totalPages !== undefined && page > totalPages) {
-        setPage(Math.max(1, totalPages));
-      }
-    },
+    fit: useCallback(
+      (totalPages: number | undefined) => {
+        if (totalPages !== undefined && totalPages > 0 && page > totalPages) {
+          setPage(Math.max(1, totalPages));
+        }
+      },
+      [page]
+    ),
   };
 }

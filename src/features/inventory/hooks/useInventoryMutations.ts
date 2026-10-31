@@ -16,8 +16,11 @@ export function useAdjustStockMutation() {
     mutationFn: ({ skuId, totalStock }) =>
       inventoryService.adjustStock(skuId, totalStock),
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.inventory.all });
       toast.success(`Đã cập nhật tồn kho ${data.skuCode} thành ${data.totalStock}`);
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.inventory.all });
+      queryClient.invalidateQueries({ queryKey: queryKeys.products.all });
     },
   });
 }

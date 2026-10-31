@@ -20,7 +20,7 @@ export interface CategoryApiResponse {
  */
 export const categoryService = {
   async getCategories(): Promise<Category[]> {
-    const res = await api.get<"/catalog/categories", CategoryApiResponse[]>("/catalog/categories");
+    const res = await api.get("/catalog/categories");
     const items = res?.data;
     if (Array.isArray(items)) {
       return items.map((c) => ({
@@ -33,16 +33,13 @@ export const categoryService = {
   },
 
   async createCategory(data: CategoryFormData): Promise<Category> {
-    const res = await api.post<"/admin/catalog/categories", CategoryApiResponse>(
-      "/admin/catalog/categories",
-      {
-        body: {
-          name: data.name.trim(),
-          parentId: data.parentId || undefined,
-        },
-        idempotencyKey: createIdempotencyKey(),
-      }
-    );
+    const res = await api.post("/admin/catalog/categories", {
+      body: {
+        name: data.name.trim(),
+        parentId: data.parentId || undefined,
+      },
+      idempotencyKey: createIdempotencyKey(),
+    });
 
     const item = res.data;
     return {
@@ -53,13 +50,10 @@ export const categoryService = {
   },
 
   async updateCategory(id: string, name: string): Promise<Category> {
-    const res = await api.patch<"/admin/catalog/categories/{id}", CategoryApiResponse>(
-      "/admin/catalog/categories/{id}",
-      {
-        params: { id },
-        body: { name: name.trim() },
-      }
-    );
+    const res = await api.patch("/admin/catalog/categories/{id}", {
+      params: { id },
+      body: { name: name.trim() },
+    });
 
     const item = res.data;
     return {
@@ -70,15 +64,12 @@ export const categoryService = {
   },
 
   async moveCategory(id: string, newParentId: string | null): Promise<Category> {
-    const res = await api.patch<"/admin/catalog/categories/{id}/move", CategoryApiResponse>(
-      "/admin/catalog/categories/{id}/move",
-      {
-        params: { id },
-        body: {
-          newParentId: (newParentId ?? null) as unknown as MoveCategoryDto["newParentId"],
-        },
-      }
-    );
+    const res = await api.patch("/admin/catalog/categories/{id}/move", {
+      params: { id },
+      body: {
+        newParentId: newParentId ?? null,
+      },
+    });
 
     const item = res.data;
     return {

@@ -1,8 +1,8 @@
 import { useMemo, useState, lazy, Suspense } from "react";
-import { useSearchParams } from "react-router";
 import { toast } from "sonner";
 import { Icon } from "@/components/common/Icon";
 import { Button } from "@/components/ui/Button";
+import { useUrlFilters } from "@/hooks/useUrlFilters";
 import {
   ProductFiltersBar,
   ProductTable,
@@ -30,11 +30,17 @@ const SkuDialog = lazy(() =>
 );
 
 export function ProductsPage() {
-  const [searchParams, setSearchParams] = useSearchParams();
-  const currentStatus = searchParams.get("status") || "";
-
-  const [searchQuery, setSearchQuery] = useState("");
-  const [selectedCategory, setSelectedCategory] = useState("");
+  const { filters, setFilter } = useUrlFilters({
+    defaultValues: {
+      status: "",
+      q: "",
+      category: "",
+    },
+    aliasMap: {
+      q: ["query"],
+      category: ["categoryId"],
+    },
+  });
 
   // Dialog states
   const [isProductDialogOpen, setIsProductDialogOpen] = useState(false);
@@ -44,16 +50,16 @@ export function ProductsPage() {
 
   // Queries
   const productsQuery = useProductsQuery({
-    status: currentStatus,
-    categoryId: selectedCategory,
-    query: searchQuery,
+    status: filters.status,
+    categoryId: filters.category,
+    query: filters.q,
   });
   const products = useMemo(
     () => productsQuery.data?.products ?? [],
     [productsQuery.data],
   );
   const isProductsLoading = productsQuery.isLoading;
-  const searchQueryIsEmpty = searchQuery.trim() === "";
+  const searchQueryIsEmpty = filters.q.trim() === "";
 
   const { data: statusCounts = { "": 0, PUBLISHED: 0, DRAFT: 0, ARCHIVED: 0 } } =
     useProductCountsQuery();
@@ -76,18 +82,6 @@ export function ProductsPage() {
     () => products.find((p) => p.id === selectedSkuProductId) || null,
     [products, selectedSkuProductId]
   );
-
-  const handleStatusChange = (status: string) => {
-    setSearchParams((prev) => {
-      const next = new URLSearchParams(prev);
-      if (status) {
-        next.set("status", status);
-      } else {
-        next.delete("status");
-      }
-      return next;
-    });
-  };
 
   const handleOpenCreateProduct = () => {
     setEditingProduct(null);
@@ -221,13 +215,13 @@ export function ProductsPage() {
 
       {/* Filter Tabs & Search Bar */}
       <ProductFiltersBar
-        currentStatus={currentStatus}
-        onStatusChange={handleStatusChange}
+        currentStatus={filters.status}
+        onStatusChange={(status) => setFilter("status", status)}
         statusCounts={statusCounts}
-        searchQuery={searchQuery}
-        onSearchChange={setSearchQuery}
-        selectedCategory={selectedCategory}
-        onCategoryChange={setSelectedCategory}
+        searchQuery={filters.q}
+        onSearchChange={(q) => setFilter("q", q)}
+        selectedCategory={filters.category}
+        onCategoryChange={(catId) => setFilter("category", catId)}
         categories={categories}
       />
 
@@ -237,7 +231,7 @@ export function ProductsPage() {
         isLoading={isProductsLoading}
         total={
           // The backend counts per status only: with a search or a category it cannot say how many match
-          searchQueryIsEmpty && !selectedCategory ? statusCounts[currentStatus] : undefined
+          searchQueryIsEmpty && !filters.category ? statusCounts[filters.status] : undefined
         }
         hasMore={Boolean(productsQuery.hasNextPage)}
         isLoadingMore={productsQuery.isFetchingNextPage}

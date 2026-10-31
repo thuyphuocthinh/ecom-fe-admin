@@ -16,6 +16,12 @@ export interface OrderDrawerProps {
 
 const STEP_NAMES = ["Đặt hàng", "Xác nhận", "Đang giao", "Đã giao"] as const;
 
+const ORDER_STATUS_STEPS: Record<string, number> = {
+  CONFIRMED: 1,
+  SHIPPING: 2,
+  DELIVERED: 3,
+};
+
 export function OrderDrawer({
   isOpen,
   onClose,
@@ -35,14 +41,7 @@ export function OrderDrawer({
 
   if (!isOpen || !order) return null;
 
-  const currentStep =
-    order.status === "CONFIRMED"
-      ? 1
-      : order.status === "SHIPPING"
-      ? 2
-      : order.status === "DELIVERED"
-      ? 3
-      : -1;
+  const currentStep = ORDER_STATUS_STEPS[order.status] ?? -1;
 
   return (
     <div

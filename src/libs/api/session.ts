@@ -71,7 +71,7 @@ export function createSession(): Session {
       return () => listeners.delete(listener);
     },
     notifyExpired() {
-      for (const listener of [...listeners]) listener();
+      for (const listener of listeners) listener();
     },
   };
 }

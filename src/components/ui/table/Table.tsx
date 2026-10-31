@@ -13,7 +13,7 @@ import {
 import { cx } from "@/utils/cx";
 import { Checkbox } from "../Checkbox";
 
-export interface TableContextValue<T extends { id: string } = any> {
+export interface TableContextValue<T extends { id: string } = { id: string }> {
   items: T[];
   selectedIds: string[];
   allSelected: boolean;
@@ -26,12 +26,12 @@ export interface TableContextValue<T extends { id: string } = any> {
 
 const TableContext = createContext<TableContextValue | null>(null);
 
-export function useTableContext<T extends { id: string } = any>(): TableContextValue<T> {
+export function useTableContext<T extends { id: string } = { id: string }>(): TableContextValue<T> {
   const context = useContext(TableContext);
   if (!context) {
     throw new Error("Table compound components must be rendered within a Table.Root provider");
   }
-  return context as TableContextValue<T>;
+  return context as unknown as TableContextValue<T>;
 }
 
 export interface TableRootProps<T extends { id: string }>
@@ -284,7 +284,7 @@ function TableHead({
   );
 }
 
-export interface TableBodyProps<T extends { id: string } = any>
+export interface TableBodyProps<T extends { id: string } = { id: string }>
   extends Omit<HTMLAttributes<HTMLTableSectionElement>, "children"> {
   colSpan?: number;
   isLoading?: boolean;
@@ -293,7 +293,7 @@ export interface TableBodyProps<T extends { id: string } = any>
   children?: ((item: T, isSelected: boolean) => ReactNode) | ReactNode;
 }
 
-function TableBody<T extends { id: string } = any>({
+function TableBody<T extends { id: string } = { id: string }>({
   colSpan = 1,
   isLoading = false,
   loadingMessage = "Đang tải dữ liệu…",
@@ -304,31 +304,38 @@ function TableBody<T extends { id: string } = any>({
 }: TableBodyProps<T>) {
   const { items, isSelected } = useTableContext<T>();
 
+  let bodyContent: ReactNode;
+  if (isLoading) {
+    bodyContent = (
+      <tr>
+        <td
+          colSpan={colSpan}
+          className="py-12 text-center text-xs text-[var(--muted)]"
+        >
+          {loadingMessage}
+        </td>
+      </tr>
+    );
+  } else if (items.length === 0) {
+    bodyContent = (
+      <tr>
+        <td
+          colSpan={colSpan}
+          className="py-12 text-center text-xs text-[var(--muted)]"
+        >
+          {emptyMessage}
+        </td>
+      </tr>
+    );
+  } else if (typeof children === "function") {
+    bodyContent = items.map((item) => children(item, isSelected(item.id)));
+  } else {
+    bodyContent = children;
+  }
+
   return (
     <tbody className={cx("divide-y divide-[var(--line)]", className)} {...props}>
-      {isLoading ? (
-        <tr>
-          <td
-            colSpan={colSpan}
-            className="py-12 text-center text-xs text-[var(--muted)]"
-          >
-            {loadingMessage}
-          </td>
-        </tr>
-      ) : items.length === 0 ? (
-        <tr>
-          <td
-            colSpan={colSpan}
-            className="py-12 text-center text-xs text-[var(--muted)]"
-          >
-            {emptyMessage}
-          </td>
-        </tr>
-      ) : typeof children === "function" ? (
-        items.map((item) => children(item, isSelected(item.id)))
-      ) : (
-        children
-      )}
+      {bodyContent}
     </tbody>
   );
 }

@@ -216,14 +216,14 @@ export function VoucherDialog({
                 : "Thiết lập mã giảm giá và các điều kiện kích cầu mua sắm"}
             </p>
           </div>
-          <button
-            type="button"
+          <Button
+            variant="icon"
+            size="sm"
             onClick={onClose}
             aria-label="Đóng"
-            className="w-7 h-7 rounded-lg flex items-center justify-center text-[var(--muted)] hover:text-[var(--fg)] hover:bg-[var(--subtle)] cursor-pointer transition-colors"
           >
             <Icon name="x" size={16} />
-          </button>
+          </Button>
         </div>
 
         {/* Form Body with Live Preview */}
@@ -241,14 +241,15 @@ export function VoucherDialog({
                     >
                       Mã Voucher <span className="text-[var(--bad)]">*</span>
                     </label>
-                    <button
-                      type="button"
+                    <Button
+                      variant="ghost"
+                      size="sm"
                       onClick={handleGenerateCode}
-                      className="text-[11px] font-medium text-[var(--accent)] hover:underline cursor-pointer flex items-center gap-1"
+                      className="h-auto p-0 text-[11px] font-medium text-[var(--accent)] hover:bg-transparent hover:underline"
                     >
                       <Icon name="sparkles" size={11} />
                       <span>Tạo mã ngẫu nhiên</span>
-                    </button>
+                    </Button>
                   </div>
                   <Input
                     id="voucher-code"

@@ -13,32 +13,40 @@ export function useUserMutations() {
   const suspendUser = useMutation({
     mutationFn: (id: string) => userService.suspendUser(id),
     onSuccess: (user) => {
-      invalidate();
       toast.success(`Đã khóa tài khoản ${user.name}`);
+    },
+    onSettled: () => {
+      invalidate();
     },
   });
 
   const reinstateUser = useMutation({
     mutationFn: (id: string) => userService.reinstateUser(id),
     onSuccess: (user) => {
-      invalidate();
       toast.success(`Đã mở khóa tài khoản ${user.name}`);
+    },
+    onSettled: () => {
+      invalidate();
     },
   });
 
   const bulkSuspend = useMutation({
     mutationFn: (ids: string[]) => userService.bulkSuspend(ids),
     onSuccess: (count) => {
-      invalidate();
       toast.success(`Đã khóa ${count} tài khoản`);
+    },
+    onSettled: () => {
+      invalidate();
     },
   });
 
   const bulkReinstate = useMutation({
     mutationFn: (ids: string[]) => userService.bulkReinstate(ids),
     onSuccess: (count) => {
-      invalidate();
       toast.success(`Đã mở khóa ${count} tài khoản`);
+    },
+    onSettled: () => {
+      invalidate();
     },
   });
 

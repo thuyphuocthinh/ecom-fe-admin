@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
-import { useSearchParams } from "react-router";
 import { usePagination } from "@/hooks/usePagination";
+import { useUrlFilters } from "@/hooks/useUrlFilters";
+import { StatusTabs } from "@/components/ui";
 import {
   VoucherKpiCards,
   VouchersFilterBar,
@@ -23,30 +24,13 @@ const STATUS_TABS = [
 ] as const;
 
 export function VouchersPage() {
-  const [searchParams, setSearchParams] = useSearchParams();
-  const currentStatus = searchParams.get("status") || "";
-  const currentDiscountType = searchParams.get("discountType") || "";
-
-  const [searchQuery, setSearchQuery] = useState(searchParams.get("q") || "");
-
-  // Synchronize debounced search query with URL search params (?q=...)
-  useEffect(() => {
-    const currentQ = searchParams.get("q") || "";
-    if (currentQ === searchQuery) return;
-
-    setSearchParams(
-      (prev) => {
-        const next = new URLSearchParams(prev);
-        if (searchQuery) {
-          next.set("q", searchQuery);
-        } else {
-          next.delete("q");
-        }
-        return next;
-      },
-      { replace: true }
-    );
-  }, [searchQuery, searchParams, setSearchParams]);
+  const { filters, setFilter } = useUrlFilters<{
+    status: string;
+    discountType: string;
+    q: string;
+  }>({
+    defaultValues: { status: "", discountType: "", q: "" },
+  });
 
   // Dialog State
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -54,16 +38,20 @@ export function VouchersPage() {
 
   // Queries
   const pagination = usePagination(
-    JSON.stringify([currentStatus, currentDiscountType, searchQuery]),
+    JSON.stringify([filters.status, filters.discountType, filters.q]),
   );
   const { data: vouchersPage, isLoading: isVouchersLoading } = useVouchersQuery({
-    status: currentStatus,
-    discountType: currentDiscountType,
-    query: searchQuery,
+    status: filters.status,
+    discountType: filters.discountType,
+    query: filters.q,
     page: pagination.page,
     limit: pagination.limit,
   });
-  pagination.fit(vouchersPage?.totalPages);
+
+  useEffect(() => {
+    pagination.fit(vouchersPage?.totalPages);
+  }, [pagination.fit, vouchersPage?.totalPages]);
+
   const vouchers = vouchersPage?.items ?? [];
 
   const {
@@ -89,31 +77,6 @@ export function VouchersPage() {
   // Mutations
   const { createVoucher, updateVoucher, toggleStatus, deleteVoucher, isPending } =
     useVoucherMutations();
-
-  // URL Query Sync Handlers
-  const handleStatusChange = (status: string) => {
-    setSearchParams((prev) => {
-      const next = new URLSearchParams(prev);
-      if (status) {
-        next.set("status", status);
-      } else {
-        next.delete("status");
-      }
-      return next;
-    });
-  };
-
-  const handleDiscountTypeChange = (discountType: string) => {
-    setSearchParams((prev) => {
-      const next = new URLSearchParams(prev);
-      if (discountType) {
-        next.set("discountType", discountType);
-      } else {
-        next.delete("discountType");
-      }
-      return next;
-    });
-  };
 
   // Dialog & Actions
   const handleOpenCreateDialog = () => {
@@ -176,48 +139,20 @@ export function VouchersPage() {
       {/* Status Tabs & Filters Card */}
       <div className="space-y-3">
         {/* Status Tabs */}
-        <div
-          role="tablist"
-          aria-label="Lọc voucher theo trạng thái"
-          className="flex items-center gap-1 border-b border-[var(--line)] overflow-x-auto"
-        >
-          {STATUS_TABS.map((tab) => {
-            const isSelected = currentStatus === tab.key;
-            const count = statusCounts[tab.key] ?? 0;
-            return (
-              <button
-                key={tab.key}
-                role="tab"
-                type="button"
-                aria-selected={isSelected}
-                onClick={() => handleStatusChange(tab.key)}
-                className={`relative inline-flex items-center gap-1.5 h-9 px-3 text-[13px] font-medium whitespace-nowrap transition-colors cursor-pointer ${
-                  isSelected
-                    ? "text-[var(--fg)] font-semibold"
-                    : "text-[var(--muted)] hover:text-[var(--fg)]"
-                }`}
-              >
-                <span>{tab.label}</span>
-                <span className="text-xs font-mono tabular-nums text-[var(--muted)]">
-                  {count}
-                </span>
-                {isSelected && (
-                  <span
-                    className="absolute bottom-0 left-0 right-0 h-0.5 bg-[var(--accent)]"
-                    aria-hidden="true"
-                  />
-                )}
-              </button>
-            );
-          })}
-        </div>
+        <StatusTabs
+          tabs={STATUS_TABS}
+          activeKey={filters.status}
+          onTabChange={(status) => setFilter("status", status)}
+          getBadgeCount={(k) => statusCounts[k]}
+          ariaLabel="Lọc voucher theo trạng thái"
+        />
 
         {/* Filter Bar (Search, Select & CTA) */}
         <VouchersFilterBar
-          query={searchQuery}
-          onQueryChange={setSearchQuery}
-          discountType={currentDiscountType}
-          onDiscountTypeChange={handleDiscountTypeChange}
+          query={filters.q}
+          onQueryChange={(q) => setFilter("q", q)}
+          discountType={filters.discountType}
+          onDiscountTypeChange={(discountType) => setFilter("discountType", discountType)}
           onCreateClick={handleOpenCreateDialog}
         />
       </div>

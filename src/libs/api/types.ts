@@ -1,7 +1,7 @@
 import type { paths as GeneratedPaths } from "./generated/schema";
 import type { AdminPaths } from "./admin-paths";
 
-export type paths = GeneratedPaths & AdminPaths;
+export type paths = Omit<GeneratedPaths, keyof AdminPaths> & AdminPaths;
 
 /** The wrapper around every successful backend answer. */
 export interface ApiSuccess<T> {
@@ -86,6 +86,16 @@ export type ResponseData<
   P extends string,
   M extends HttpMethod,
 > = SuccessContent<Operation<P, M>>;
+
+/**
+ * Tự động bóc tách lớp vỏ envelope ({ data: T; meta?: ... }) từ OpenAPI schema nếu có,
+ * đảm bảo kiểu dữ liệu trả về của client khớp 100% với giá trị runtime của ApiClient.perform().
+ */
+export type UnwrapApiData<D> = D extends { data?: infer InnerData }
+  ? string extends keyof D
+    ? D
+    : NonNullable<InnerData>
+  : D;
 
 /** `{ key?: value }` is optional as a whole only when every key in it is optional. */
 type Optional<K extends string, T> = [T] extends [never]

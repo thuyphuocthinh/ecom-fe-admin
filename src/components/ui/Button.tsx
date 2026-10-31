@@ -19,6 +19,11 @@ const VARIANTS: Record<ButtonVariant, string> = {
   icon: "w-8 h-8 p-0 text-[var(--muted)] hover:bg-[var(--subtle)] hover:text-[var(--fg)] border-transparent",
 };
 
+const BUTTON_SIZES: Record<NonNullable<ButtonProps["size"]>, string> = {
+  sm: "h-7 px-2 text-xs",
+  md: "h-8 px-3 text-[13px]",
+};
+
 export function Button({
   variant = "secondary",
   size = "md",
@@ -29,8 +34,7 @@ export function Button({
   children,
   ...props
 }: ButtonProps) {
-  const isIcon = variant === "icon";
-  const sizeClass = isIcon ? "" : size === "sm" ? "h-7 px-2 text-xs" : "h-8 px-3 text-[13px]";
+  const sizeClass = variant === "icon" ? "" : BUTTON_SIZES[size] ?? BUTTON_SIZES.md;
 
   return (
     <button

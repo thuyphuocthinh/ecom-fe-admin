@@ -11,3 +11,4 @@ export * from "./ConfirmDialog";
 export * from "./Tooltip";
 export * from "./ComparisonLineChart";
 export * from "./table";
+export * from "./StatusTabs";

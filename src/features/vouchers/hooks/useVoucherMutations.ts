@@ -14,11 +14,10 @@ export function useVoucherMutations() {
   const createVoucher = useMutation({
     mutationFn: (data: VoucherFormValues) => voucherService.createVoucher(data),
     onSuccess: (voucher) => {
-      invalidate();
       toast.success(`Đã tạo thành công voucher "${voucher.code}"`);
     },
-    onError: (err: Error) => {
-      toast.error(err.message || "Không thể tạo voucher.");
+    onSettled: () => {
+      invalidate();
     },
   });
 
@@ -26,35 +25,32 @@ export function useVoucherMutations() {
     mutationFn: ({ id, data }: { id: string; data: Partial<VoucherFormValues> }) =>
       voucherService.updateVoucher(id, data),
     onSuccess: (voucher) => {
-      invalidate();
       toast.success(`Đã cập nhật voucher "${voucher.code}"`);
     },
-    onError: (err: Error) => {
-      toast.error(err.message || "Không thể cập nhật voucher.");
+    onSettled: () => {
+      invalidate();
     },
   });
 
   const toggleStatus = useMutation({
     mutationFn: (id: string) => voucherService.toggleVoucherStatus(id),
     onSuccess: (voucher) => {
-      invalidate();
       const statusText =
         voucher.status === "ACTIVE" ? "Đã kích hoạt" : "Đã tạm ngưng";
       toast.success(`${statusText} voucher "${voucher.code}"`);
     },
-    onError: (err: Error) => {
-      toast.error(err.message || "Thao tác thất bại.");
+    onSettled: () => {
+      invalidate();
     },
   });
 
   const deleteVoucher = useMutation({
     mutationFn: (id: string) => voucherService.deleteVoucher(id),
     onSuccess: () => {
-      invalidate();
       toast.success("Đã xóa voucher thành công");
     },
-    onError: (err: Error) => {
-      toast.error(err.message || "Không thể xóa voucher.");
+    onSettled: () => {
+      invalidate();
     },
   });
 

@@ -10,25 +10,32 @@ import type {
   SkuPriceChange,
 } from "../types/product.types";
 
+const STATUS_VERB_MAP: Record<ProductStatus, string> = {
+  PUBLISHED: "đã đăng bán",
+  DRAFT: "đã gỡ bán",
+  ARCHIVED: "đã lưu trữ",
+};
+
 export function useProductMutations() {
   const queryClient = useQueryClient();
 
-  const invalidate = () => {
+  const invalidateProducts = () => {
     queryClient.invalidateQueries({ queryKey: queryKeys.products.all });
+  };
+
+  const invalidateAll = () => {
+    queryClient.invalidateQueries({ queryKey: queryKeys.products.all });
+    queryClient.invalidateQueries({ queryKey: queryKeys.inventory.all });
   };
 
   const createProductMutation = useMutation({
     mutationFn: async (data: ProductFormData) => {
       const product = await productService.createProduct(data);
-
-      // The stock lives in the inventory, not in the product: set it for the first SKU now that it
-      // exists. The product is already created, so a failure here is a warning, not an error.
       let stockSet = true;
       const firstSku = product.skus[0];
       if (firstSku && data.totalStock && data.totalStock > 0) {
         try {
           await inventoryService.adjustStock(firstSku.id, data.totalStock);
-          queryClient.invalidateQueries({ queryKey: queryKeys.inventory.all });
         } catch {
           stockSet = false;
         }
@@ -36,13 +43,15 @@ export function useProductMutations() {
       return { product, stockSet };
     },
     onSuccess: ({ product, stockSet }) => {
-      invalidate();
       toast.success(`Đã tạo "${product.name}"`);
       if (!stockSet) {
         toast.warning(
-          "Chưa đặt được tồn kho cho biến thể đầu tiên. Hãy đặt ở trang Kho hàng.",
+          "Chưa đặt được tồn kho cho biến thể đầu tiên. Hãy đặt ở trang Kho hàng."
         );
       }
+    },
+    onSettled: () => {
+      invalidateAll();
     },
   });
 
@@ -50,8 +59,10 @@ export function useProductMutations() {
     mutationFn: ({ id, data }: { id: string; data: Partial<ProductFormData> }) =>
       productService.updateProduct(id, data),
     onSuccess: (product) => {
-      invalidate();
       toast.success(`Đã lưu "${product.name}"`);
+    },
+    onSettled: () => {
+      invalidateProducts();
     },
   });
 
@@ -76,13 +87,7 @@ export function useProductMutations() {
       return { updatedCount, blockedCount };
     },
     onSuccess: (res, { status }) => {
-      invalidate();
-      const verb =
-        status === "PUBLISHED"
-          ? "đã đăng bán"
-          : status === "DRAFT"
-          ? "đã gỡ bán"
-          : "đã lưu trữ";
+      const verb = STATUS_VERB_MAP[status] ?? "đã cập nhật";
 
       if (res.updatedCount > 0) {
         toast.success(
@@ -92,9 +97,10 @@ export function useProductMutations() {
               : ""
           }`
         );
-      } else if (res.blockedCount > 0) {
-        toast.error("Không thể cập nhật trạng thái các sản phẩm đã chọn.");
       }
+    },
+    onSettled: () => {
+      invalidateProducts();
     },
   });
 
@@ -102,8 +108,10 @@ export function useProductMutations() {
     mutationFn: ({ productId, data }: { productId: string; data: SkuFormData }) =>
       productService.addSku(productId, data),
     onSuccess: (sku) => {
-      invalidate();
       toast.success(`Đã thêm biến thể SKU "${sku.skuCode}"`);
+    },
+    onSettled: () => {
+      invalidateAll();
     },
   });
 
@@ -118,8 +126,10 @@ export function useProductMutations() {
       change: SkuPriceChange;
     }) => productService.updateSkuPrice(productId, skuId, change),
     onSuccess: () => {
-      invalidate();
       toast.success("Đã cập nhật giá biến thể SKU");
+    },
+    onSettled: () => {
+      invalidateProducts();
     },
   });
 
@@ -127,8 +137,10 @@ export function useProductMutations() {
     mutationFn: ({ productId, skuId }: { productId: string; skuId: string }) =>
       productService.deleteSku(productId, skuId),
     onSuccess: () => {
-      invalidate();
       toast.success("Đã xóa biến thể SKU");
+    },
+    onSettled: () => {
+      invalidateAll();
     },
   });
 

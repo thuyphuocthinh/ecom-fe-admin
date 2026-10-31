@@ -75,6 +75,7 @@ function renderWithProviders() {
 
 describe("OrdersPage Integration", () => {
   beforeEach(() => {
+    window.history.pushState({}, "", "/");
     vi.restoreAllMocks();
     vi.spyOn(orderService, "getOrders").mockImplementation(async (params) => {
       let filtered = [...MOCK_ORDERS];

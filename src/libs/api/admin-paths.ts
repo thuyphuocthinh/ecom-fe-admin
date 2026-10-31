@@ -7,6 +7,20 @@ import type {
   ChartDataPoint,
   TopProduct,
 } from "@/features/dashboard/services/dashboard.service";
+import type { components, operations } from "./generated/schema";
+
+export type ProductDto = components["schemas"]["ProductResponseDto"];
+export type SkuDto = components["schemas"]["SkuResponseDto"];
+
+export interface CategoryApiResponse {
+  id: string;
+  name: string;
+  slug?: string;
+  parentId?: string | null;
+  path?: string;
+  createdAt?: string;
+  updatedAt?: string;
+}
 
 export interface AdminPaths {
   // ── Phase 1: Vouchers ──────────────────────────────────────────────────
@@ -460,6 +474,236 @@ export interface AdminPaths {
         200: {
           content: {
             "application/json": Record<string, number>;
+          };
+        };
+      };
+    };
+  };
+
+  // ── Phase 6: Catalog Overrides ──────────────────────────────────────
+  "/api/v1/catalog/categories": {
+    parameters: {
+      query?: { parentId?: string };
+    };
+    get: {
+      parameters: {
+        query?: { parentId?: string };
+      };
+      responses: {
+        200: {
+          content: {
+            "application/json": CategoryApiResponse[];
+          };
+        };
+      };
+    };
+  };
+
+  "/api/v1/admin/catalog/categories": {
+    post: {
+      requestBody: {
+        content: {
+          "application/json": {
+            name: string;
+            parentId?: string;
+          };
+        };
+      };
+      responses: {
+        201: {
+          content: {
+            "application/json": CategoryApiResponse;
+          };
+        };
+      };
+    };
+  };
+
+  "/api/v1/admin/catalog/categories/{id}": {
+    parameters: {
+      path: { id: string };
+    };
+    patch: {
+      parameters: {
+        path: { id: string };
+      };
+      requestBody: {
+        content: {
+          "application/json": {
+            name?: string;
+            isActive?: boolean;
+          };
+        };
+      };
+      responses: {
+        200: {
+          content: {
+            "application/json": CategoryApiResponse;
+          };
+        };
+      };
+    };
+    delete: {
+      parameters: {
+        path: { id: string };
+      };
+      responses: {
+        200: {
+          content: {
+            "application/json": void;
+          };
+        };
+      };
+    };
+  };
+
+  "/api/v1/admin/catalog/categories/{id}/move": {
+    parameters: {
+      path: { id: string };
+    };
+    patch: {
+      parameters: {
+        path: { id: string };
+      };
+      requestBody: {
+        content: {
+          "application/json": {
+            newParentId?: string | null;
+          };
+        };
+      };
+      responses: {
+        200: {
+          content: {
+            "application/json": CategoryApiResponse;
+          };
+        };
+      };
+    };
+  };
+
+  "/api/v1/admin/catalog/products/{id}": {
+    parameters: {
+      path: { id: string };
+    };
+    get: {
+      parameters: {
+        path: { id: string };
+      };
+      responses: {
+        200: {
+          content: {
+            "application/json": ProductDto;
+          };
+        };
+      };
+    };
+    patch: {
+      parameters: {
+        path: { id: string };
+      };
+      requestBody: {
+        content: {
+          "application/json": {
+            name?: string;
+            description?: string;
+            thumbnail?: string;
+            categoryId?: string;
+            brand?: string;
+            tags?: string[];
+          };
+        };
+      };
+      responses: {
+        200: {
+          content: {
+            "application/json": ProductDto;
+          };
+        };
+      };
+    };
+  };
+
+  "/api/v1/admin/catalog/products": {
+    get: operations["AdminProductController_getProducts"];
+    post: {
+      requestBody: {
+        content: {
+          "application/json": {
+            name: string;
+            description?: string;
+            categoryId: string;
+            thumbnail?: string;
+            brand?: string;
+            tags?: string[];
+            skus?: {
+              skuCode: string;
+              price: number;
+              compareAtPrice?: number | null;
+              attributes?: Record<string, string>;
+            }[];
+          };
+        };
+      };
+      responses: {
+        201: {
+          content: {
+            "application/json": ProductDto;
+          };
+        };
+      };
+    };
+  };
+
+  "/api/v1/admin/catalog/products/{id}/skus": {
+    parameters: {
+      path: { id: string };
+    };
+    post: {
+      parameters: {
+        path: { id: string };
+      };
+      requestBody: {
+        content: {
+          "application/json": {
+            skuCode: string;
+            price: number;
+            compareAtPrice?: number | null;
+            barcode?: string;
+            attributes: Record<string, string>;
+          };
+        };
+      };
+      responses: {
+        201: {
+          content: {
+            "application/json": SkuDto;
+          };
+        };
+      };
+    };
+  };
+
+  "/api/v1/admin/catalog/products/{id}/skus/{skuId}/price": {
+    parameters: {
+      path: { id: string; skuId: string };
+    };
+    patch: {
+      parameters: {
+        path: { id: string; skuId: string };
+      };
+      requestBody: {
+        content: {
+          "application/json": {
+            price: number;
+            compareAtPrice?: number | null;
+          };
+        };
+      };
+      responses: {
+        200: {
+          content: {
+            "application/json": SkuDto;
           };
         };
       };

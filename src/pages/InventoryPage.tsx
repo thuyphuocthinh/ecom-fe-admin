@@ -1,5 +1,4 @@
-import { useState } from "react";
-import { useSearchParams } from "react-router";
+import { useState, useEffect } from "react";
 import { Icon } from "@/components/common/Icon";
 import { Button } from "@/components/ui/Button";
 import {
@@ -16,23 +15,32 @@ import {
 } from "@/features/inventory";
 
 import { usePagination } from "@/hooks/usePagination";
+import { useUrlFilters } from "@/hooks/useUrlFilters";
 
 export function InventoryPage() {
-  const [searchParams, setSearchParams] = useSearchParams();
-  const currentStatus = (searchParams.get("status") || "") as InventoryStatusFilter;
+  const { filters, setFilter } = useUrlFilters<{
+    status: InventoryStatusFilter;
+    q: string;
+  }>({
+    defaultValues: { status: "", q: "" },
+    aliasMap: { q: ["query"] },
+  });
 
-  const [searchQuery, setSearchQuery] = useState("");
   const [adjustItem, setAdjustItem] = useState<InventoryItem | null>(null);
 
   // Queries
-  const pagination = usePagination(JSON.stringify([currentStatus, searchQuery]));
+  const pagination = usePagination(JSON.stringify([filters.status, filters.q]));
   const { data: itemsPage, isLoading } = useInventoryQuery({
-    status: currentStatus,
-    query: searchQuery,
+    status: filters.status,
+    query: filters.q,
     page: pagination.page,
     limit: pagination.limit,
   });
-  pagination.fit(itemsPage?.totalPages);
+
+  useEffect(() => {
+    pagination.fit(itemsPage?.totalPages);
+  }, [pagination.fit, itemsPage?.totalPages]);
+
   const items = itemsPage?.items ?? [];
 
   const {
@@ -47,10 +55,6 @@ export function InventoryPage() {
 
   // Mutation
   const adjustStockMutation = useAdjustStockMutation();
-
-  const handleStatusChange = (status: InventoryStatusFilter) => {
-    setSearchParams(status ? { status } : {});
-  };
 
   const handleAdjustClick = (item: InventoryItem) => {
     setAdjustItem(item);
@@ -107,15 +111,15 @@ export function InventoryPage() {
 
       {/* Filter Bar (Tabs & Search) */}
       <InventoryFilterBar
-        currentStatus={currentStatus}
-        onStatusChange={handleStatusChange}
+        currentStatus={filters.status}
+        onStatusChange={(status) => setFilter("status", status)}
         statusCounts={{
           all: stats.totalSkus,
           low: stats.lowStockCount,
           out: stats.outOfStockCount,
         }}
-        searchQuery={searchQuery}
-        onSearchChange={setSearchQuery}
+        searchQuery={filters.q}
+        onSearchChange={(q) => setFilter("q", q)}
       />
 
       {/* Inventory Table */}

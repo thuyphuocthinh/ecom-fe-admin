@@ -17,16 +17,20 @@ export function useOrderMutations() {
   const shipOrder = useMutation({
     mutationFn: (id: string) => orderService.shipOrder(id),
     onSuccess: (order) => {
-      invalidateOrders();
       toast.success(`Đơn #${order.shortCode} đã chuyển sang đang giao`);
+    },
+    onSettled: () => {
+      invalidateOrders();
     },
   });
 
   const deliverOrder = useMutation({
     mutationFn: (id: string) => orderService.deliverOrder(id),
     onSuccess: (order) => {
-      invalidateOrders();
       toast.success(`Đơn #${order.shortCode} đã giao xong`);
+    },
+    onSettled: () => {
+      invalidateOrders();
     },
   });
 
@@ -39,12 +43,14 @@ export function useOrderMutations() {
       targetStatus: "SHIPPING" | "DELIVERED";
     }) => orderService.bulkDispatch(ids, targetStatus),
     onSuccess: (_, { ids, targetStatus }) => {
-      invalidateOrders();
       const actionText =
         targetStatus === "SHIPPING"
           ? "chuyển sang đang giao"
           : "xác nhận đã giao xong";
       toast.success(`Đã ${actionText} cho ${ids.length} đơn hàng`);
+    },
+    onSettled: () => {
+      invalidateOrders();
     },
   });
 
