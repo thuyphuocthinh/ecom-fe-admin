@@ -1,4 +1,5 @@
 import { forwardRef, type ComponentProps, type ReactNode } from "react";
+import { cn } from "@/utils/cn";
 import { cx } from "@/utils/cx";
 
 export interface InputProps extends Omit<ComponentProps<"input">, "prefix"> {
@@ -29,7 +30,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
   const inputId = id || (label ? label.toLowerCase().replace(/\s+/g, "-") : undefined);
 
   return (
-    <div className={cx("w-full", containerClassName)}>
+    <div className={cn("w-full", containerClassName)}>
       {label && (
         <label
           htmlFor={inputId}

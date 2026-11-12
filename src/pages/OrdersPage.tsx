@@ -81,9 +81,9 @@ export function OrdersPage() {
   };
 
   return (
-    <div className="space-y-4 max-w-[1200px] mx-auto">
+    <div className="flex-1 flex flex-col space-y-4 min-h-0">
       {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div className="shrink-0 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <nav className="text-xs text-[var(--muted)] flex items-center gap-1.5 mb-1">
             <span>Bán hàng</span>
@@ -100,17 +100,19 @@ export function OrdersPage() {
       </div>
 
       {/* Filters Bar */}
-      <OrdersFilterBar
-        currentStatus={filters.status}
-        onStatusChange={(status) => setFilter("status", status)}
-        statusCounts={statusCounts}
-        searchQuery={filters.query}
-        onSearchChange={(query) => setFilter("query", query)}
-        selectedPayment={filters.payment}
-        onPaymentChange={(payment) => setFilter("payment", payment)}
-        selectedPeriod={filters.period}
-        onPeriodChange={(period) => setFilter("period", period)}
-      />
+      <div className="shrink-0">
+        <OrdersFilterBar
+          currentStatus={filters.status}
+          onStatusChange={(status) => setFilter("status", status)}
+          statusCounts={statusCounts}
+          searchQuery={filters.query}
+          onSearchChange={(query) => setFilter("query", query)}
+          selectedPayment={filters.payment}
+          onPaymentChange={(payment) => setFilter("payment", payment)}
+          selectedPeriod={filters.period}
+          onPeriodChange={(period) => setFilter("period", period)}
+        />
+      </div>
 
       {/* Orders Table */}
       <OrdersTable

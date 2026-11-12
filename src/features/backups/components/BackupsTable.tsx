@@ -51,9 +51,9 @@ export function BackupsTable({
   };
 
   return (
-    <div className="space-y-3">
-      <Table items={items}>
-        <Table.Container>
+    <div className="flex-1 flex flex-col min-h-0">
+      <Table items={items} className="flex-1 flex flex-col justify-between min-h-0">
+        <Table.Container className="flex-1 overflow-auto">
           <Table.Header>
             <Table.Head>Tên file (.dump)</Table.Head>
             <Table.Head>Dung lượng</Table.Head>
@@ -163,18 +163,14 @@ export function BackupsTable({
             }}
           </Table.Body>
         </Table.Container>
-      </Table>
 
-      {total > 0 && (
-        <div className="p-4 rounded-xl border border-[var(--line)] bg-[var(--surface)]">
-          <Pagination
-            page={page}
-            limit={limit}
-            total={total}
-            onPageChange={onPageChange}
-          />
-        </div>
-      )}
+        <Pagination
+          page={page}
+          limit={limit}
+          total={total}
+          onPageChange={onPageChange}
+        />
+      </Table>
     </div>
   );
 }

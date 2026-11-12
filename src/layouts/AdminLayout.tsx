@@ -17,9 +17,9 @@ export function AdminLayout() {
         <main
           id="main"
           tabIndex={-1}
-          className="flex-1 min-h-0 overflow-y-auto p-4 lg:p-6"
+          className="flex-1 min-h-0 overflow-y-auto p-4 lg:p-6 flex flex-col"
         >
-          <div className="max-w-[1600px] mx-auto">
+          <div className="max-w-[1600px] w-full mx-auto flex-1 flex flex-col min-h-0">
             <Outlet />
           </div>
         </main>

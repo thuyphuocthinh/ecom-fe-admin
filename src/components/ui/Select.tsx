@@ -1,4 +1,5 @@
 import { forwardRef, type ComponentProps } from "react";
+import { cn } from "@/utils/cn";
 import { cx } from "@/utils/cx";
 import { Icon } from "@/components/common/Icon";
 
@@ -35,7 +36,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select
   const selectId = id || (label ? label.toLowerCase().replace(/\s+/g, "-") : undefined);
 
   return (
-    <div className={cx("w-full", containerClassName)}>
+    <div className={cn("w-full", containerClassName)}>
       {label && (
         <label
           htmlFor={selectId}

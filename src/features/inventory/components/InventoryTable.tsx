@@ -28,7 +28,7 @@ export function InventoryTable({
     <Table
       items={items}
       key={`${page}-${limit}`}
-      className="bg-[var(--surface)] border border-[var(--line)] rounded-lg overflow-hidden shadow-xs"
+      className="flex-1 min-h-0"
     >
       <Table.Container tableClassName="w-full text-left text-[13px] border-collapse min-w-[760px]">
         <Table.Header rowClassName="bg-[var(--subtle)] border-b border-[var(--line)] text-xs text-[var(--muted)] font-medium">

@@ -156,7 +156,7 @@ function TableRoot<T extends { id: string }>({
     <TableContext.Provider value={contextValue}>
       <div
         className={cx(
-          "rounded-xl border border-[var(--line)] bg-[var(--surface)] text-[var(--fg)] shadow-xs",
+          "rounded-xl border border-[var(--line)] bg-[var(--surface)] text-[var(--fg)] shadow-xs flex flex-col justify-between min-h-0",
           className
         )}
         {...props}
@@ -194,7 +194,7 @@ function TableBulkBar({ className, children, ...props }: TableBulkBarProps) {
   return (
     <div
       className={cx(
-        "flex items-center justify-between gap-3 px-4 py-2 bg-[var(--accent-soft)] border-b border-[var(--line)] text-xs first:rounded-t-xl",
+        "shrink-0 flex items-center justify-between gap-3 px-4 py-2 bg-[var(--accent-soft)] border-b border-[var(--line)] text-xs first:rounded-t-xl",
         className
       )}
       {...props}
@@ -215,7 +215,7 @@ function TableContainer({
   ...props
 }: TableContainerProps) {
   return (
-    <div className={cx("overflow-x-auto", className)} {...props}>
+    <div className={cx("overflow-x-auto flex-1 min-h-0", className)} {...props}>
       <table className={cx("w-full text-left text-xs border-collapse", tableClassName)}>
         {children}
       </table>

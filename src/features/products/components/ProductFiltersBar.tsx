@@ -41,34 +41,32 @@ export function ProductFiltersBar({
         ariaLabel="Lọc sản phẩm theo trạng thái"
       />
 
-      {/* Filter Row: Search + Category + Create Action */}
-      <div className="flex flex-wrap items-center justify-between gap-2.5">
-        <div className="flex flex-wrap items-center gap-2 flex-1 min-w-[280px]">
-          {/* Search Input */}
-          <DebouncedSearchInput
-            value={searchQuery}
-            onSearch={onSearchChange}
-            placeholder="Tìm tên sản phẩm hoặc mã SKU…"
-            aria-label="Tìm kiếm sản phẩm"
-            leftIcon={<Icon name="search" size={16} />}
-            containerClassName="w-full sm:w-72"
-          />
+      {/* Filter Row: Search + Category */}
+      <div className="flex flex-wrap items-center gap-2.5">
+        {/* Search Input */}
+        <DebouncedSearchInput
+          value={searchQuery}
+          onSearch={onSearchChange}
+          placeholder="Tìm tên sản phẩm hoặc mã SKU…"
+          aria-label="Tìm kiếm sản phẩm"
+          leftIcon={<Icon name="search" size={16} />}
+          containerClassName="w-full sm:w-72"
+        />
 
-          {/* Category Select */}
-          <Select
-            value={selectedCategory}
-            onChange={(e) => onCategoryChange(e.target.value)}
-            aria-label="Lọc theo danh mục"
-            containerClassName="w-auto min-w-[160px]"
-          >
-            <option value="">Tất cả danh mục</option>
-            {categories.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.parentId ? `  ↳ ${c.name}` : c.name}
-              </option>
-            ))}
-          </Select>
-        </div>
+        {/* Category Select */}
+        <Select
+          value={selectedCategory}
+          onChange={(e) => onCategoryChange(e.target.value)}
+          aria-label="Lọc theo danh mục"
+          containerClassName="w-full sm:w-auto sm:min-w-[160px]"
+        >
+          <option value="">Tất cả danh mục</option>
+          {categories.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.parentId ? `  ↳ ${c.name}` : c.name}
+            </option>
+          ))}
+        </Select>
       </div>
     </div>
   );

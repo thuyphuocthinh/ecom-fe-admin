@@ -115,9 +115,9 @@ export function VouchersPage() {
   };
 
   return (
-    <div className="space-y-4 max-w-[1400px] mx-auto">
+    <div className="flex-1 flex flex-col space-y-4 min-h-0">
       {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div className="shrink-0 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <nav className="text-xs text-[var(--muted)] flex items-center gap-1.5 mb-1">
             <span>Catalog &amp; Khuyến mãi</span>
@@ -134,10 +134,12 @@ export function VouchersPage() {
       </div>
 
       {/* KPI Stats Grid */}
-      <VoucherKpiCards kpis={kpis} isLoading={isKpisLoading} />
+      <div className="shrink-0">
+        <VoucherKpiCards kpis={kpis} isLoading={isKpisLoading} />
+      </div>
 
       {/* Status Tabs & Filters Card */}
-      <div className="space-y-3">
+      <div className="shrink-0 space-y-3">
         {/* Status Tabs */}
         <StatusTabs
           tabs={STATUS_TABS}

@@ -2,7 +2,7 @@ import { DisplaySettingsCard } from "@/features/settings";
 
 export function SettingsPage() {
   return (
-    <div className="space-y-4 max-w-[1200px] mx-auto">
+    <div className="space-y-4">
       {/* Page Header */}
       <div>
         <nav className="text-xs text-[var(--muted)] flex items-center gap-1.5 mb-1">

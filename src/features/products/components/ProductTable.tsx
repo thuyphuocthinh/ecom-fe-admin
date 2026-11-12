@@ -59,7 +59,7 @@ export function ProductTable({
   onLoadMore,
 }: ProductTableProps) {
   return (
-    <Table items={products}>
+    <Table items={products} className="flex-1 min-h-0">
       {/* Bulk Action Bar (when rows are selected) */}
       <Table.BulkBar>
         {({ selectedIds, selectedCount, clearSelection }) => (
@@ -274,7 +274,7 @@ export function ProductTable({
       </Table.Container>
 
       {/* Footer: the list is read by cursor, so there are no page numbers, only "load more" */}
-      <div className="flex items-center justify-between gap-3 px-4 py-3 border-t border-[var(--line)] text-xs text-[var(--muted)]">
+      <div className="shrink-0 flex items-center justify-between gap-3 px-4 py-3 border-t border-[var(--line)] text-xs text-[var(--muted)]">
         <span>
           Đang hiển thị{" "}
           <strong className="font-semibold text-[var(--fg)] tabular-nums">

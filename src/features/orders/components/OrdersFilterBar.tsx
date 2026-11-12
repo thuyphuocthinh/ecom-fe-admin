@@ -67,7 +67,7 @@ export function OrdersFilterBar({
           value={selectedPayment}
           onChange={(e) => onPaymentChange(e.target.value)}
           aria-label="Lọc theo phương thức thanh toán"
-          containerClassName="w-auto min-w-[170px]"
+          containerClassName="w-full sm:w-auto sm:min-w-[170px]"
         >
           <option value="">Tất cả thanh toán</option>
           {PAYMENT_METHODS.map((method) => (
@@ -82,7 +82,7 @@ export function OrdersFilterBar({
           value={String(selectedPeriod)}
           onChange={(e) => onPeriodChange(Number(e.target.value))}
           aria-label="Lọc theo khoảng thời gian"
-          containerClassName="w-auto min-w-[140px]"
+          containerClassName="w-full sm:w-auto sm:min-w-[140px]"
         >
           <option value="0">Mọi thời gian</option>
           <option value="1">Hôm nay</option>

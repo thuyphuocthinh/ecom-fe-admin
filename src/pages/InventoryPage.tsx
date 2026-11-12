@@ -74,9 +74,9 @@ export function InventoryPage() {
   };
 
   return (
-    <div className="space-y-4 max-w-[1400px] mx-auto">
+    <div className="flex-1 flex flex-col space-y-4 min-h-0">
       {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div className="shrink-0 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <nav className="text-xs text-[var(--muted)] flex items-center gap-1.5 mb-1">
             <span>Catalog</span>
@@ -107,20 +107,24 @@ export function InventoryPage() {
       </div>
 
       {/* KPI Stats Grid */}
-      <InventoryStatsGrid stats={stats} isLoading={isStatsLoading} />
+      <div className="shrink-0">
+        <InventoryStatsGrid stats={stats} isLoading={isStatsLoading} />
+      </div>
 
       {/* Filter Bar (Tabs & Search) */}
-      <InventoryFilterBar
-        currentStatus={filters.status}
-        onStatusChange={(status) => setFilter("status", status)}
-        statusCounts={{
-          all: stats.totalSkus,
-          low: stats.lowStockCount,
-          out: stats.outOfStockCount,
-        }}
-        searchQuery={filters.q}
-        onSearchChange={(q) => setFilter("q", q)}
-      />
+      <div className="shrink-0">
+        <InventoryFilterBar
+          currentStatus={filters.status}
+          onStatusChange={(status) => setFilter("status", status)}
+          statusCounts={{
+            all: stats.totalSkus,
+            low: stats.lowStockCount,
+            out: stats.outOfStockCount,
+          }}
+          searchQuery={filters.q}
+          onSearchChange={(q) => setFilter("q", q)}
+        />
+      </div>
 
       {/* Inventory Table */}
       <InventoryTable

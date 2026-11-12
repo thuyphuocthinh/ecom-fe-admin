@@ -48,6 +48,7 @@ export function UsersTable({
       items={users}
       key={`${page}-${limit}`}
       isSelectable={(u) => u.role !== "ADMIN"}
+      className="flex-1 min-h-0"
     >
       {/* Bulk Action Bar */}
       <Table.BulkBar>

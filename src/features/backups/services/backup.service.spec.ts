@@ -82,6 +82,37 @@ describe('backupService', () => {
     expect(res.downloadUrl).toBe('https://signed.url');
   });
 
+  it('downloadBackup: fetches blob and triggers link download', async () => {
+    vi.spyOn(api, 'get').mockResolvedValueOnce({
+      data: {
+        downloadUrl: '/api/v1/admin/backups/b-1/file',
+        filename: 'f.dump',
+        fileSizeBytes: '100',
+        expiresInSeconds: 900,
+      },
+      replayed: false,
+    });
+
+    const mockBlob = new Blob(['dump-binary'], { type: 'application/octet-stream' });
+    globalThis.fetch = vi.fn().mockResolvedValueOnce({
+      ok: true,
+      blob: vi.fn().mockResolvedValueOnce(mockBlob),
+    } as any);
+
+    const createObjectURLMock = vi.fn().mockReturnValue('blob:http://localhost/123');
+    const revokeObjectURLMock = vi.fn();
+    window.URL.createObjectURL = createObjectURLMock;
+    window.URL.revokeObjectURL = revokeObjectURLMock;
+
+    const res = await backupService.downloadBackup('b-1');
+
+    expect(globalThis.fetch).toHaveBeenCalledWith('/api/v1/admin/backups/b-1/file', expect.objectContaining({
+      method: 'GET',
+    }));
+    expect(createObjectURLMock).toHaveBeenCalledWith(mockBlob);
+    expect(res.filename).toBe('f.dump');
+  });
+
   it('deleteBackup: sends DELETE request with id', async () => {
     const delSpy = vi.spyOn(api, 'delete').mockResolvedValueOnce({
       data: undefined,

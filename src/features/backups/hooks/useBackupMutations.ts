@@ -27,15 +27,19 @@ export function useBackupMutations() {
   });
 
   /**
-   * Lấy đường dẫn tải xuống an toàn và mở tab tải file (GET /api/v1/admin/backups/:id/download-url)
+   * Kích hoạt tải xuống an toàn trực tiếp (GET /api/v1/admin/backups/:id/download-url)
    */
   const downloadBackup = useMutation({
-    mutationFn: (id: string) => backupService.getDownloadUrl(id),
+    mutationFn: (id: string) => backupService.downloadBackup(id),
     onSuccess: (res: BackupDownloadUrlResponse) => {
       toast.success("Bắt đầu tải file sao lưu", {
         description: res.filename,
       });
-      window.open(res.downloadUrl, "_blank");
+    },
+    onError: (error: Error) => {
+      toast.error("Không thể tải file sao lưu", {
+        description: error.message,
+      });
     },
   });
 

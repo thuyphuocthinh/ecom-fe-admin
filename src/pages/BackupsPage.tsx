@@ -60,9 +60,9 @@ export function BackupsPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="flex-1 flex flex-col space-y-4 min-h-0">
       {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div className="shrink-0 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-xl font-bold text-[var(--fg)] tracking-tight">
             Sao lưu Cơ sở Dữ liệu
@@ -83,11 +83,13 @@ export function BackupsPage() {
       </div>
 
       {/* Filter Bar */}
-      <BackupsFilterBar
-        status={status}
-        triggerType={triggerType}
-        onChange={handleFilterChange}
-      />
+      <div className="shrink-0">
+        <BackupsFilterBar
+          status={status}
+          triggerType={triggerType}
+          onChange={handleFilterChange}
+        />
+      </div>
 
       {/* Backups Table */}
       <BackupsTable

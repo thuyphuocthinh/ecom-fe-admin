@@ -178,9 +178,9 @@ export function ProductsPage() {
   };
 
   return (
-    <div className="space-y-4">
+    <div className="flex-1 flex flex-col space-y-4 min-h-0">
       {/* Page Header */}
-      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+      <div className="shrink-0 flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
         <div className="min-w-0">
           <h1 className="text-lg font-semibold tracking-tight text-[var(--fg)]">
             Sản phẩm
@@ -214,16 +214,18 @@ export function ProductsPage() {
       </div>
 
       {/* Filter Tabs & Search Bar */}
-      <ProductFiltersBar
-        currentStatus={filters.status}
-        onStatusChange={(status) => setFilter("status", status)}
-        statusCounts={statusCounts}
-        searchQuery={filters.q}
-        onSearchChange={(q) => setFilter("q", q)}
-        selectedCategory={filters.category}
-        onCategoryChange={(catId) => setFilter("category", catId)}
-        categories={categories}
-      />
+      <div className="shrink-0">
+        <ProductFiltersBar
+          currentStatus={filters.status}
+          onStatusChange={(status) => setFilter("status", status)}
+          statusCounts={statusCounts}
+          searchQuery={filters.q}
+          onSearchChange={(q) => setFilter("q", q)}
+          selectedCategory={filters.category}
+          onCategoryChange={(catId) => setFilter("category", catId)}
+          categories={categories}
+        />
+      </div>
 
       {/* Products Data Table */}
       <ProductTable

@@ -60,7 +60,7 @@ export function OrdersTable({
   };
 
   return (
-    <Table items={orders} key={`${page}-${limit}`}>
+    <Table items={orders} key={`${page}-${limit}`} className="flex-1 min-h-0">
       {/* Bulk Action Bar */}
       <Table.BulkBar>
         {({ selectedIds, selectedCount, clearSelection }) => (
