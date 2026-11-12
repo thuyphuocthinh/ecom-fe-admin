@@ -49,4 +49,9 @@ export const queryKeys = {
     kpis: () => [...queryKeys.vouchers.all, "kpis"] as const,
     detail: (id: string) => [...queryKeys.vouchers.all, "detail", id] as const,
   },
+  backups: {
+    all: ["admin", "backups"] as const,
+    list: (params?: unknown) =>
+      [...queryKeys.backups.all, "list", (params ?? {}) as object] as const,
+  },
 } as const;

@@ -6,7 +6,7 @@
 
 ---
 
-## 1. Overview & Strategy
+## Overview
 
 Tài liệu này đặc tả quy trình kết nối toàn diện giao diện Quản trị **Admin Portal** (`frontend/admin`) với hệ thống **Backend API** (`backend/ecom-api`):
 * **Hiện trạng**: Toàn bộ UI components (Bảng, Bộ lọc, Modal Form, Thẻ KPI, Drawer, Menu ngữ cảnh) đã hoàn thiện chuẩn mực theo Design System compact enterprise, nhưng tầng service của các module (`vouchers`, `inventory`, `orders`, `users`, `dashboard`) đang sử dụng **mock data trong `localStorage`** hoặc gọi nhầm API của Storefront Customer.
@@ -15,9 +15,22 @@ Tài liệu này đặc tả quy trình kết nối toàn diện giao diện Qu�
   Thực hiện theo mô hình **Module-by-Module**. Mỗi module sau khi kết nối API và cập nhật hook/service bắt buộc phải **chạy pass 100% test suite** của module đó trước khi chuyển sang module kế tiếp:
   $$\text{Module 1: Vouchers} \longrightarrow \text{Module 2: Inventory} \longrightarrow \text{Module 3: Orders} \longrightarrow \text{Module 4: Users} \longrightarrow \text{Module 5: Dashboard}$$
 
+## Feature Type
+
+- [x] Large refactor — + performance review
+
+## User Stories
+
+- As an Admin Manager, I want to manage vouchers, inventory, orders, users and view analytics connected to real backend APIs with reliable server state caching and error handling.
+
+## Technical Constraints
+
+- Cấu hình mạng & Authentication: Vite Proxy forward `/api` sang backend, Bearer token qua `ecom.accessToken`, tự động refresh token.
+- Chuẩn phân trang Numbered Pagination và Domain Error Codes tiếng Việt.
+
 ---
 
-## 2. Kiến Trúc Kết Nối & Nguyên Tắc Dữ Liệu
+## Kiến Trúc Kết Nối & Nguyên Tắc Dữ Liệu
 
 ### 2.1. Cấu hình Mạng & Authentication
 * **Vite Proxy (`vite.config.ts`)**: Mọi request có tiền tố `/api` từ frontend (port 3005) được forward trực tiếp sang backend NestJS (port 4000 hoặc `VITE_API_URL`).
@@ -187,7 +200,7 @@ flowchart TD
 
 ---
 
-## 4. Acceptance Criteria Tổng Thể (AC-1 to AC-10)
+## Acceptance Criteria
 
 ### AC-1: Zero Mock Data
 - **Given** các file service của admin, **When** tìm `localStorage` hoặc mảng `INITIAL_*`, **Then** không còn kết quả nào và 100% request đi qua `api` client.
@@ -223,20 +236,17 @@ flowchart TD
 
 ---
 
-## 5. Out of Scope
+## Out of Scope
 
 - Xuất CSV tồn kho phía backend (`export-csv`): file CSV được tạo ở frontend từ dữ liệu đang xem.
 - Sinh lại schema OpenAPI của admin: `src/libs/api/admin-paths.ts` viết tay phủ lên schema cũ.
 
-## 6. Open Questions
+## Open Questions
 
 - (không còn câu hỏi mở)
 
-## 7. Changelog
+## Changelog
 
 - 2025-10: bản đầu, kết nối API theo 5 giai đoạn.
 - 2026-10-19: thêm AC-7 đến AC-10 (phân trang thật, số đếm do backend, lỗi admin, sản phẩm theo cursor); sửa tên khóa token thành `ecom.accessToken`.
-
-## Changelog
-
 - 2026-10-19 · admin-real-data-working-lists-and-removal-of-fake-features · Review của frontend admin cho thấy nhiều màn hình trông chạy nhưng hiển thị sai hoặc hứa điều không có thật: · review: review.md · chi tiết: .history/2026-10-19-admin-real-data-working-lists-and-removal-of-fake-features

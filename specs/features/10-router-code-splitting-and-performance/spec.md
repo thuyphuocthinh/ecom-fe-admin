@@ -10,6 +10,10 @@ Phân hệ Tối ưu hóa Router, Code-Splitting và Hiệu năng (`specs/featur
 
 - [x] Large refactor — + performance review
 
+## User Stories
+
+- As an Admin Developer & User, I want the admin portal to load quickly with code-splitting and responsive search debounce so that navigating large datasets is snappy without white-screen crashes.
+
 ## Technical Objectives & Scope
 
 1. **Modular Router & Route Error Boundary**:
@@ -66,3 +70,20 @@ And bảng dữ liệu không bị giật lag hay re-render thừa trong lúc ng
 Given toàn bộ test suite đang có 140 unit & integration tests  
 When cấu hình lại router, lazy loading và debounce  
 Then tất cả 140 bài test tiếp tục vượt qua 100% không có lỗi.
+
+## Technical Constraints
+
+- Cần giữ nguyên tương thích React 19 và Vite manualChunks.
+- useDebounce cần đảm bảo cleanup timer tránh memory leak.
+
+## Out of Scope
+
+- Không thay đổi nghiệp vụ kinh doanh hay cấu trúc backend API.
+
+## Open Questions
+
+None.
+
+## Changelog
+
+- 2026-10-16 · baseline · Tối ưu hóa router, lazy loading và manual vendor chunks.

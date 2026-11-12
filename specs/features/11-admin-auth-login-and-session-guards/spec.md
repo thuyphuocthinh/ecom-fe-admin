@@ -62,3 +62,20 @@ Given Quản trị viên đang ở trong hệ thống
 Then thanh Header hiển thị đúng Avatar chữ cái đầu của admin, tên và email  
 When bấm vào menu tài khoản và chọn "Đăng xuất"  
 Then xóa token trong `session`, xóa dữ liệu `AuthContext`, hiển thị toast *"Đã đăng xuất"*, và đưa người dùng về `/login`.
+
+## Technical Constraints
+
+- Cần mã hóa / lưu token an toàn trong session.
+- Không để lộ secret hay credentials ra client.
+
+## Out of Scope
+
+- Đăng ký tài khoản Admin từ giao diện public (phải qua seed hoặc CLI/backend).
+
+## Open Questions
+
+None.
+
+## Changelog
+
+- 2026-10-16 · baseline · Hoàn thành module Authentication, Login form và Session Guards.

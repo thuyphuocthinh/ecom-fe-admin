@@ -7,6 +7,12 @@ import type {
   ChartDataPoint,
   TopProduct,
 } from "@/features/dashboard/services/dashboard.service";
+import type {
+  DatabaseBackup,
+  BackupDownloadUrlResponse,
+  BackupStatus,
+  BackupTriggerType,
+} from "@/features/backups/types/backup.types";
 import type { components, operations } from "./generated/schema";
 
 export type ProductDto = components["schemas"]["ProductResponseDto"];
@@ -704,6 +710,87 @@ export interface AdminPaths {
         200: {
           content: {
             "application/json": SkuDto;
+          };
+        };
+      };
+    };
+  };
+
+  // ── Database Backups ──────────────────────────────────────────────────
+  "/api/v1/admin/backups": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: {
+      parameters: {
+        query?: {
+          page?: number;
+          limit?: number;
+          status?: BackupStatus;
+          triggerType?: BackupTriggerType;
+        };
+      };
+      responses: {
+        200: {
+          content: {
+            "application/json": DatabaseBackup[];
+          };
+        };
+      };
+    };
+    post: {
+      requestBody: {
+        content: {
+          "application/json": {
+            notes?: string;
+          };
+        };
+      };
+      responses: {
+        202: {
+          content: {
+            "application/json": {
+              backupId: string;
+              filename: string;
+              status: BackupStatus;
+            };
+          };
+        };
+      };
+    };
+  };
+
+  "/api/v1/admin/backups/{id}": {
+    parameters: {
+      path: { id: string };
+    };
+    delete: {
+      parameters: {
+        path: { id: string };
+      };
+      responses: {
+        204: {
+          content: never;
+        };
+      };
+    };
+  };
+
+  "/api/v1/admin/backups/{id}/download-url": {
+    parameters: {
+      path: { id: string };
+    };
+    get: {
+      parameters: {
+        path: { id: string };
+      };
+      responses: {
+        200: {
+          content: {
+            "application/json": BackupDownloadUrlResponse;
           };
         };
       };

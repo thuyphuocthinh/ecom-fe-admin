@@ -118,6 +118,12 @@ const NAV_GROUPS: NavGroup[] = [
         to: "/settings",
         iconName: "settings",
       },
+      {
+        id: "backups",
+        name: "Sao lưu CSDL",
+        to: "/backups",
+        iconName: "database",
+      },
     ],
   },
 ];

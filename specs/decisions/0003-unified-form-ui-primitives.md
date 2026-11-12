@@ -28,6 +28,16 @@ Cần chuẩn hóa và áp dụng bắt buộc bộ UI Primitives tại `src/com
 
 ---
 
+## Considered Options
+
+* **Option 1 (Raw HTML):** Tiếp tục cho phép viết thẻ `<input>`, `<select>` tự do với Tailwind classes rải rác.
+* **Option 2 (External Library):** Kéo component to bản từ `packages/ui` hoặc Shadcn UI vào.
+* **Option 3 (Chosen):** Chuẩn hóa bộ Compact UI Primitives riêng tại `src/components/ui/` kế thừa 100% token của `ecom-admin.html` và bọc qua `forwardRef`.
+
+## Decision Outcome
+
+Chosen option: "Option 3", vì bảo toàn kích thước compact density chuẩn Enterprise của giao diện Quản trị, loại bỏ duplicate code và tích hợp hoàn hảo với React Hook Form.
+
 ## Specifications of UI Primitives
 
 ### 1. `Input` (`src/components/ui/Input.tsx`)
@@ -59,12 +69,13 @@ import { Button, Input, Select, Textarea, Checkbox, Badge } from "@/components/u
 
 ---
 
-## Consequences
+### Positive Consequences
 
-* **Ưu điểm:**
-  - Loại bỏ hoàn toàn sự trùng lặp CSS classes trong các form/dialogs.
-  - Form validation errors hiển thị đồng nhất trên toàn hệ thống.
-  - Tích hợp mượt mà với Zod validation schemas và React Hook Form.
-  - 100% đồng bộ với theme tokens và compact density của `ecom-admin.html`.
-* **Ràng buộc:**
-  - Khi thêm mới form hay modal ở bất kỳ feature nào, bắt buộc phải sử dụng các component từ `@/components/ui`.
+- Loại bỏ hoàn toàn sự trùng lặp CSS classes trong các form/dialogs.
+- Form validation errors hiển thị đồng nhất trên toàn hệ thống.
+- Tích hợp mượt mà với Zod validation schemas và React Hook Form.
+- 100% đồng bộ với theme tokens và compact density của `ecom-admin.html`.
+
+### Negative Consequences
+
+- Khi thêm mới form hay modal ở bất kỳ feature nào, bắt buộc phải sử dụng các component từ `@/components/ui`, cấm dùng thẻ HTML thuần.

@@ -26,6 +26,15 @@ Cần chuẩn hóa kiến trúc 3 tầng rạch ròi: Pure API Services, TanStac
 
 ---
 
+## Considered Options
+
+* **Option 1 (Legacy):** Giữ God Services và quản lý state cục bộ bằng useState / React Context tự phát.
+* **Option 2 (Chosen):** Chuẩn hóa kiến trúc 3 tầng: Pure API Services, TanStack Query Server State Management, Zod/React Hook Form và Global ToastHost Error Handling.
+
+## Decision Outcome
+
+Chosen option: "Option 2", vì đáp ứng trọn vẹn Single Responsibility Principle, loại bỏ duplicate query/cache invalidation và đồng bộ kiến trúc với các ứng dụng khác trong hệ thống Ecom.
+
 ## Architectural Guidelines
 
 ### 1. Tầng API Service (`src/features/*/services/*.service.ts`)
@@ -66,8 +75,12 @@ Cần chuẩn hóa kiến trúc 3 tầng rạch ròi: Pure API Services, TanStac
 
 ---
 
-## Positive Consequences
+### Positive Consequences
 
 1. **Codebase cực kỳ trong sạch và dễ dự đoán:** Mỗi file chỉ làm đúng một việc duy nhất theo chuẩn Clean Code.
 2. **Hiệu năng và Cache tối ưu:** Không bị duplicate network requests, server state được deduplicate và đồng bộ tự động.
 3. **Trải nghiệm người dùng đồng nhất:** Toàn bộ thông báo lỗi và validation hiển thị nhất quán bằng tiếng Việt chuẩn hóa, không lộ mã lỗi hay lỗi kỹ thuật tiếng Anh.
+
+### Negative Consequences
+
+* Đội ngũ phải tuân thủ nghiêm ngặt nguyên tắc chia tách tầng, không được tiện tay viết logic xử lý dữ liệu trực tiếp trong UI component hay service.

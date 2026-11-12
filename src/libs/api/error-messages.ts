@@ -151,6 +151,12 @@ export const MESSAGES: Record<string, string> = {
   "AUTH-021": "Không thể khóa tài khoản của một Quản trị viên.",
   "AUTH-022": "Bạn không thể tự hạ quyền Quản trị viên của chính tài khoản này.",
   "AUTH-023": "Không thể hạ quyền của một Quản trị viên qua giao diện này.",
+
+  // Database Backups
+  "BACKUP-001": "Đang có một phiên sao lưu khác đang chạy. Vui lòng đợi hoàn tất trước khi tạo mới.",
+  "BACKUP-002": "Không tìm thấy bản sao lưu này.",
+  "BACKUP-003": "Không thể tải xuống bản sao lưu chưa hoàn tất.",
+  "BACKUP-004": "Không thể xóa bản sao lưu đang trong tiến trình thực hiện.",
 };
 
 /** Why the backend refused a password (AUTH-010), as `errors.reason` says. */

@@ -6,7 +6,7 @@
 
 ---
 
-## 1. Bối cảnh & Sai lầm phát hiện (Context & Anti-Pattern Detected)
+## Context and Problem Statement
 
 Sau khi hoàn thành việc chuẩn hóa các UI Primitives (`Input`, `Select`, `Textarea`, `Checkbox`), qua kiểm tra chi tiết đã phát hiện một lỗ hổng nghiêm trọng về kiến trúc:
 * **Chỉ "thay vỏ" giao diện mà chưa chuyển đổi "ruột" logic:** Các dialog như `ProductDialog` và `SkuDialog` chỉ thay thế thẻ `<input>` thuần bằng component `<Input>`, nhưng bên trong vẫn giữ nguyên **8 `useState` thủ công** (`name`, `categoryId`, `price`, `skuCode`...).
@@ -27,20 +27,24 @@ Sau khi hoàn thành việc chuẩn hóa các UI Primitives (`Input`, `Select`, 
 
 ---
 
-## 2. Bài học cốt lõi (Key Lessons Learned)
+## Decision Drivers
 
-1. **Giao diện đi liền với Cơ chế State (Form Primitives ≠ Form Architecture):**
-   - Tạo ra component `<Input>` có prop `error` và `ref` chỉ là điều kiện cần.
-   - Điều kiện đủ là form cha **phải kết nối với `react-hook-form` qua `register` và `formState.errors`**. Nếu vẫn dùng `useState` thuần, component UI cao cấp bị thoái hóa thành thẻ HTML thường kèm `onChange`.
-2. **Loại bỏ hoàn toàn tư duy kiểm tra `if (!value.trim())` trong submit handler:**
-   - Submit handler `onFormSubmit(data)` **chỉ được phép chạy khi toàn bộ dữ liệu đã hợp lệ qua Zod**.
-   - Mọi quy tắc (độ dài, bắt buộc, số dương, định dạng URL) và cả quy tắc chéo giữa nhiều trường (nhập SKU thì bắt buộc phải nhập giá) phải do Zod Schema quản lý bằng `.superRefine()`.
-3. **Trải nghiệm người dùng (UX) chuẩn Enterprise:**
-   - Lỗi phải hiển thị tại đúng vị trí trường bị sai (Field-level Error), focus tự động vào trường lỗi đầu tiên, thay vì dồn một cục text cảnh báo chung chung ở đầu modal.
+* **Form Architecture bắt buộc:** Form cha phải kết nối với `react-hook-form` qua `register` và `formState.errors`.
+* **Loại bỏ kiểm tra imperative trong submit handler:** Submit handler chỉ chạy khi dữ liệu đã hợp lệ qua Zod. Cross-field validation đưa vào `.superRefine()`.
+* **UX chuẩn Enterprise:** Lỗi hiển thị tại đúng vị trí trường bị sai (Field-level Error), focus tự động vào trường lỗi đầu tiên.
 
 ---
 
-## 3. Quy tắc bắt buộc từ nay về sau (The Golden Rules)
+## Considered Options
+
+* **Option 1 (Manual useState):** Giữ `useState` thủ công cho từng field và validate bằng `if-else` trong submit handler.
+* **Option 2 (Chosen):** Tích hợp bắt buộc Zod Schema + React Hook Form (`mode: "onTouched"`) và liên kết trực tiếp với UI Primitives.
+
+## Decision Outcome
+
+Chosen option: "Option 2", vì đảm bảo tính toàn vẹn dữ liệu, loại bỏ boilerplate code và đồng bộ hoàn hảo với hệ thống UI Primitives của Admin.
+
+## The Golden Rules
 
 ### Quy tắc 1: CẤM dùng `useState` để lưu trữ giá trị trường trong Form
 * Mọi form (dù là modal hay inline form) đều **bắt buộc** phải khởi tạo qua `useForm`:
@@ -110,3 +114,13 @@ Sau khi hoàn thành việc chuẩn hóa các UI Primitives (`Input`, `Select`, 
 3. [`MoveCategoryDialog.tsx`](file:///e:/Career/Software_Engineer/Projects/Ecom/frontend/admin/src/features/categories/components/MoveCategoryDialog.tsx): Chuyển sang `useForm` + `moveCategorySchema`.
 4. [`CategoryDialog.tsx`](file:///e:/Career/Software_Engineer/Projects/Ecom/frontend/admin/src/features/categories/components/CategoryDialog.tsx): Đã chuẩn hóa từ trước với `categoryFormSchema`.
 5. **Kiểm thử tự động:** 100% (70/70 tests) passing, bao gồm các test cases giả lập submit dữ liệu rỗng và xác minh thông báo lỗi Zod hiển thị chính xác trên từng ô nhập liệu.
+
+### Positive Consequences
+
+- Loại bỏ hoàn toàn boilerplate `useState` thủ công trong các dialog.
+- Thông báo lỗi hiển thị chính xác tại từng trường với style UI Primitives chuẩn.
+- Đảm bảo dữ liệu form luôn hợp lệ theo type trước khi gửi lên API backend.
+
+### Negative Consequences
+
+- Cần viết Zod schema chặt chẽ cho mọi form kể cả trường hợp số hoặc cross-field.

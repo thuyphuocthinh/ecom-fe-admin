@@ -39,6 +39,9 @@ export const VouchersPage = lazy(() =>
 export const SettingsPage = lazy(() =>
   import("@/pages/SettingsPage").then((m) => ({ default: m.SettingsPage }))
 );
+export const BackupsPage = lazy(() =>
+  import("@/pages/BackupsPage").then((m) => ({ default: m.BackupsPage }))
+);
 
 export function LazyRoute({ children }: { children: ReactNode }) {
   return (
@@ -134,6 +137,14 @@ export const routes: RouteObject[] = [
         element: (
           <LazyRoute>
             <SettingsPage />
+          </LazyRoute>
+        ),
+      },
+      {
+        path: "backups",
+        element: (
+          <LazyRoute>
+            <BackupsPage />
           </LazyRoute>
         ),
       },
