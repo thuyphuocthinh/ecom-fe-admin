@@ -206,4 +206,11 @@ describe("SkuDialog Component", () => {
       expect(handleDeleteSku).toHaveBeenCalledWith("prod-1", "sku-1");
     });
   });
+
+  it("renders the SKU table with 'Ảnh' column and ImageUpload for new SKU", () => {
+    renderDialog();
+
+    expect(screen.getByRole("columnheader", { name: "Ảnh" })).toBeInTheDocument();
+    expect(screen.getByText("Ảnh biến thể")).toBeInTheDocument();
+  });
 });

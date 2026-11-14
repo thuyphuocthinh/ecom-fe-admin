@@ -29,6 +29,12 @@ const SkuDialog = lazy(() =>
   }))
 );
 
+const ProductDetailDrawer = lazy(() =>
+  import("@/features/products/components/ProductDetailDrawer").then((m) => ({
+    default: m.ProductDetailDrawer,
+  }))
+);
+
 export function ProductsPage() {
   const { filters, setFilter } = useUrlFilters({
     defaultValues: {
@@ -47,6 +53,7 @@ export function ProductsPage() {
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
 
   const [selectedSkuProductId, setSelectedSkuProductId] = useState<string | null>(null);
+  const [selectedDetailProductId, setSelectedDetailProductId] = useState<string | null>(null);
 
   // Queries
   const productsQuery = useProductsQuery({
@@ -54,17 +61,27 @@ export function ProductsPage() {
     categoryId: filters.category,
     query: filters.q,
   });
-  const products = useMemo(
-    () => productsQuery.data?.products ?? [],
-    [productsQuery.data],
-  );
-  const isProductsLoading = productsQuery.isLoading;
-  const searchQueryIsEmpty = filters.q.trim() === "";
 
   const { data: statusCounts = { "": 0, PUBLISHED: 0, DRAFT: 0, ARCHIVED: 0 } } =
     useProductCountsQuery();
 
   const { data: categories = [] } = useCategoriesListQuery();
+
+  const categoryMap = useMemo(
+    () => new Map(categories.map((c) => [c.id, c.name])),
+    [categories],
+  );
+
+  const products = useMemo(() => {
+    const list = productsQuery.data?.products ?? [];
+    return list.map((p: Product) => ({
+      ...p,
+      categoryName:
+        p.categoryName || categoryMap.get(p.categoryId) || "Chưa phân loại",
+    }));
+  }, [productsQuery.data, categoryMap]);
+  const isProductsLoading = productsQuery.isLoading;
+  const searchQueryIsEmpty = filters.q.trim() === "";
 
   // Mutations
   const {
@@ -73,6 +90,7 @@ export function ProductsPage() {
     updateProduct,
     addSku,
     updateSkuPrice,
+    updateSkuImage,
     deleteSku,
     isPending: isMutationPending,
   } = useProductMutations();
@@ -132,6 +150,19 @@ export function ProductsPage() {
   ): Promise<boolean> => {
     try {
       await updateSkuPrice({ productId, skuId, change });
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
+  const handleUpdateSkuImage = async (
+    productId: string,
+    skuId: string,
+    imageUrl: string | null
+  ): Promise<boolean> => {
+    try {
+      await updateSkuImage({ productId, skuId, imageUrl });
       return true;
     } catch {
       return false;
@@ -238,10 +269,24 @@ export function ProductsPage() {
         hasMore={Boolean(productsQuery.hasNextPage)}
         isLoadingMore={productsQuery.isFetchingNextPage}
         onLoadMore={() => void productsQuery.fetchNextPage()}
+        onSelectProduct={(p) => setSelectedDetailProductId(p.id)}
         onEditProduct={handleEditProduct}
         onOpenSkuDialog={(p) => setSelectedSkuProductId(p.id)}
         onBulkStatusChange={handleBulkStatusChange}
       />
+
+      {/* Product Detail Drawer */}
+      {Boolean(selectedDetailProductId) && (
+        <Suspense fallback={null}>
+          <ProductDetailDrawer
+            isOpen={Boolean(selectedDetailProductId)}
+            onClose={() => setSelectedDetailProductId(null)}
+            productId={selectedDetailProductId}
+            onEditProduct={handleEditProduct}
+            onOpenSkuDialog={(p) => setSelectedSkuProductId(p.id)}
+          />
+        </Suspense>
+      )}
 
       {/* Product Create / Edit Modal Dialog */}
       {isProductDialogOpen && (
@@ -269,6 +314,7 @@ export function ProductsPage() {
             product={activeSkuProduct}
             onAddSku={handleAddSku}
             onUpdateSkuPrice={handleUpdateSkuPrice}
+            onUpdateSkuImage={handleUpdateSkuImage}
             onDeleteSku={handleDeleteSku}
             isPending={isMutationPending}
           />

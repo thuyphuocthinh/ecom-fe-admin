@@ -1,46 +1,83 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { OrderDrawer } from "./OrderDrawer";
-import type { Order } from "../types/order.types";
+import type { AdminOrderDetail } from "../types/order.types";
+import * as ordersHooks from "../hooks/useOrdersQuery";
 
-const mockConfirmedOrder: Order = {
+vi.mock("../hooks/useOrdersQuery", () => ({
+  useOrderDetailQuery: vi.fn(),
+}));
+
+const mockConfirmedOrder: AdminOrderDetail = {
   id: "ord-1001",
   shortCode: "1001",
   userId: "usr-1",
-  customerName: "Nguyễn Văn An",
-  customerPhone: "0901 234 567",
-  shippingAddress: "Số 12 ngõ 45 Cầu Giấy, Hà Nội",
+  customer: {
+    id: "usr-1",
+    fullName: "Nguyễn Văn An",
+    email: "an@example.com",
+    phone: "0901 234 567",
+  },
+  shippingAddress: {
+    recipientName: "Nguyễn Văn An",
+    phone: "0901 234 567",
+    street: "Số 12 ngõ 45 Cầu Giấy",
+    wardName: "Dịch Vọng",
+    provinceName: "Hà Nội",
+  },
   items: [
-    { name: "Áo sơ mi Oxford", sku: "AO-OXF-M", price: 350000, quantity: 2 },
-    { name: "Quần âu nam Slimfit", sku: "QA-SLIM-32", price: 420000, quantity: 1 },
+    { name: "Áo sơ mi Oxford", sku: "AO-OXF-M", price: 350000, quantity: 2, thumbnail: "https://example.com/ao.jpg" },
+    { name: "Quần âu nam Slimfit", sku: "QA-SLIM-32", price: 420000, quantity: 1, thumbnail: "https://example.com/quan.jpg" },
   ],
-  totalAmount: 1120000,
+  subtotal: 1120000,
+  discountAmount: 0,
+  voucherCode: null,
+  total: 1120000,
   paymentMethod: "COD",
   status: "CONFIRMED",
   createdAt: "2026-10-16T08:00:00.000Z",
+  updatedAt: "2026-10-16T08:30:00.000Z",
+  timeline: {
+    createdAt: "2026-10-16T08:00:00.000Z",
+    confirmedAt: "2026-10-16T08:30:00.000Z",
+  },
 };
 
-const mockShippingOrder: Order = {
+const mockShippingOrder: AdminOrderDetail = {
   ...mockConfirmedOrder,
   id: "ord-1002",
   shortCode: "1002",
   status: "SHIPPING",
 };
 
-const mockCancelledOrder: Order = {
+const mockCancelledOrder: AdminOrderDetail = {
   ...mockConfirmedOrder,
   id: "ord-1004",
   shortCode: "1004",
   status: "CANCELLED",
+  timeline: {
+    createdAt: "2026-10-16T08:00:00.000Z",
+    cancelledAt: "2026-10-16T09:00:00.000Z",
+    cancellationReason: "Khách đổi ý",
+  },
 };
 
 describe("OrderDrawer Component", () => {
-  it("returns null when isOpen is false or order is null", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("returns null when isOpen is false or orderId is null", () => {
+    vi.spyOn(ordersHooks, "useOrderDetailQuery").mockReturnValue({
+      data: mockConfirmedOrder,
+      isLoading: false,
+    } as any);
+
     const { container, rerender } = render(
       <OrderDrawer
         isOpen={false}
-        order={mockConfirmedOrder}
+        orderId="ord-1001"
         onClose={vi.fn()}
         onShipOrder={vi.fn()}
         onDeliverOrder={vi.fn()}
@@ -51,7 +88,7 @@ describe("OrderDrawer Component", () => {
     rerender(
       <OrderDrawer
         isOpen={true}
-        order={null}
+        orderId={null}
         onClose={vi.fn()}
         onShipOrder={vi.fn()}
         onDeliverOrder={vi.fn()}
@@ -61,10 +98,15 @@ describe("OrderDrawer Component", () => {
   });
 
   it("renders order details, customer info, and items correctly", () => {
+    vi.spyOn(ordersHooks, "useOrderDetailQuery").mockReturnValue({
+      data: mockConfirmedOrder,
+      isLoading: false,
+    } as any);
+
     render(
       <OrderDrawer
         isOpen={true}
-        order={mockConfirmedOrder}
+        orderId="ord-1001"
         onClose={vi.fn()}
         onShipOrder={vi.fn()}
         onDeliverOrder={vi.fn()}
@@ -74,25 +116,30 @@ describe("OrderDrawer Component", () => {
     expect(screen.getByRole("heading", { name: /đơn #1001/i })).toBeInTheDocument();
     expect(screen.getByText("Nguyễn Văn An")).toBeInTheDocument();
     expect(screen.getByText("0901 234 567")).toBeInTheDocument();
-    expect(screen.getByText("Số 12 ngõ 45 Cầu Giấy, Hà Nội")).toBeInTheDocument();
+    expect(screen.getByText(/Số 12 ngõ 45 Cầu Giấy, Dịch Vọng, Hà Nội/i)).toBeInTheDocument();
     expect(screen.getByText("Áo sơ mi Oxford")).toBeInTheDocument();
     expect(screen.getByText("Quần âu nam Slimfit")).toBeInTheDocument();
-    expect(screen.getByText("Chờ giao")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /giao hàng/i })).toBeInTheDocument();
   });
 
   it("renders cancelled banner when order is CANCELLED", () => {
+    vi.spyOn(ordersHooks, "useOrderDetailQuery").mockReturnValue({
+      data: mockCancelledOrder,
+      isLoading: false,
+    } as any);
+
     render(
       <OrderDrawer
         isOpen={true}
-        order={mockCancelledOrder}
+        orderId="ord-1004"
         onClose={vi.fn()}
         onShipOrder={vi.fn()}
         onDeliverOrder={vi.fn()}
       />
     );
 
-    expect(screen.getByText("Đơn này đã bị hủy.")).toBeInTheDocument();
+    expect(screen.getByText("Đơn hàng này đã bị hủy")).toBeInTheDocument();
+    expect(screen.getByText(/Lý do: Khách đổi ý/i)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /giao hàng/i })).not.toBeInTheDocument();
   });
 
@@ -100,10 +147,15 @@ describe("OrderDrawer Component", () => {
     const user = userEvent.setup();
     const handleShip = vi.fn();
 
+    vi.spyOn(ordersHooks, "useOrderDetailQuery").mockReturnValue({
+      data: mockConfirmedOrder,
+      isLoading: false,
+    } as any);
+
     render(
       <OrderDrawer
         isOpen={true}
-        order={mockConfirmedOrder}
+        orderId="ord-1001"
         onClose={vi.fn()}
         onShipOrder={handleShip}
         onDeliverOrder={vi.fn()}
@@ -114,17 +166,22 @@ describe("OrderDrawer Component", () => {
     await user.click(shipButton);
 
     expect(handleShip).toHaveBeenCalledTimes(1);
-    expect(handleShip).toHaveBeenCalledWith(mockConfirmedOrder);
+    expect(handleShip).toHaveBeenCalledWith(mockConfirmedOrder.id);
   });
 
   it("triggers onDeliverOrder callback when clicking Xác nhận đã giao button for SHIPPING orders", async () => {
     const user = userEvent.setup();
     const handleDeliver = vi.fn();
 
+    vi.spyOn(ordersHooks, "useOrderDetailQuery").mockReturnValue({
+      data: mockShippingOrder,
+      isLoading: false,
+    } as any);
+
     render(
       <OrderDrawer
         isOpen={true}
-        order={mockShippingOrder}
+        orderId="ord-1002"
         onClose={vi.fn()}
         onShipOrder={vi.fn()}
         onDeliverOrder={handleDeliver}
@@ -135,25 +192,30 @@ describe("OrderDrawer Component", () => {
     await user.click(deliverButton);
 
     expect(handleDeliver).toHaveBeenCalledTimes(1);
-    expect(handleDeliver).toHaveBeenCalledWith(mockShippingOrder);
+    expect(handleDeliver).toHaveBeenCalledWith(mockShippingOrder.id);
   });
 
   it("closes drawer when clicking close button or pressing Escape", async () => {
     const user = userEvent.setup();
     const handleClose = vi.fn();
 
+    vi.spyOn(ordersHooks, "useOrderDetailQuery").mockReturnValue({
+      data: mockConfirmedOrder,
+      isLoading: false,
+    } as any);
+
     render(
       <OrderDrawer
         isOpen={true}
-        order={mockConfirmedOrder}
+        orderId="ord-1001"
         onClose={handleClose}
         onShipOrder={vi.fn()}
         onDeliverOrder={vi.fn()}
       />
     );
 
-    // Close via close icon button
-    const [closeIconBtn] = screen.getAllByRole("button", { name: "Đóng" });
+    // Close via close icon button in Drawer header
+    const closeIconBtn = screen.getByRole("button", { name: /đóng ngăn kéo/i });
     await user.click(closeIconBtn);
     expect(handleClose).toHaveBeenCalledTimes(1);
 

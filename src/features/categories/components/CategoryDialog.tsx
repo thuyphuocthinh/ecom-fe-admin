@@ -29,7 +29,6 @@ export function CategoryDialog({
     register,
     handleSubmit,
     reset,
-    setFocus,
     formState: { errors },
   } = useForm<CategoryFormValues>({
     resolver: zodResolver(categoryFormSchema),
@@ -46,10 +45,8 @@ export function CategoryDialog({
         name: editingCategory?.name || "",
         parentId: editingCategory?.parentId || initialParentId || "",
       });
-      const timer = setTimeout(() => setFocus("name"), 50);
-      return () => clearTimeout(timer);
     }
-  }, [isOpen, editingCategory, initialParentId, reset, setFocus]);
+  }, [isOpen, editingCategory, initialParentId, reset]);
 
   useEffect(() => {
     if (!isOpen) return;

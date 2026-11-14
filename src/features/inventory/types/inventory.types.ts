@@ -5,6 +5,7 @@ export interface InventoryItem {
   skuCode: string;
   productId: string;
   productName: string;
+  productThumbnail?: string | null;
   totalStock: number;
   reserved: number;
   available: number;

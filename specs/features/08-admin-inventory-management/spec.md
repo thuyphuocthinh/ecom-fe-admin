@@ -16,7 +16,7 @@ Phân hệ Quản trị Kho hàng & Tồn kho (`src/features/inventory`) cung c�
 - Là **Quản trị viên**, tôi muốn xem 4 thẻ thống kê nhanh (KPI cards) ở đầu trang: Tổng số biến thể (SKU), Tổng số lượng tồn kho vật lý, Số biến thể sắp hết hàng (`available <= 10`), và Số biến thể đã hết hàng (`available == 0`).
 - Là **Quản trị viên**, tôi muốn lọc danh sách SKU theo các Tab trạng thái (`Tất cả`, `Sắp hết hàng`, `Hết hàng`) kèm số lượng đếm thực tế trên từng tab.
 - Là **Quản trị viên**, tôi muốn tìm kiếm nhanh biến thể theo Mã SKU hoặc Tên sản phẩm trong thời gian thực.
-- Là **Quản trị viên**, tôi muốn xem bảng danh sách tồn kho rõ ràng với các cột: Mã SKU (font monospace), Tên sản phẩm, Tồn kho thực tế, Đang giữ chỗ, Số lượng có thể bán kèm Badge cảnh báo (`Hết hàng` - tone `bad`, `Sắp hết` - tone `warn`).
+- Là **Quản trị viên**, tôi muốn xem bảng danh sách tồn kho rõ ràng với các cột: Mã SKU (font monospace), Ảnh đại diện sản phẩm thu nhỏ, Tên sản phẩm, Tồn kho thực tế, Đang giữ chỗ, Số lượng có thể bán kèm Badge cảnh báo (`Hết hàng` - tone `bad`, `Sắp hết` - tone `warn`).
 - Là **Quản trị viên**, tôi muốn bấm nút "Điều chỉnh" trên từng dòng SKU để mở hộp thoại cập nhật tồn kho.
 - Là **Quản trị viên**, tôi muốn hệ thống ngăn chặn việc nhập số lượng tồn kho mới nhỏ hơn số lượng đang được giữ chỗ (`reserved`), và hiển thị thông báo lỗi validation tiếng Việt rõ ràng.
 - Là **Quản trị viên**, tôi muốn có nút "Xuất CSV" để tải về file `ton-kho.csv` chứa toàn bộ danh sách tồn kho đang lọc nhằm phục vụ kiểm kê ngoài đời thực.
@@ -80,6 +80,12 @@ Then hệ thống xuất và tải về file `ton-kho.csv` chứa danh sách đa
 Given có nhiều SKU hơn một trang
 Then bảng gửi `page` và `limit` cho `GET /admin/inventory`, chân bảng hiện tổng số SKU khớp bộ lọc và nhảy được tới trang bất kỳ; đổi bộ lọc hoặc ô tìm kiếm thì về trang 1.
 
+### AC-7: Hiển thị Thumbnail Nhận diện Sản phẩm trong Bảng Tồn kho
+Given danh sách tồn kho được hiển thị trong `InventoryTable`
+When dữ liệu biến thể có thông tin ảnh đại diện sản phẩm (`productThumbnail` từ Backend qua Cloudinary)
+Then hiển thị một ô vuông ảnh thu nhỏ `w-8 h-8 rounded border` cạnh tên sản phẩm bằng UI Primitive `Image`
+And nếu sản phẩm chưa có ảnh hoặc tải ảnh thất bại, hiển thị fallback icon trung tính `<Icon name="inventory" />` mà không làm vỡ cấu trúc bảng.
+
 ## Technical Constraints
 
 - **Kiến trúc Feature-Driven (ADR-0001)**: Toàn bộ code đặt trong `src/features/inventory/`:
@@ -113,3 +119,5 @@ Then bảng gửi `page` và `limit` cho `GET /admin/inventory`, chân bảng hi
 
 - 2026-10-19: chuyển sang dữ liệu thật từ backend (phân trang thật, số đếm do backend đếm, bỏ tính năng giả).
 - 2026-10-19 · admin-real-data-working-lists-and-removal-of-fake-features · Review của frontend admin cho thấy nhiều màn hình trông chạy nhưng hiển thị sai hoặc hứa điều không có thật: · review: review.md · chi tiết: .history/2026-10-19-admin-real-data-working-lists-and-removal-of-fake-features
+- 2026-11-13 · admin-details-and-image-improvements · Hệ thống quản trị Back-Office (admin-fe) hiện nay chủ yếu cung cấp các bảng danh sách tổng quan dạng table và modal C... · review: code, test, security, performance · chi tiết: .history/2026-11-13-admin-details-and-image-improvements
+- 2026-11-13 · admin-cloudinary-media-and-sku-images · Hệ thống quản trị Catalog hiện nay đang gặp phải sai lầm nghiêm trọng trong thiết kế trải nghiệm người dùng (UX) và k... · review: code, test, security · chi tiết: .history/2026-11-13-admin-cloudinary-media-and-sku-images

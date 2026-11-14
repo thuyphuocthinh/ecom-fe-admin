@@ -6,3 +6,5 @@ export * from "./hooks/useProductsQuery";
 export * from "./hooks/useProductMutations";
 export * from "./components/ProductFiltersBar";
 export * from "./components/ProductTable";
+export * from "./components/ProductDetailDrawer";
+export * from "./components/SkuDetailModal";

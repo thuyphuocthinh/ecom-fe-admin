@@ -93,16 +93,98 @@ describe("OrdersPage Integration", () => {
       return pagedOf(filtered);
     });
 
+    vi.spyOn(orderService, "getOrderDetail").mockImplementation(async (id) => {
+      const order = MOCK_ORDERS.find((o) => o.id === id);
+      if (!order) throw new Error("Order not found");
+      return {
+        ...order,
+        userId: order.userId || "usr-1",
+        customer: {
+          id: order.userId || "usr-1",
+          fullName: order.customerName,
+          email: "test@example.com",
+          phone: order.customerPhone,
+        },
+        subtotal: order.totalAmount,
+        discountAmount: 0,
+        voucherCode: null,
+        total: order.totalAmount,
+        shippingAddress: {
+          recipientName: order.customerName,
+          phone: order.customerPhone,
+          street: order.shippingAddress,
+          wardName: "Dịch Vọng",
+          provinceName: "Hà Nội",
+        },
+        timeline: {
+          createdAt: order.createdAt,
+        },
+        updatedAt: order.createdAt,
+      };
+    });
+
     vi.spyOn(orderService, "shipOrder").mockImplementation(async (id) => {
       const order = MOCK_ORDERS.find((o) => o.id === id);
       if (!order) throw new Error("Order not found");
-      return { ...order, status: "SHIPPING" };
+      return {
+        ...order,
+        userId: order.userId || "usr-1",
+        customer: {
+          id: order.userId || "usr-1",
+          fullName: order.customerName,
+          email: "test@example.com",
+          phone: order.customerPhone,
+        },
+        subtotal: order.totalAmount,
+        discountAmount: 0,
+        voucherCode: null,
+        total: order.totalAmount,
+        shippingAddress: {
+          recipientName: order.customerName,
+          phone: order.customerPhone,
+          street: order.shippingAddress,
+          wardName: "Phường 1",
+          provinceName: "TP. Hồ Chí Minh",
+        },
+        timeline: {
+          createdAt: order.createdAt,
+          shippedAt: "2026-10-16T09:00:00.000Z",
+        },
+        updatedAt: order.createdAt,
+        status: "SHIPPING",
+      };
     });
 
     vi.spyOn(orderService, "deliverOrder").mockImplementation(async (id) => {
       const order = MOCK_ORDERS.find((o) => o.id === id);
       if (!order) throw new Error("Order not found");
-      return { ...order, status: "DELIVERED" };
+      return {
+        ...order,
+        userId: order.userId || "usr-1",
+        customer: {
+          id: order.userId || "usr-1",
+          fullName: order.customerName,
+          email: "test@example.com",
+          phone: order.customerPhone,
+        },
+        subtotal: order.totalAmount,
+        discountAmount: 0,
+        voucherCode: null,
+        total: order.totalAmount,
+        shippingAddress: {
+          recipientName: order.customerName,
+          phone: order.customerPhone,
+          street: order.shippingAddress,
+          wardName: "Phường 1",
+          provinceName: "TP. Hồ Chí Minh",
+        },
+        timeline: {
+          createdAt: order.createdAt,
+          deliveredAt: "2026-10-16T11:00:00.000Z",
+        },
+        updatedAt: order.createdAt,
+        status: "DELIVERED",
+      };
     });
 
     vi.spyOn(orderService, "getOrderCounts").mockImplementation(async () => ({
@@ -159,7 +241,7 @@ describe("OrdersPage Integration", () => {
     await waitFor(() => {
       expect(screen.getByRole("dialog")).toBeInTheDocument();
       expect(screen.getByRole("heading", { name: "Đơn #1001" })).toBeInTheDocument();
-      expect(screen.getByText("Số 12 ngõ 45 Cầu Giấy, Hà Nội")).toBeInTheDocument();
+      expect(screen.getByText(/Số 12 ngõ 45 Cầu Giấy/i)).toBeInTheDocument();
     });
   });
 

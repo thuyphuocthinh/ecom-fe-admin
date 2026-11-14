@@ -1,5 +1,5 @@
 import { api, toPagedList, type PagedList } from "@/libs/api";
-import type { User, UserFilterParams } from "../types/user.types";
+import type { User, UserFilterParams, AdminUserDetail } from "../types/user.types";
 
 /**
  * Pure User Admin API Service:
@@ -37,7 +37,7 @@ export const userService = {
     };
   },
 
-  async getUserDetail(id: string): Promise<User> {
+  async getUserDetail(id: string): Promise<AdminUserDetail> {
     const res = await api.get("/admin/users/{id}", {
       params: { id },
     });

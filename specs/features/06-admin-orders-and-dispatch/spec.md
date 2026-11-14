@@ -16,7 +16,7 @@ Phân hệ quản trị Đơn hàng & Điều phối Giao vận (`src/features/o
 - Là **Quản trị viên**, tôi muốn xem danh sách đơn hàng dạng bảng compact với đầy đủ thông tin: mã đơn (`#shortCode`), ngày đặt, khách hàng (tên + SĐT), phương thức thanh toán, trạng thái (Badge màu) và tổng tiền.
 - Là **Quản trị viên**, tôi muốn lọc đơn hàng theo các Tab trạng thái (`Tất cả` và đủ 7 trạng thái của backend: `Chờ xử lý`, `Đang thanh toán`, `Chờ giao`, `Đang giao`, `Đã giao`, `Đã hủy`, `Hết hạn`) kèm số lượng đếm thực tế, để không có đơn nào bị ẩn.
 - Là **Quản trị viên**, tôi muốn tìm kiếm đơn hàng theo mã đơn, tên người nhận hoặc số điện thoại, đồng thời lọc theo phương thức thanh toán và khoảng thời gian.
-- Là **Quản trị viên**, tôi muốn click vào một đơn hàng để mở ngăn kéo chi tiết (OrderDrawer - Off-canvas) từ cạnh phải, xem timeline các bước xử lý đơn, địa chỉ giao hàng và danh sách sản phẩm/SKU trong đơn.
+- Là **Quản trị viên**, tôi muốn click vào một đơn hàng để mở ngăn kéo chi tiết (OrderDrawer - Off-canvas) từ cạnh phải, xem dữ liệu chi tiết từ backend bao gồm ảnh sản phẩm của từng món hàng, timeline các bước xử lý kèm thời gian cụ thể, chi tiết giảm giá voucher, địa chỉ giao hàng và thông tin liên hệ người nhận.
 - Là **Quản trị viên**, tôi muốn bấm nút "Giao hàng (Ship)" trên đơn `CONFIRMED` để chuyển trạng thái sang `SHIPPING`.
 - Là **Quản trị viên**, tôi muốn bấm nút "Xác nhận đã giao (Deliver)" trên đơn `SHIPPING` để hoàn tất đơn hàng sang `DELIVERED`.
 - Là **Quản trị viên**, tôi muốn chọn nhiều đơn hàng để giao hàng hoặc xác nhận đã giao hàng loạt (Bulk dispatch).
@@ -37,12 +37,27 @@ Or chọn khoảng thời gian (Mọi thời gian, Hôm nay, 7 ngày qua, 30 ng�
 Then danh sách đơn hàng được lọc ở backend theo thời gian thực và trang quay về trang 1  
 And trang nhận `?query=<tên khách>` từ trang Khách hàng ("Xem đơn hàng") và dùng nó làm ô tìm kiếm ban đầu.
 
-### AC-3: Ngăn kéo Chi tiết Đơn hàng (OrderDrawer - Off-canvas)
-Given Quản trị viên click vào dòng đơn hàng hoặc menu "Xem chi tiết"  
-When drawer trượt mượt mà từ cạnh phải màn hình (max-w-[480px])  
-Then hiển thị mã đơn, badge trạng thái, nút đóng và Stepper 4 bước quy trình (Đặt hàng $\to$ Xác nhận $\to$ Đang giao $\to$ Đã giao; hoặc banner cảnh báo nếu Đã hủy)  
-And hiển thị thông tin khách hàng, số điện thoại, ngày đặt, hình thức thanh toán, địa chỉ nhận hàng  
-And hiển thị bảng chi tiết các mặt hàng: Tên, Mã SKU, Đơn giá, Số lượng, Thành tiền và Tổng cộng tiền đơn.
+### AC-3: Ngăn kéo Chi tiết Đơn hàng Chuyên sâu (useOrderDetailQuery & Rich Details)
+Given Quản trị viên click vào một đơn hàng hoặc bấm "Xem chi tiết"  
+When drawer trượt ra từ cạnh phải màn hình (max-w-[540px])  
+Then hệ thống gọi API `GET /admin/orders/{id}` qua hook `useOrderDetailQuery(id)` để lấy đầy đủ chi tiết đơn hàng (không dùng dữ liệu tóm tắt từ bảng)  
+And hiển thị spinner loading trong lúc dữ liệu đang tải  
+And khi dữ liệu tải xong:
+- **Header**: Mã đơn `#shortCode`, badge trạng thái đơn hàng, nút đóng
+- **Timeline tiến trình kèm Timestamp thực tế**:
+  - Các bước quy trình hiển thị mốc ngày giờ cụ thể (`createdAt`, `confirmedAt`, `shippedAt`, `deliveredAt`) định dạng `formatDateTime(date)`
+  - Nếu đơn bị hủy (`CANCELLED`): Hiển thị thông báo hủy kèm lý do hủy (`cancellationReason`) và thời điểm hủy (`cancelledAt`)
+- **Thông tin Khách hàng & Giao nhận**:
+  - Tài khoản đặt hàng: Tên và Email của tài khoản khách
+  - Thông tin nhận hàng (`shippingAddress`): Tên người nhận (`recipientName`), Số điện thoại liên hệ (`phone`), và địa chỉ giao hàng đầy đủ (số nhà, đường, phường/xã, quận/huyện, tỉnh/thành)
+  - Phương thức thanh toán (`COD` / `ONLINE`)
+- **Bảng mặt hàng chi tiết kèm Ảnh sản phẩm**:
+  - Mỗi dòng mặt hàng hiển thị: **Ảnh thumbnail sản phẩm** (có fallback icon nếu thiếu hoặc lỗi ảnh), Tên sản phẩm, Mã SKU, Đơn giá, Số lượng, và Thành tiền
+- **Khối tổng kết tài chính**:
+  - Tiền tạm tính (`subtotal`)
+  - Giảm giá khuyến mãi (`discountAmount`) và hiển thị mã voucher đã áp dụng (`voucherCode`) nếu có
+  - Tổng số tiền thanh toán cuối cùng (`total`) với font chữ to nổi bật
+- **Hành động điều phối (Footer)**: Nút "Giao hàng" cho đơn `CONFIRMED`, nút "Xác nhận đã giao" cho đơn `SHIPPING`, nút "Đóng".
 
 ### AC-4: Điều phối Giao vận (Dispatch Actions) & Bulk Dispatch
 Given Quản trị viên muốn chuyển trạng thái đơn hàng  
@@ -80,3 +95,4 @@ And chuyển trang thì bỏ chọn các dòng đã tích.
 
 - 2026-10-19: chuyển sang dữ liệu thật từ backend (phân trang thật, số đếm do backend đếm, bỏ tính năng giả).
 - 2026-10-19 · admin-real-data-working-lists-and-removal-of-fake-features · Review của frontend admin cho thấy nhiều màn hình trông chạy nhưng hiển thị sai hoặc hứa điều không có thật: · review: review.md · chi tiết: .history/2026-10-19-admin-real-data-working-lists-and-removal-of-fake-features
+- 2026-11-13 · admin-details-and-image-improvements · Hệ thống quản trị Back-Office (admin-fe) hiện nay chủ yếu cung cấp các bảng danh sách tổng quan dạng table và modal C... · review: code, test, security, performance · chi tiết: .history/2026-11-13-admin-details-and-image-improvements

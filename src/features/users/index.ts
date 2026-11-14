@@ -6,3 +6,4 @@ export * from "./components/UserStatusBadge";
 export * from "./components/UsersFilterBar";
 export * from "./components/UsersTable";
 export * from "./components/SuspendConfirmDialog";
+export * from "./components/UserDetailDrawer";

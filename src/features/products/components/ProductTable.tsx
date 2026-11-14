@@ -4,6 +4,7 @@ import {
   type BadgeTone,
   Button,
   DropdownMenu,
+  Image,
   type DropdownMenuItem,
   Table,
 } from "@/components/ui";
@@ -13,6 +14,7 @@ import type { Product, ProductStatus } from "../types/product.types";
 export interface ProductTableProps {
   products: Product[];
   isLoading?: boolean;
+  onSelectProduct?: (product: Product) => void;
   onEditProduct: (product: Product) => void;
   onOpenSkuDialog: (product: Product) => void;
   onBulkStatusChange: (ids: string[], status: ProductStatus) => void;
@@ -50,6 +52,7 @@ function getPriceDisplay(product: Product): string {
 export function ProductTable({
   products,
   isLoading,
+  onSelectProduct,
   onEditProduct,
   onOpenSkuDialog,
   onBulkStatusChange,
@@ -126,6 +129,16 @@ export function ProductTable({
         >
           {(p: Product) => {
             const menuItems: DropdownMenuItem[] = [
+              ...(onSelectProduct
+                ? [
+                    {
+                      key: "detail",
+                      label: "Xem chi tiết",
+                      icon: <Icon name="info" size={14} className="text-[var(--muted)]" />,
+                      onClick: () => onSelectProduct(p),
+                    },
+                  ]
+                : []),
               {
                 key: "skus",
                 label: "Quản lý biến thể",
@@ -188,30 +201,22 @@ export function ProductTable({
                 <Table.Cell>
                   <div className="flex items-center gap-3">
                     <div className="w-9 h-9 rounded-md border border-[var(--line)] bg-[var(--subtle)] shrink-0 flex items-center justify-center overflow-hidden">
-                      {p.thumbnail ? (
-                        <img
-                          src={p.thumbnail}
-                          alt={p.name}
-                          loading="lazy"
-                          decoding="async"
-                          className="w-full h-full object-cover"
-                        />
-                      ) : (
-                        <Icon
-                          name="products"
-                          size={16}
-                          className="text-[var(--muted)]"
-                        />
-                      )}
+                      <Image
+                        src={p.thumbnail}
+                        alt={p.name}
+                        className="w-full h-full object-cover"
+                        fallbackIcon="products"
+                      />
                     </div>
                     <div className="min-w-0">
-                      <button
+                      <Button
                         type="button"
-                        onClick={() => onEditProduct(p)}
-                        className="font-semibold text-[var(--fg)] truncate hover:text-[var(--accent)] hover:underline text-left cursor-pointer"
+                        variant="ghost"
+                        onClick={() => (onSelectProduct ? onSelectProduct(p) : onEditProduct(p))}
+                        className="!h-auto !p-0 font-semibold text-[var(--fg)] hover:text-[var(--accent)] hover:underline text-left cursor-pointer justify-start"
                       >
-                        {p.name}
-                      </button>
+                        <span className="truncate">{p.name}</span>
+                      </Button>
                     </div>
                   </div>
                 </Table.Cell>
@@ -219,13 +224,14 @@ export function ProductTable({
                   {p.categoryName || "Chưa phân loại"}
                 </Table.Cell>
                 <Table.Cell>
-                  <button
+                  <Button
                     type="button"
+                    variant="ghost"
                     onClick={() => onOpenSkuDialog(p)}
-                    className="font-medium text-[var(--accent-text)] hover:underline cursor-pointer"
+                    className="!h-auto !p-0 font-medium text-[var(--accent-text)] hover:underline cursor-pointer"
                   >
                     {p.skus.length} biến thể
-                  </button>
+                  </Button>
                 </Table.Cell>
                 <Table.Cell className="whitespace-nowrap">
                   {getStatusBadge(p.status)}

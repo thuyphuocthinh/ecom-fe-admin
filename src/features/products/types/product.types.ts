@@ -11,6 +11,8 @@ export interface Sku {
   skuCode: string;
   price: number;
   compareAtPrice?: number | null;
+  barcode?: string | null;
+  imageUrl?: string | null;
   /** What tells this SKU from the others of its product, e.g. { "Màu sắc": "Đỏ", "Kích cỡ": "M" } */
   attributes: Record<string, string>;
 }
@@ -21,6 +23,7 @@ export interface Product {
   categoryId: string;
   categoryName?: string;
   thumbnail?: string;
+  images?: string[];
   description?: string;
   status: ProductStatus;
   createdAt: string;
@@ -43,12 +46,14 @@ export interface ProductFormData {
   name: string;
   categoryId: string;
   thumbnail?: string;
+  images?: string[];
   description?: string;
   // First sku (only when creating new product)
   skuCode?: string;
   price?: number;
   compareAtPrice?: number;
   attributes?: AttributePair[];
+  firstSkuImageUrl?: string;
   /** The stock on hand to set for the first SKU once the product exists */
   totalStock?: number;
 }
@@ -58,6 +63,7 @@ export interface SkuFormData {
   price: number;
   compareAtPrice?: number;
   barcode?: string;
+  imageUrl?: string;
   attributes: AttributePair[];
 }
 

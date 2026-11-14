@@ -1,7 +1,7 @@
 import type { Voucher, VoucherKpiSummary } from "@/features/vouchers/types/voucher.types";
 import type { InventoryItem, InventoryStats } from "@/features/inventory/types/inventory.types";
-import type { Order } from "@/features/orders/types/order.types";
-import type { User } from "@/features/users/types/user.types";
+import type { Order, AdminOrderDetail } from "@/features/orders/types/order.types";
+import type { User, AdminUserDetail } from "@/features/users/types/user.types";
 import type {
   DashboardKpis,
   ChartDataPoint,
@@ -276,7 +276,7 @@ export interface AdminPaths {
       responses: {
         200: {
           content: {
-            "application/json": Order;
+            "application/json": AdminOrderDetail;
           };
         };
       };
@@ -300,7 +300,7 @@ export interface AdminPaths {
       responses: {
         200: {
           content: {
-            "application/json": Order;
+            "application/json": AdminOrderDetail;
           };
         };
       };
@@ -317,7 +317,7 @@ export interface AdminPaths {
       responses: {
         200: {
           content: {
-            "application/json": Order;
+            "application/json": AdminOrderDetail;
           };
         };
       };
@@ -334,7 +334,7 @@ export interface AdminPaths {
       responses: {
         200: {
           content: {
-            "application/json": Order;
+            "application/json": AdminOrderDetail;
           };
         };
       };
@@ -373,7 +373,7 @@ export interface AdminPaths {
       responses: {
         200: {
           content: {
-            "application/json": User;
+            "application/json": AdminUserDetail;
           };
         };
       };
@@ -614,6 +614,7 @@ export interface AdminPaths {
             name?: string;
             description?: string;
             thumbnail?: string;
+            images?: string[];
             categoryId?: string;
             brand?: string;
             tags?: string[];
@@ -630,6 +631,56 @@ export interface AdminPaths {
     };
   };
 
+  "/api/v1/admin/catalog/products/upload-image": {
+    post: {
+      requestBody: {
+        content: {
+          "multipart/form-data": {
+            file: File;
+          };
+        };
+      };
+      responses: {
+        200: {
+          content: {
+            "application/json": {
+              url: string;
+              publicId: string;
+              format: string;
+              size: number;
+            };
+          };
+        };
+      };
+    };
+  };
+
+  "/api/v1/admin/catalog/products/upload-images": {
+    post: {
+      requestBody: {
+        content: {
+          "multipart/form-data": {
+            files: File[];
+          };
+        };
+      };
+      responses: {
+        200: {
+          content: {
+            "application/json": {
+              items: Array<{
+                url: string;
+                publicId: string;
+                format: string;
+                size: number;
+              }>;
+            };
+          };
+        };
+      };
+    };
+  };
+
   "/api/v1/admin/catalog/products": {
     get: operations["AdminProductController_getProducts"];
     post: {
@@ -640,12 +691,14 @@ export interface AdminPaths {
             description?: string;
             categoryId: string;
             thumbnail?: string;
+            images?: string[];
             brand?: string;
             tags?: string[];
             skus?: {
               skuCode: string;
               price: number;
               compareAtPrice?: number | null;
+              imageUrl?: string;
               attributes?: Record<string, string>;
             }[];
           };
@@ -676,6 +729,7 @@ export interface AdminPaths {
             price: number;
             compareAtPrice?: number | null;
             barcode?: string;
+            imageUrl?: string;
             attributes: Record<string, string>;
           };
         };
@@ -710,6 +764,31 @@ export interface AdminPaths {
         200: {
           content: {
             "application/json": SkuDto;
+          };
+        };
+      };
+    };
+  };
+
+  "/api/v1/admin/catalog/products/{id}/skus/{skuId}/image": {
+    parameters: {
+      path: { id: string; skuId: string };
+    };
+    patch: {
+      parameters: {
+        path: { id: string; skuId: string };
+      };
+      requestBody: {
+        content: {
+          "application/json": {
+            imageUrl?: string | null;
+          };
+        };
+      };
+      responses: {
+        200: {
+          content: {
+            "application/json": ProductDto;
           };
         };
       };

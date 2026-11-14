@@ -1,5 +1,5 @@
 import { api, toPagedList, type PagedList } from "@/libs/api";
-import type { Order, OrderFilterParams } from "../types/order.types";
+import type { Order, OrderFilterParams, AdminOrderDetail } from "../types/order.types";
 
 /**
  * Pure Admin Order API Service:
@@ -31,14 +31,14 @@ export const orderService = {
     return res.data;
   },
 
-  async getOrderDetail(id: string): Promise<Order> {
+  async getOrderDetail(id: string): Promise<AdminOrderDetail> {
     const res = await api.get("/admin/orders/{id}", {
       params: { id },
     });
     return res.data;
   },
 
-  async cancelOrder(id: string, reason?: string): Promise<Order> {
+  async cancelOrder(id: string, reason?: string): Promise<AdminOrderDetail> {
     const res = await api.post("/admin/orders/{id}/cancel", {
       params: { id },
       body: { reason },
@@ -46,14 +46,14 @@ export const orderService = {
     return res.data;
   },
 
-  async shipOrder(id: string): Promise<Order> {
+  async shipOrder(id: string): Promise<AdminOrderDetail> {
     const res = await api.post("/admin/orders/{id}/ship", {
       params: { id },
     });
     return res.data;
   },
 
-  async deliverOrder(id: string): Promise<Order> {
+  async deliverOrder(id: string): Promise<AdminOrderDetail> {
     const res = await api.post("/admin/orders/{id}/deliver", {
       params: { id },
     });

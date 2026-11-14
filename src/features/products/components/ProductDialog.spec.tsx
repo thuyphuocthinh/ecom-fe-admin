@@ -194,4 +194,19 @@ describe("ProductDialog Component", () => {
     expect(screen.getByDisplayValue("Áo sơ mi Oxford")).toBeInTheDocument();
     expect(screen.queryByText("Biến thể đầu tiên")).not.toBeInTheDocument();
   });
+
+  it("renders ImageUpload primitives for thumbnail, gallery, and first SKU", () => {
+    render(
+      <ProductDialog
+        isOpen={true}
+        onClose={vi.fn()}
+        categories={MOCK_CATEGORIES}
+        onSubmit={vi.fn()}
+      />
+    );
+
+    expect(screen.getByText("Ảnh đại diện (Thumbnail)")).toBeInTheDocument();
+    expect(screen.getByText(/Thư viện ảnh sản phẩm/i)).toBeInTheDocument();
+    expect(screen.getByText("Ảnh biến thể (tùy chọn)")).toBeInTheDocument();
+  });
 });

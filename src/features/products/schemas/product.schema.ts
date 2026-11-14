@@ -45,11 +45,13 @@ export const productFormSchema = z
       .url("URL hình ảnh không hợp lệ.")
       .or(z.literal(""))
       .optional(),
+    images: z.array(z.string().url()).optional(),
     description: z.string().trim().max(2000, "Mô tả tối đa 2000 ký tự.").optional(),
     // Initial SKU (only relevant when creating a new product)
     skuCode: z.string().trim().optional(),
     price: optionalPrice("Giá bán phải là số hợp lệ.", "Giá bán phải lớn hơn 0."),
     compareAtPrice: optionalPrice("Giá gốc phải là số hợp lệ.", "Giá gốc phải lớn hơn 0."),
+    firstSkuImageUrl: z.string().trim().url("URL hình ảnh không hợp lệ.").or(z.literal("")).optional(),
     attributes: attributesSchema,
     totalStock: z
       .number({ message: "Tồn kho phải là số hợp lệ." })
@@ -99,6 +101,7 @@ export const skuFormSchema = z
       .positive("Giá bán phải lớn hơn 0."),
     compareAtPrice: optionalPrice("Giá gốc phải là số hợp lệ.", "Giá gốc phải lớn hơn 0."),
     barcode: z.string().trim().max(100, "Mã vạch tối đa 100 ký tự.").optional(),
+    imageUrl: z.string().trim().url("URL hình ảnh không hợp lệ.").or(z.literal("")).optional(),
     attributes: attributesSchema,
   })
   .superRefine((data, ctx) => {

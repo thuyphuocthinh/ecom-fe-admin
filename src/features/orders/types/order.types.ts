@@ -18,10 +18,13 @@ export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
 
 export interface OrderItem {
   id?: string;
+  skuId?: string;
+  thumbnail?: string;
   name: string;
   sku: string;
   price: number;
   quantity: number;
+  subtotal?: number;
 }
 
 export interface Order {
@@ -36,6 +39,48 @@ export interface Order {
   paymentMethod: PaymentMethod;
   status: OrderStatus;
   createdAt: string;
+}
+
+export interface OrderCustomerInfo {
+  id: string;
+  fullName: string;
+  email: string;
+  phone?: string;
+}
+
+export interface OrderShippingAddress {
+  recipientName: string;
+  phone: string;
+  street: string;
+  wardName: string;
+  provinceName: string;
+}
+
+export interface OrderTimeline {
+  createdAt: string;
+  confirmedAt?: string | null;
+  shippedAt?: string | null;
+  deliveredAt?: string | null;
+  cancelledAt?: string | null;
+  cancellationReason?: string | null;
+}
+
+export interface AdminOrderDetail {
+  id: string;
+  shortCode: string;
+  userId: string;
+  customer: OrderCustomerInfo;
+  status: OrderStatus;
+  paymentMethod: PaymentMethod;
+  subtotal: number;
+  discountAmount: number;
+  voucherCode: string | null;
+  total: number;
+  items: OrderItem[];
+  shippingAddress: OrderShippingAddress;
+  timeline: OrderTimeline;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface OrderFilterParams {

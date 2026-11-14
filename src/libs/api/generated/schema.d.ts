@@ -1276,14 +1276,17 @@ export interface components {
             discountPercent: number;
             /** @description In stock now (onHand above 0; units held for orders are not taken off). Only in the public endpoints. */
             inStock?: boolean;
+            imageUrl?: string | null;
             attributes: Record<string, never>;
         };
         ProductResponseDto: {
             id: string;
             categoryId: string;
+            categoryName?: string | null;
             name: string;
             description?: Record<string, never> | null;
             thumbnail?: Record<string, never> | null;
+            images?: string[];
             status: string;
             skus: components["schemas"]["SkuResponseDto"][];
             /** @description The lowest price among the SKUs ("from ... VND") */

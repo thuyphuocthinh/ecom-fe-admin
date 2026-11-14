@@ -133,6 +133,24 @@ export function useProductMutations() {
     },
   });
 
+  const updateSkuImageMutation = useMutation({
+    mutationFn: ({
+      productId,
+      skuId,
+      imageUrl,
+    }: {
+      productId: string;
+      skuId: string;
+      imageUrl: string | null;
+    }) => productService.updateSkuImage(productId, skuId, imageUrl),
+    onSuccess: () => {
+      toast.success("Đã cập nhật ảnh biến thể SKU");
+    },
+    onSettled: () => {
+      invalidateProducts();
+    },
+  });
+
   const deleteSkuMutation = useMutation({
     mutationFn: ({ productId, skuId }: { productId: string; skuId: string }) =>
       productService.deleteSku(productId, skuId),
@@ -150,6 +168,7 @@ export function useProductMutations() {
     updateProduct: updateProductMutation.mutateAsync,
     addSku: addSkuMutation.mutateAsync,
     updateSkuPrice: updateSkuPriceMutation.mutateAsync,
+    updateSkuImage: updateSkuImageMutation.mutateAsync,
     deleteSku: deleteSkuMutation.mutateAsync,
     isPending:
       setStatusMutation.isPending ||
@@ -157,6 +176,19 @@ export function useProductMutations() {
       updateProductMutation.isPending ||
       addSkuMutation.isPending ||
       updateSkuPriceMutation.isPending ||
+      updateSkuImageMutation.isPending ||
       deleteSkuMutation.isPending,
   };
+}
+
+export function useUploadProductImageMutation() {
+  return useMutation({
+    mutationFn: (file: File) => productService.uploadImage(file),
+  });
+}
+
+export function useUploadProductImagesMutation() {
+  return useMutation({
+    mutationFn: (files: File[]) => productService.uploadImages(files),
+  });
 }

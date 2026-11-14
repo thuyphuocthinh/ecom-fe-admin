@@ -12,3 +12,8 @@ export * from "./Tooltip";
 export * from "./ComparisonLineChart";
 export * from "./table";
 export * from "./StatusTabs";
+export * from "./Image";
+export * from "./ImagePreview";
+export * from "./Drawer";
+export * from "./Modal";
+export * from "./ImageUpload";

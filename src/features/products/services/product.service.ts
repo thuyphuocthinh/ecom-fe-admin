@@ -14,6 +14,17 @@ import type {
 export type ProductDto = components["schemas"]["ProductResponseDto"];
 export type SkuDto = components["schemas"]["SkuResponseDto"];
 
+export interface UploadImageResult {
+  url: string;
+  publicId: string;
+  format: string;
+  size: number;
+}
+
+export interface UploadMultipleImagesResult {
+  items: UploadImageResult[];
+}
+
 /** The most the backend gives in one page of the admin product list */
 export const PRODUCTS_PAGE_SIZE = 50;
 
@@ -29,6 +40,7 @@ export function mapDtoToSku(s: SkuDto): Sku {
     skuCode: s.skuCode,
     price: s.price,
     compareAtPrice: typeof s.compareAtPrice === "number" ? s.compareAtPrice : null,
+    imageUrl: typeof s.imageUrl === "string" ? s.imageUrl : undefined,
     attributes: (s.attributes ?? {}) as Record<string, string>,
   };
 }
@@ -38,7 +50,10 @@ export function mapDtoToProduct(dto: ProductDto): Product {
     id: dto.id,
     name: dto.name,
     categoryId: dto.categoryId,
+    categoryName:
+      typeof dto.categoryName === "string" ? dto.categoryName : undefined,
     thumbnail: typeof dto.thumbnail === "string" ? dto.thumbnail : undefined,
+    images: Array.isArray(dto.images) ? dto.images : [],
     description: typeof dto.description === "string" ? dto.description : undefined,
     status: (dto.status as ProductStatus) || "DRAFT",
     createdAt: dto.createdAt,
@@ -105,6 +120,7 @@ export const productService = {
             skuCode: data.skuCode.trim().toUpperCase(),
             price: data.price,
             compareAtPrice: data.compareAtPrice,
+            imageUrl: data.firstSkuImageUrl?.trim() || undefined,
             attributes: attributesToRecord(data.attributes),
           },
         ]
@@ -115,6 +131,7 @@ export const productService = {
         name: data.name.trim(),
         categoryId: data.categoryId,
         thumbnail: data.thumbnail?.trim() || undefined,
+        images: data.images,
         description: data.description?.trim() || undefined,
         skus: skusPayload,
       },
@@ -129,7 +146,9 @@ export const productService = {
       params: { id },
       body: {
         name: data.name?.trim(),
+        categoryId: data.categoryId,
         thumbnail: data.thumbnail?.trim() || undefined,
+        images: data.images,
         description: data.description?.trim() || undefined,
       },
     });
@@ -157,6 +176,7 @@ export const productService = {
         price: data.price,
         compareAtPrice: data.compareAtPrice,
         barcode: data.barcode?.trim() || undefined,
+        imageUrl: data.imageUrl?.trim() || undefined,
         attributes: attributesToRecord(data.attributes),
       },
       idempotencyKey: createIdempotencyKey(),
@@ -182,9 +202,53 @@ export const productService = {
     return mapDtoToSku(res.data);
   },
 
+  async updateSkuImage(
+    productId: string,
+    skuId: string,
+    imageUrl?: string | null,
+  ): Promise<Sku> {
+    const res = await api.patch(
+      "/admin/catalog/products/{id}/skus/{skuId}/image",
+      {
+        params: { id: productId, skuId },
+        body: { imageUrl: imageUrl ?? null },
+      }
+    );
+
+    const skuDto = (res.data.skus as SkuDto[] | undefined)?.find((s) => s.id === skuId);
+    if (!skuDto) {
+      throw new Error(`SKU ${skuId} not found in product response`);
+    }
+    return mapDtoToSku(skuDto);
+  },
+
   async deleteSku(productId: string, skuId: string): Promise<void> {
     await api.delete("/admin/catalog/products/{id}/skus/{skuId}", {
       params: { id: productId, skuId },
     });
+  },
+
+  /**
+   * Tải 1 file ảnh trực tiếp lên Cloudinary qua Catalog endpoint
+   */
+  async uploadImage(file: File): Promise<UploadImageResult> {
+    const formData = new FormData();
+    formData.append("file", file);
+    const res = await api.post("/admin/catalog/products/upload-image", {
+      body: formData,
+    });
+    return res.data;
+  },
+
+  /**
+   * Tải nhiều file ảnh cùng lúc lên Cloudinary (Thư viện Gallery sản phẩm)
+   */
+  async uploadImages(files: File[]): Promise<UploadMultipleImagesResult> {
+    const formData = new FormData();
+    files.forEach((f) => formData.append("files", f));
+    const res = await api.post("/admin/catalog/products/upload-images", {
+      body: formData,
+    });
+    return res.data;
   },
 };

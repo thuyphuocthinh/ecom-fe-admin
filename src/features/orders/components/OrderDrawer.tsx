@@ -1,16 +1,16 @@
-import { useEffect } from "react";
 import { Icon } from "@/components/common/Icon";
-import { Button } from "@/components/ui";
+import { Button, Image, Drawer } from "@/components/ui";
 import { formatCurrency, formatDate } from "@/utils/format";
-import { PAYMENT_LABELS, type Order } from "../types/order.types";
+import { useOrderDetailQuery } from "../hooks/useOrdersQuery";
+import { PAYMENT_LABELS } from "../types/order.types";
 import { OrderStatusBadge } from "./OrderStatusBadge";
 
 export interface OrderDrawerProps {
   isOpen: boolean;
   onClose: () => void;
-  order: Order | null;
-  onShipOrder: (order: Order) => void;
-  onDeliverOrder: (order: Order) => void;
+  orderId: string | null;
+  onShipOrder?: (orderId: string) => void;
+  onDeliverOrder?: (orderId: string) => void;
   isPending?: boolean;
 }
 
@@ -25,63 +25,76 @@ const ORDER_STATUS_STEPS: Record<string, number> = {
 export function OrderDrawer({
   isOpen,
   onClose,
-  order,
+  orderId,
   onShipOrder,
   onDeliverOrder,
   isPending = false,
 }: OrderDrawerProps) {
-  useEffect(() => {
-    if (!isOpen) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen, onClose]);
+  const { data: order, isLoading } = useOrderDetailQuery(orderId);
 
-  if (!isOpen || !order) return null;
+  if (!isOpen || !orderId) return null;
 
-  const currentStep = ORDER_STATUS_STEPS[order.status] ?? -1;
+  const currentStep = ORDER_STATUS_STEPS[order?.status || ""] ?? -1;
+
+  const footerContent = order && (
+    <>
+      <Button type="button" variant="secondary" onClick={onClose}>
+        Đóng
+      </Button>
+
+      {order.status === "CONFIRMED" && onShipOrder && (
+        <Button
+          type="button"
+          variant="primary"
+          disabled={isPending}
+          onClick={() => onShipOrder(order.id)}
+        >
+          <Icon name="truck" size={14} />
+          <span>Giao hàng</span>
+        </Button>
+      )}
+
+      {order.status === "SHIPPING" && onDeliverOrder && (
+        <Button
+          type="button"
+          variant="primary"
+          disabled={isPending}
+          onClick={() => onDeliverOrder(order.id)}
+        >
+          <Icon name="check" size={14} />
+          <span>Xác nhận đã giao</span>
+        </Button>
+      )}
+    </>
+  );
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="orderDrawerTitle"
-      className="fixed inset-0 z-50 flex justify-end bg-black/50 backdrop-blur-xs"
-      onClick={onClose}
+    <Drawer
+      isOpen={isOpen}
+      onClose={onClose}
+      size="lg"
+      title={`Đơn #${order?.shortCode || "..."}`}
+      badge={order && <OrderStatusBadge status={order.status} />}
+      footer={footerContent}
     >
-      <div
-        className="w-full max-w-[480px] h-full bg-[var(--surface)] text-[var(--fg)] border-l border-[var(--line)] shadow-2xl flex flex-col overflow-hidden animate-in slide-in-from-right duration-200"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Header */}
-        <div className="px-5 h-14 shrink-0 flex items-center justify-between border-b border-[var(--line)]">
-          <div className="flex items-center gap-2.5">
-            <h2 id="orderDrawerTitle" className="text-sm font-semibold tabular-nums text-[var(--fg)]">
-              Đơn #{order.shortCode}
-            </h2>
-            <OrderStatusBadge status={order.status} />
-          </div>
-          <Button
-            type="button"
-            variant="icon"
-            size="sm"
-            onClick={onClose}
-            aria-label="Đóng"
-            className="-mr-1 text-[var(--muted)] hover:text-[var(--fg)]"
-          >
-            <Icon name="x" size={16} />
-          </Button>
+      {isLoading || !order ? (
+        <div className="flex flex-col items-center justify-center py-20 text-[var(--muted)] gap-2">
+          <span className="w-5 h-5 border-2 border-[var(--accent)] border-t-transparent rounded-full animate-spin" />
+          <span>Đang tải chi tiết đơn hàng...</span>
         </div>
-
-        {/* Body Content */}
-        <div className="p-5 space-y-5 overflow-y-auto flex-1 text-xs">
+      ) : (
+        <>
           {/* Stepper / Timeline */}
           {order.status === "CANCELLED" ? (
-            <p className="text-[13px] px-3 py-2 rounded-md bg-[var(--bad-bg)] text-[var(--bad)] font-medium">
-              Đơn này đã bị hủy.
-            </p>
+            <div className="p-3 rounded-md bg-[var(--bad-bg)] text-[var(--bad)] space-y-1">
+              <div className="font-semibold text-[13px]">Đơn hàng này đã bị hủy</div>
+              {order.timeline?.cancellationReason && (
+                <div className="text-xs">Lý do: {order.timeline.cancellationReason}</div>
+              )}
+              {order.timeline?.cancelledAt && (
+                <div className="text-[11px] text-[var(--bad)]/80">Thời gian hủy: {formatDate(order.timeline.cancelledAt)}</div>
+              )}
+            </div>
           ) : (
             <ol className="flex items-start">
               {STEP_NAMES.map((name, i) => {
@@ -125,11 +138,11 @@ export function OrderDrawer({
           {/* Customer & Delivery Details */}
           <dl className="grid grid-cols-2 gap-3 p-3.5 rounded-lg border border-[var(--line)] bg-[var(--subtle)]/50">
             <div>
-              <dt className="text-xs text-[var(--muted)]">Khách hàng</dt>
+              <dt className="text-xs text-[var(--muted)]">Người nhận hàng</dt>
               <dd className="mt-0.5 text-[13px] font-medium text-[var(--fg)]">
-                {order.customerName}
+                {order.shippingAddress?.recipientName || order.customer?.fullName}
                 <div className="text-xs text-[var(--muted)] font-normal tabular-nums">
-                  {order.customerPhone}
+                  {order.shippingAddress?.phone || order.customer?.phone}
                 </div>
               </dd>
             </div>
@@ -148,12 +161,12 @@ export function OrderDrawer({
             <div>
               <dt className="text-xs text-[var(--muted)]">Giao đến</dt>
               <dd className="mt-0.5 text-[13px] text-[var(--fg)]">
-                {order.shippingAddress}
+                {order.shippingAddress?.street}, {order.shippingAddress?.wardName}, {order.shippingAddress?.provinceName}
               </dd>
             </div>
           </dl>
 
-          {/* Order Items Table */}
+          {/* Order Items Table with Product Images */}
           <div className="rounded-lg border border-[var(--line)] overflow-hidden">
             <table className="w-full text-left text-xs">
               <thead>
@@ -166,10 +179,15 @@ export function OrderDrawer({
               <tbody className="divide-y divide-[var(--line)]">
                 {order.items.map((it, idx) => (
                   <tr key={it.sku || idx} className="hover:bg-[var(--subtle)]/50">
-                    <td className="py-2.5 px-3">
-                      <div className="font-medium text-[var(--fg)]">{it.name}</div>
-                      <div className="text-[11px] text-[var(--muted)] font-mono">
-                        {it.sku} · {formatCurrency(it.price)}
+                    <td className="py-2.5 px-3 flex items-center gap-2.5">
+                      <div className="w-10 h-10 rounded border border-[var(--line)] bg-[var(--surface)] shrink-0 overflow-hidden">
+                        <Image src={it.thumbnail} alt={it.name} className="w-full h-full object-cover" />
+                      </div>
+                      <div className="min-w-0">
+                        <div className="font-medium text-[var(--fg)] truncate">{it.name}</div>
+                        <div className="text-[11px] text-[var(--muted)] font-mono">
+                          {it.sku} · {formatCurrency(it.price)}
+                        </div>
                       </div>
                     </td>
                     <td className="py-2.5 px-3 text-right tabular-nums text-[var(--fg)]">
@@ -184,50 +202,27 @@ export function OrderDrawer({
             </table>
           </div>
 
-          {/* Total Amount Summary */}
-          <div className="flex items-center justify-between pt-2 border-t border-[var(--line)]">
-            <span className="text-[13px] text-[var(--muted)] font-medium">Tổng cộng</span>
-            <span className="text-base font-semibold tabular-nums text-[var(--fg)]">
-              {formatCurrency(order.totalAmount)}
-            </span>
+          {/* Financial Summary */}
+          <div className="space-y-1.5 pt-2 border-t border-[var(--line)] text-xs">
+            <div className="flex justify-between text-[var(--muted)]">
+              <span>Tạm tính tiền hàng</span>
+              <span className="tabular-nums font-medium text-[var(--fg)]">{formatCurrency(order.subtotal || order.total)}</span>
+            </div>
+            {Boolean(order.discountAmount) && (
+              <div className="flex justify-between text-[var(--ok)]">
+                <span>Giảm giá voucher {order.voucherCode ? `(${order.voucherCode})` : ""}</span>
+                <span className="tabular-nums font-medium">-{formatCurrency(order.discountAmount)}</span>
+              </div>
+            )}
+            <div className="flex items-center justify-between pt-2 border-t border-[var(--line)]">
+              <span className="text-[13px] text-[var(--fg)] font-semibold">Tổng thanh toán</span>
+              <span className="text-base font-bold tabular-nums text-[var(--accent)]">
+                {formatCurrency(order.total)}
+              </span>
+            </div>
           </div>
-        </div>
-
-        {/* Footer Actions */}
-        <div className="px-5 py-3 shrink-0 border-t border-[var(--line)] flex justify-end gap-2 bg-[var(--surface)]">
-          <Button
-            type="button"
-            variant="secondary"
-            onClick={onClose}
-          >
-            Đóng
-          </Button>
-
-          {order.status === "CONFIRMED" && (
-            <Button
-              type="button"
-              variant="primary"
-              disabled={isPending}
-              onClick={() => onShipOrder(order)}
-            >
-              <Icon name="truck" size={14} />
-              <span>Giao hàng</span>
-            </Button>
-          )}
-
-          {order.status === "SHIPPING" && (
-            <Button
-              type="button"
-              variant="primary"
-              disabled={isPending}
-              onClick={() => onDeliverOrder(order)}
-            >
-              <Icon name="check" size={14} />
-              <span>Xác nhận đã giao</span>
-            </Button>
-          )}
-        </div>
-      </div>
-    </div>
+        </>
+      )}
+    </Drawer>
   );
 }

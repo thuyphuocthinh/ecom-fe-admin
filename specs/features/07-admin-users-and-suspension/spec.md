@@ -14,6 +14,7 @@ Phân hệ Quản trị Khách hàng & Khóa tài khoản (`src/features/users`)
 ## User Stories
 
 - Là **Quản trị viên**, tôi muốn xem danh sách người dùng dạng bảng compact với đầy đủ thông tin: Avatar tròn chữ cái đầu, Họ tên & Email, Vai trò (`CUSTOMER` / `ADMIN`), Số điện thoại, Số đơn hàng đã đặt, Trạng thái (Badge màu) và Ngày tạo tài khoản.
+- Là **Quản trị viên**, tôi muốn click vào một người dùng hoặc chọn "Xem chi tiết" để mở ngăn kéo chi tiết (UserDetailDrawer - Off-canvas), xem hồ sơ cá nhân, avatar, tổng chi tiêu mua sắm (`totalSpent`), số đơn đã mua (`orderCount`), sổ địa chỉ giao hàng và danh sách đơn hàng gần đây.
 - Là **Quản trị viên**, tôi muốn lọc danh sách theo các Tab trạng thái (`Tất cả`, `Hoạt động`, `Bị khóa`) kèm số lượng badge tương ứng.
 - Là **Quản trị viên**, tôi muốn tìm kiếm người dùng theo Họ tên, Email hoặc Số điện thoại trong thời gian thực.
 - Là **Quản trị viên**, tôi muốn có nút "Xem đơn hàng" trên từng người dùng để chuyển nhanh sang trang Quản lý đơn hàng (`/orders?query=...`) được lọc sẵn theo khách hàng đó.
@@ -72,6 +73,20 @@ Then menu thao tác của dòng đó KHÔNG hiển thị tùy chọn "Khóa tài
 And trên bảng hiển thị ghi chú/badge an toàn  
 And nếu cố tình gọi API suspend cho Admin, backend/service sẽ chặn và báo lỗi `403 Forbidden` / `ADMIN_CANNOT_BE_SUSPENDED`.
 
+### AC-8: Ngăn kéo Chi tiết Người dùng (UserDetailDrawer)
+Given Quản trị viên bấm vào tên người dùng hoặc chọn "Xem chi tiết" trong menu thao tác của một người dùng
+When ngăn kéo `UserDetailDrawer` trượt ra từ cạnh phải màn hình (width max-w-[520px])
+Then hệ thống gọi API `GET /admin/users/{id}` thông qua hook `useUserDetailQuery(id)` để lấy thông tin chi tiết
+And hiển thị trạng thái loading spinner trong lúc tải
+And khi dữ liệu tải xong:
+- **Header**: Hiển thị ảnh đại diện (avatar) nếu có hoặc chữ cái đầu, họ tên, email, và Badge trạng thái (`ACTIVE` / `SUSPENDED`)
+- **Thẻ KPI tài chính**: Thống kê tổng số đơn hàng đã đặt (`orderCount`) và tổng số tiền tích lũy đã thanh toán (`totalSpent` format theo định dạng tiền tệ `₫`)
+- **Thông tin liên hệ**: Số điện thoại, vai trò tài khoản (`CUSTOMER` / `ADMIN`), ngày đăng ký thành viên
+- **Sổ địa chỉ (`addresses`)**: Danh sách địa chỉ nhận hàng của người dùng (tên người nhận, SĐT, số nhà tên đường, phường/xã, tỉnh/thành, badge "Mặc định" nếu là địa chỉ mặc định)
+- **Đơn hàng gần đây (`recentOrders`)**: Bảng danh sách tối đa 5 đơn hàng gần nhất (Mã đơn `#shortCode`, Ngày đặt, Tổng tiền, Badge trạng thái) và cho phép click để mở trực tiếp ngăn kéo chi tiết đơn hàng tương ứng
+- **Chân trang Drawer (Footer)**: Nút "Đóng" và nút thao tác nhanh "Khóa tài khoản" / "Mở khóa tài khoản" (tự động disable đối với tài khoản `ADMIN`).
+When người dùng bấm phím Escape hoặc click vào vùng backdrop bên ngoài thì drawer đóng lại.
+
 ## Technical Constraints
 
 - **Kiến trúc Feature-Driven (ADR-0001)**: Toàn bộ code đặt trong `src/features/users/` gồm:
@@ -101,3 +116,4 @@ And nếu cố tình gọi API suspend cho Admin, backend/service sẽ chặn v�
 
 - 2026-10-19: chuyển sang dữ liệu thật từ backend (phân trang thật, số đếm do backend đếm, bỏ tính năng giả).
 - 2026-10-19 · admin-real-data-working-lists-and-removal-of-fake-features · Review của frontend admin cho thấy nhiều màn hình trông chạy nhưng hiển thị sai hoặc hứa điều không có thật: · review: review.md · chi tiết: .history/2026-10-19-admin-real-data-working-lists-and-removal-of-fake-features
+- 2026-11-13 · admin-details-and-image-improvements · Hệ thống quản trị Back-Office (admin-fe) hiện nay chủ yếu cung cấp các bảng danh sách tổng quan dạng table và modal C... · review: code, test, security, performance · chi tiết: .history/2026-11-13-admin-details-and-image-improvements

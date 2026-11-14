@@ -14,6 +14,7 @@ import { UserStatusBadge } from "./UserStatusBadge";
 export interface UsersTableProps {
   users: User[];
   isLoading?: boolean;
+  onSelectUser?: (user: User) => void;
   onRequestSuspend: (user: User) => void;
   onReinstate: (user: User) => void;
   onViewOrders: (user: User) => void;
@@ -31,6 +32,7 @@ export interface UsersTableProps {
 export function UsersTable({
   users,
   isLoading,
+  onSelectUser,
   onRequestSuspend,
   onReinstate,
   onViewOrders,
@@ -110,6 +112,22 @@ export function UsersTable({
             const isAdmin = u.role === "ADMIN";
 
             const menuItems: DropdownMenuItem[] = [
+              ...(onSelectUser
+                ? [
+                    {
+                      key: "detail",
+                      label: "Xem chi tiết",
+                      icon: (
+                        <Icon
+                          name="users"
+                          size={13}
+                          className="text-[var(--muted)]"
+                        />
+                      ),
+                      onClick: () => onSelectUser(u),
+                    },
+                  ]
+                : []),
               {
                 key: "orders",
                 label: "Xem đơn hàng",
@@ -161,9 +179,20 @@ export function UsersTable({
                 />
                 <Table.Cell>
                   <div>
-                    <p className="font-semibold text-[var(--fg)]">
-                      {u.name}
-                    </p>
+                    {onSelectUser ? (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        onClick={() => onSelectUser(u)}
+                        className="!h-auto !p-0 font-semibold text-[var(--fg)] hover:text-[var(--accent)] hover:underline text-left cursor-pointer justify-start"
+                      >
+                        {u.name}
+                      </Button>
+                    ) : (
+                      <p className="font-semibold text-[var(--fg)]">
+                        {u.name}
+                      </p>
+                    )}
                     <p className="text-[11px] text-[var(--muted)]">
                       {u.email}
                     </p>

@@ -5,7 +5,6 @@ import {
   useOrdersQuery,
   useOrderCountsQuery,
   useOrderMutations,
-  type Order,
 } from "@/features/orders";
 
 import { usePagination } from "@/hooks/usePagination";
@@ -31,7 +30,7 @@ export function OrdersPage() {
   });
 
   // Drawer state
-  const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
+  const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
 
   // Queries
   const pagination = usePagination(
@@ -59,18 +58,12 @@ export function OrdersPage() {
   // Mutations
   const { shipOrder, deliverOrder, bulkDispatch, isPending } = useOrderMutations();
 
-  const handleShipOrder = async (order: Order) => {
-    await shipOrder.mutateAsync(order.id);
-    if (selectedOrder?.id === order.id) {
-      setSelectedOrder((prev) => (prev ? { ...prev, status: "SHIPPING" } : null));
-    }
+  const handleShipOrder = async (orderId: string) => {
+    await shipOrder.mutateAsync(orderId);
   };
 
-  const handleDeliverOrder = async (order: Order) => {
-    await deliverOrder.mutateAsync(order.id);
-    if (selectedOrder?.id === order.id) {
-      setSelectedOrder((prev) => (prev ? { ...prev, status: "DELIVERED" } : null));
-    }
+  const handleDeliverOrder = async (orderId: string) => {
+    await deliverOrder.mutateAsync(orderId);
   };
 
   const handleBulkDispatch = async (
@@ -123,20 +116,20 @@ export function OrdersPage() {
         onPageChange={pagination.setPage}
         onLimitChange={pagination.setLimit}
         isLoading={isLoading}
-        onSelectOrder={setSelectedOrder}
-        onShipOrder={handleShipOrder}
-        onDeliverOrder={handleDeliverOrder}
+        onSelectOrder={(ord) => setSelectedOrderId(ord.id)}
+        onShipOrder={(ord) => handleShipOrder(ord.id)}
+        onDeliverOrder={(ord) => handleDeliverOrder(ord.id)}
         onBulkDispatch={handleBulkDispatch}
         isPending={isPending}
       />
 
       {/* Order Drawer (Off-canvas) */}
-      {Boolean(selectedOrder) && (
+      {Boolean(selectedOrderId) && (
         <Suspense fallback={null}>
           <OrderDrawer
-            isOpen={!!selectedOrder}
-            onClose={() => setSelectedOrder(null)}
-            order={selectedOrder}
+            isOpen={Boolean(selectedOrderId)}
+            onClose={() => setSelectedOrderId(null)}
+            orderId={selectedOrderId}
             onShipOrder={handleShipOrder}
             onDeliverOrder={handleDeliverOrder}
             isPending={isPending}

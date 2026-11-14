@@ -1,4 +1,4 @@
-import { Button, Pagination, Table } from "@/components/ui";
+import { Button, Image, Pagination, Table } from "@/components/ui";
 import { StockStatusBadge } from "./StockStatusBadge";
 import type { InventoryItem } from "../types/inventory.types";
 
@@ -59,7 +59,17 @@ export function InventoryTable({
 
               {/* Product Name */}
               <Table.Cell className="px-3.5 py-2.5 font-medium text-[var(--fg)]">
-                {item.productName}
+                <div className="flex items-center gap-2.5">
+                  <div className="w-8 h-8 rounded border border-[var(--line)] bg-[var(--surface)] shrink-0 overflow-hidden flex items-center justify-center">
+                    <Image
+                      src={item.productThumbnail}
+                      alt={item.productName}
+                      className="w-full h-full object-cover"
+                      fallbackIcon="inventory"
+                    />
+                  </div>
+                  <span className="truncate">{item.productName}</span>
+                </div>
               </Table.Cell>
 
               {/* Total Stock */}

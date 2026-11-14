@@ -1,7 +1,7 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { queryKeys } from "@/constants/queryKeys";
 import { productService } from "../services/product.service";
-import type { ProductFilterParams } from "../types/product.types";
+import type { Product, ProductFilterParams } from "../types/product.types";
 
 /**
  * The products matching the filters, read page by page by cursor: `fetchNextPage` adds the next
@@ -25,5 +25,14 @@ export function useProductCountsQuery() {
   return useQuery({
     queryKey: queryKeys.products.counts(),
     queryFn: () => productService.getProductCounts(),
+  });
+}
+
+/** Rich product detail by ID. */
+export function useProductDetailQuery(id: string | null | undefined) {
+  return useQuery<Product>({
+    queryKey: queryKeys.products.detail(id || ""),
+    queryFn: () => productService.getProductById(id!),
+    enabled: Boolean(id),
   });
 }

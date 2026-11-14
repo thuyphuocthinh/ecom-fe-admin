@@ -1,9 +1,10 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, lazy, Suspense } from "react";
 import { useNavigate } from "react-router";
 import {
   UsersFilterBar,
   UsersTable,
   SuspendConfirmDialog,
+  UserDetailDrawer,
   useUsersQuery,
   useUserCountsQuery,
   useUserMutations,
@@ -12,6 +13,12 @@ import {
 
 import { usePagination } from "@/hooks/usePagination";
 import { useUrlFilters } from "@/hooks/useUrlFilters";
+
+const OrderDrawer = lazy(() =>
+  import("@/features/orders/components/OrderDrawer").then((m) => ({
+    default: m.OrderDrawer,
+  }))
+);
 
 export function UsersPage() {
   const navigate = useNavigate();
@@ -25,6 +32,10 @@ export function UsersPage() {
     user?: User;
     ids?: string[];
   } | null>(null);
+
+  // Drawer targets
+  const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
+  const [selectedOrderIdForDrawer, setSelectedOrderIdForDrawer] = useState<string | null>(null);
 
   // Queries
   const pagination = usePagination(JSON.stringify([filters.status, filters.q]));
@@ -124,6 +135,7 @@ export function UsersPage() {
         onPageChange={pagination.setPage}
         onLimitChange={pagination.setLimit}
         isLoading={isLoading}
+        onSelectUser={(u) => setSelectedUserId(u.id)}
         onRequestSuspend={handleRequestSuspend}
         onReinstate={handleReinstate}
         onViewOrders={handleViewOrders}
@@ -142,6 +154,29 @@ export function UsersPage() {
         count={suspendTarget?.ids?.length}
         isPending={isPending}
       />
+
+      {/* User Detail Drawer */}
+      <UserDetailDrawer
+        isOpen={Boolean(selectedUserId)}
+        onClose={() => setSelectedUserId(null)}
+        userId={selectedUserId}
+        onViewOrders={handleViewOrders}
+        onViewOrderDetail={(orderId) => setSelectedOrderIdForDrawer(orderId)}
+        onRequestSuspend={handleRequestSuspend}
+        onReinstate={handleReinstate}
+        isPending={isPending}
+      />
+
+      {/* Direct Order Drawer from User's recent orders */}
+      {Boolean(selectedOrderIdForDrawer) && (
+        <Suspense fallback={null}>
+          <OrderDrawer
+            isOpen={Boolean(selectedOrderIdForDrawer)}
+            onClose={() => setSelectedOrderIdForDrawer(null)}
+            orderId={selectedOrderIdForDrawer}
+          />
+        </Suspense>
+      )}
     </div>
   );
 }
