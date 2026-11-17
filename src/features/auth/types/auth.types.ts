@@ -1,11 +1,15 @@
-export type UserRole = "ADMIN" | "CUSTOMER";
+export interface RoleSummary {
+  id: string;
+  name: string;
+}
 
 export interface AdminUser {
   id: string;
-  role: UserRole;
   email: string;
   displayName?: string | null;
   avatarUrl?: string | null;
+  roles: RoleSummary[];
+  permissions: string[];
   createdAt?: string;
 }
 
@@ -25,4 +29,6 @@ export interface AuthContextValue {
   isLoading: boolean;
   login: (credentials: LoginCredentials) => Promise<void>;
   logout: () => Promise<void>;
+  isLoggingIn?: boolean;
+  isLoggingOut?: boolean;
 }

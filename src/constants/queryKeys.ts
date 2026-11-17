@@ -4,6 +4,10 @@
  * for consistent caching, type-safety, and predictable invalidation.
  */
 export const queryKeys = {
+  auth: {
+    all: ["admin", "auth"] as const,
+    me: () => [...queryKeys.auth.all, "me"] as const,
+  },
   dashboard: {
     all: ["admin", "dashboard"] as const,
     stats: (range: number) => [...queryKeys.dashboard.all, "stats", range] as const,
@@ -53,5 +57,14 @@ export const queryKeys = {
     all: ["admin", "backups"] as const,
     list: (params?: unknown) =>
       [...queryKeys.backups.all, "list", (params ?? {}) as object] as const,
+  },
+  roles: {
+    all: ["admin", "roles"] as const,
+    list: () => [...queryKeys.roles.all, "list"] as const,
+    detail: (id: string) => [...queryKeys.roles.all, "detail", id] as const,
+  },
+  permissions: {
+    all: ["admin", "permissions"] as const,
+    list: () => [...queryKeys.permissions.all, "list"] as const,
   },
 } as const;

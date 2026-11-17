@@ -1,10 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderHook, act, waitFor } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { session } from "@/libs/api";
+import { session, ApiError } from "@/libs/api";
 import { AuthProvider, useAuth } from "./AuthContext";
 import { authService } from "../services/auth.service";
 import type { AdminUser } from "../types/auth.types";
+import { type ReactNode } from "react";
 
 vi.mock("sonner", () => ({
   toast: {
@@ -15,7 +17,29 @@ vi.mock("sonner", () => ({
   },
 }));
 
-describe("AuthContext & AuthProvider", () => {
+function createTestWrapper() {
+  const queryClient = new QueryClient({
+    defaultOptions: {
+      queries: {
+        retry: false,
+        gcTime: 0,
+      },
+      mutations: {
+        retry: false,
+      },
+    },
+  });
+
+  return function Wrapper({ children }: { children: ReactNode }) {
+    return (
+      <QueryClientProvider client={queryClient}>
+        <AuthProvider>{children}</AuthProvider>
+      </QueryClientProvider>
+    );
+  };
+}
+
+describe("Clean Code Auth: useAuth & AuthProvider", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
     session.clear();
@@ -23,14 +47,15 @@ describe("AuthContext & AuthProvider", () => {
 
   const mockAdminUser: AdminUser = {
     id: "admin-uuid-1",
-    role: "ADMIN",
     email: "admin@ecom.local",
     displayName: "Admin System",
+    roles: [{ id: "r1", name: "SUPER_ADMIN" }],
+    permissions: ["system:roles:read", "system:roles:write"],
   };
 
   it("initializes as unauthenticated when no token is present", async () => {
     const { result } = renderHook(() => useAuth(), {
-      wrapper: ({ children }) => <AuthProvider>{children}</AuthProvider>,
+      wrapper: createTestWrapper(),
     });
 
     await waitFor(() => {
@@ -50,31 +75,33 @@ describe("AuthContext & AuthProvider", () => {
     vi.spyOn(authService, "getMe").mockResolvedValueOnce(mockAdminUser);
 
     const { result } = renderHook(() => useAuth(), {
-      wrapper: ({ children }) => <AuthProvider>{children}</AuthProvider>,
+      wrapper: createTestWrapper(),
     });
 
     await waitFor(() => {
       expect(result.current.isLoading).toBe(false);
+      expect(result.current.isAuthenticated).toBe(true);
     });
 
-    expect(result.current.isAuthenticated).toBe(true);
     expect(result.current.user).toEqual(mockAdminUser);
   });
 
-  it("clears session if stored token belongs to a CUSTOMER role", async () => {
+  it("clears session when getMe returns 403 Forbidden", async () => {
     session.set({
       accessToken: "customer-token",
       refreshToken: "customer-refresh",
     });
 
-    vi.spyOn(authService, "getMe").mockResolvedValueOnce({
-      id: "cust-1",
-      role: "CUSTOMER",
-      email: "buyer@example.com",
-    });
+    vi.spyOn(authService, "getMe").mockRejectedValueOnce(
+      new ApiError({
+        status: 403,
+        code: "FORBIDDEN_RESOURCE",
+        message: "Forbidden",
+      })
+    );
 
     const { result } = renderHook(() => useAuth(), {
-      wrapper: ({ children }) => <AuthProvider>{children}</AuthProvider>,
+      wrapper: createTestWrapper(),
     });
 
     await waitFor(() => {
@@ -84,9 +111,6 @@ describe("AuthContext & AuthProvider", () => {
     expect(result.current.isAuthenticated).toBe(false);
     expect(result.current.user).toBeNull();
     expect(session.getAccessToken()).toBeNull();
-    expect(toast.error).toHaveBeenCalledWith(
-      "Tài khoản của bạn không có quyền truy cập cổng quản trị."
-    );
   });
 
   it("logs in successfully and updates authenticated state", async () => {
@@ -97,11 +121,7 @@ describe("AuthContext & AuthProvider", () => {
     vi.spyOn(authService, "getMe").mockResolvedValueOnce(mockAdminUser);
 
     const { result } = renderHook(() => useAuth(), {
-      wrapper: ({ children }) => <AuthProvider>{children}</AuthProvider>,
-    });
-
-    await waitFor(() => {
-      expect(result.current.isLoading).toBe(false);
+      wrapper: createTestWrapper(),
     });
 
     await act(async () => {
@@ -111,28 +131,29 @@ describe("AuthContext & AuthProvider", () => {
       });
     });
 
-    expect(result.current.isAuthenticated).toBe(true);
+    await waitFor(() => {
+      expect(result.current.isAuthenticated).toBe(true);
+    });
+
     expect(result.current.user).toEqual(mockAdminUser);
     expect(toast.success).toHaveBeenCalledWith("Đăng nhập thành công!");
   });
 
-  it("rejects login when user has CUSTOMER role and clears session", async () => {
+  it("rejects login when backend returns 403 Forbidden and clears session", async () => {
     vi.spyOn(authService, "login").mockResolvedValueOnce({
       accessToken: "customer-access-token",
       refreshToken: "customer-refresh-token",
     });
-    vi.spyOn(authService, "getMe").mockResolvedValueOnce({
-      id: "cust-9",
-      role: "CUSTOMER",
-      email: "customer@domain.com",
-    });
+    vi.spyOn(authService, "getMe").mockRejectedValueOnce(
+      new ApiError({
+        status: 403,
+        code: "FORBIDDEN_RESOURCE",
+        message: "Forbidden",
+      })
+    );
 
     const { result } = renderHook(() => useAuth(), {
-      wrapper: ({ children }) => <AuthProvider>{children}</AuthProvider>,
-    });
-
-    await waitFor(() => {
-      expect(result.current.isLoading).toBe(false);
+      wrapper: createTestWrapper(),
     });
 
     await expect(
@@ -142,9 +163,7 @@ describe("AuthContext & AuthProvider", () => {
           password: "password123",
         });
       })
-    ).rejects.toThrow(
-      "Tài khoản của bạn không có quyền truy cập vào cổng quản trị."
-    );
+    ).rejects.toThrow();
 
     expect(result.current.isAuthenticated).toBe(false);
     expect(result.current.user).toBeNull();
@@ -159,20 +178,22 @@ describe("AuthContext & AuthProvider", () => {
     vi.spyOn(authService, "getMe").mockResolvedValueOnce(mockAdminUser);
 
     const { result } = renderHook(() => useAuth(), {
-      wrapper: ({ children }) => <AuthProvider>{children}</AuthProvider>,
+      wrapper: createTestWrapper(),
     });
 
     await waitFor(() => {
       expect(result.current.isAuthenticated).toBe(true);
     });
 
-    // Simulate session expiry event triggered by client token renewal failure
     act(() => {
       session.notifyExpired();
     });
 
-    expect(result.current.user).toBeNull();
-    expect(result.current.isAuthenticated).toBe(false);
+    await waitFor(() => {
+      expect(result.current.user).toBeNull();
+      expect(result.current.isAuthenticated).toBe(false);
+    });
+
     expect(toast.warning).toHaveBeenCalledWith(
       "Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại."
     );
@@ -187,7 +208,7 @@ describe("AuthContext & AuthProvider", () => {
     vi.spyOn(authService, "logout").mockResolvedValueOnce(undefined);
 
     const { result } = renderHook(() => useAuth(), {
-      wrapper: ({ children }) => <AuthProvider>{children}</AuthProvider>,
+      wrapper: createTestWrapper(),
     });
 
     await waitFor(() => {
@@ -198,7 +219,10 @@ describe("AuthContext & AuthProvider", () => {
       await result.current.logout();
     });
 
-    expect(result.current.isAuthenticated).toBe(false);
+    await waitFor(() => {
+      expect(result.current.isAuthenticated).toBe(false);
+    });
+
     expect(result.current.user).toBeNull();
     expect(toast.info).toHaveBeenCalledWith("Đã đăng xuất khỏi hệ thống.");
   });

@@ -65,7 +65,8 @@ describe("AuthGuard & PublicOnlyGuard", () => {
       vi.spyOn(AuthContextModule, "useAuth").mockReturnValue({
         user: {
           id: "admin-1",
-          role: "ADMIN",
+          roles: [{ id: "r1", name: "ADMIN" }],
+          permissions: [],
           email: "admin@ecom.local",
         },
         isAuthenticated: true,
@@ -111,7 +112,8 @@ describe("AuthGuard & PublicOnlyGuard", () => {
       vi.spyOn(AuthContextModule, "useAuth").mockReturnValue({
         user: {
           id: "admin-1",
-          role: "ADMIN",
+          roles: [{ id: "r1", name: "ADMIN" }],
+          permissions: [],
           email: "admin@ecom.local",
         },
         isAuthenticated: true,

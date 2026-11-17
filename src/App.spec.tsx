@@ -25,7 +25,8 @@ describe("Admin Shell Integration Test", () => {
 
     vi.spyOn(authService, "getMe").mockResolvedValue({
       id: "admin-1",
-      role: "ADMIN",
+      roles: [{ id: "r1", name: "SUPER_ADMIN" }],
+      permissions: [],
       email: "admin@ecom.local",
       displayName: "Quản trị viên",
       avatarUrl: null,

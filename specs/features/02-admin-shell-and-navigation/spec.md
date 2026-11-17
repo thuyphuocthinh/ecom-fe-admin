@@ -1,16 +1,14 @@
 # Spec: Admin Shell Layout & Global Navigation
 
 > **Decisions**:
-> **Contracts**:
 
 ## Overview
 
 Xây dựng hệ thống khung giao diện toàn cục (Admin Shell Layout) và điều hướng chuẩn Enterprise UX cho ứng dụng quản trị Ecom:
-Bao gồm thanh bên Sidebar thông minh có thể thu gọn (với phím tắt `[`), thanh Header tích hợp Breadcrumbs động, hộp tìm kiếm lệnh Command Palette (`Ctrl + K`), hệ thống chuyển đổi chủ đề (Sáng / Tối / Hệ thống) và mật độ bảng (Comfortable / Compact).
+Bao gồm thanh bên Sidebar thông minh có thể thu gọn (với phím tắt `[`), tự động lọc menu theo phân quyền động hạt nhân (Dynamic Navigation RBAC), thanh Header tích hợp Breadcrumbs động, hộp tìm kiếm lệnh Command Palette (`Ctrl + K`), hệ thống chuyển đổi chủ đề (Sáng / Tối / Hệ thống) và mật độ bảng (Comfortable / Compact).
 
 ## Feature Type
 
-<!-- Check one to determine which review steps are required -->
 - [ ] Small bugfix (< 30 min) — commit message only, no spec needed
 - [x] Simple UI / Logic feature — basic review
 - [ ] Feature with API / business logic — + test review
@@ -20,6 +18,7 @@ Bao gồm thanh bên Sidebar thông minh có thể thu gọn (với phím tắt 
 ## User Stories
 
 - Là một Quản trị viên, tôi muốn có một thanh bên hiển thị rõ các phân hệ (Dashboard, Đơn hàng, Sản phẩm, Danh mục, Kho, Khách hàng, Cài đặt) và có thể thu gọn bằng nút hoặc phím tắt `[` để mở rộng không gian hiển thị bảng dữ liệu.
+- Là một Nhân sự quản trị chuyên biệt, tôi chỉ muốn nhìn thấy những menu mà tài khoản của tôi có quyền truy cập, các menu ngoài phạm vi quyền hạn phải được ẩn đi để không gây rối mắt hoặc nhầm lẫn.
 - Là một Quản trị viên, tôi muốn nhấn `Ctrl + K` (hoặc `Cmd + K`) ở bất kỳ đâu để mở hộp tìm kiếm và nhảy nhanh đến trang mong muốn bằng bàn phím.
 - Là một Quản trị viên, tôi muốn chuyển đổi giao diện Sáng / Tối và chế độ hiển thị bảng Gọn (Compact) / Thoải mái (Comfortable) và lựa chọn này được lưu lại trên máy của tôi.
 
@@ -28,7 +27,7 @@ Bao gồm thanh bên Sidebar thông minh có thể thu gọn (với phím tắt 
 ```mermaid
 flowchart TD
     User["Quản trị viên"] --> Shell["AdminLayout (Shell)"]
-    Shell --> Sidebar["Sidebar Nav (Phím tắt '[')"]
+    Shell --> Sidebar["Sidebar Nav (Lọc theo permissions, Phím tắt '[')"]
     Shell --> Header["Top Header & Breadcrumbs"]
     Header --> CmdK["Command Palette ('Ctrl+K')"]
     Header --> ThemeSwitch["Theme & Density Switcher"]
@@ -42,7 +41,7 @@ flowchart TD
 src/
 ├── layouts/
 │   ├── AdminLayout.tsx         ← Shell container (Sidebar + Header + Breadcrumbs + Outlet)
-│   ├── Sidebar.tsx             ← Collapsible sidebar with navigation items & badges
+│   ├── Sidebar.tsx             ← Collapsible sidebar with navigation items & badges (dynamic permission filtering)
 │   ├── Header.tsx              ← Top navbar with search trigger, theme switcher, breadcrumbs
 │   ├── Breadcrumbs.tsx         ← Dynamic path indicators
 │   └── CommandPalette.tsx      ← Ctrl+K modal for rapid keyboard navigation
@@ -59,7 +58,7 @@ src/
 ### AC-1: Khung Shell & Điều hướng Sidebar
 Given người dùng truy cập trang quản trị
 When AdminLayout được render
-Then Sidebar hiển thị đầy đủ các mục: Dashboard, Đơn hàng, Sản phẩm, Danh mục, Kho hàng, Khách hàng, Cài đặt kèm icon tương ứng và mục đang chọn có style active nổi bật; mục cuối tên là "Cài đặt" (không có mục con).
+Then Sidebar hiển thị đầy đủ các mục được phân quyền: Dashboard, Đơn hàng, Sản phẩm, Danh mục, Kho hàng, Khách hàng, Cài đặt kèm icon tương ứng và mục đang chọn có style active nổi bật; mục cuối tên là "Cài đặt" (không có mục con).
 And chân Sidebar không có chỉ báo "API trực tuyến" (trước đây là chấm xanh gắn cứng, luôn báo trực tuyến dù backend có chạy hay không).
 
 ### AC-2: Thu gọn Sidebar & Phím tắt '['
@@ -88,12 +87,29 @@ Then mục "Đơn hàng" có badge là số đơn `CONFIRMED` đang chờ giao (
 And số chưa biết (đang tải hoặc lỗi) hoặc bằng 0 thì không hiện badge
 And hai số dùng chung query key với các trang tương ứng nên không gọi thêm khi trang đó đang mở.
 
+### AC-7: Lọc Menu Điều Hướng Động Theo Quyền Hạt Nhân (Dynamic Navigation Filtering)
+Given Quản trị viên đã đăng nhập với danh sách quyền cụ thể
+When Sidebar thực hiện render cấu trúc menu
+Then mỗi `NavItem` trong `NAV_GROUPS` kiểm tra thuộc tính `requiredPermission?: string | string[]`:
+- Nếu `requiredPermission` không được khai báo: hiển thị mục menu (dành cho các mục chung như Dashboard).
+- Nếu có khai báo: gọi `hasPermission(item.requiredPermission)` để xác định quyền hiển thị.
+- Nếu người dùng không có quyền: loại bỏ mục menu đó khỏi danh sách hiển thị.
+- Các `NavGroup` không còn bất kỳ item nào sau khi lọc sẽ tự động bị ẩn toàn bộ nhóm.
+
+### AC-8: Mục Menu Quản Lý Vai Trò & Phân Quyền
+Given Quản trị viên có quyền `roles:read` (hoặc là `SUPER_ADMIN`)
+When Sidebar render nhóm menu "Hệ thống"
+Then hiển thị mục menu **"Vai trò & Phân quyền"** (`id: "roles"`, `name: "Vai trò & Phân quyền"`, `to: "/roles"`, `iconName: "shield"`, `requiredPermission: "roles:read"`).
+When Quản trị viên không có quyền `roles:read`
+Then mục "Vai trò & Phân quyền" hoàn toàn không xuất hiện trên Sidebar.
+
 ## Technical Constraints
 
 - Sử dụng `react-router` cho cơ chế định tuyến client-side.
 - Không có số liệu gắn cứng và không có thẻ `<svg>` hay `<input>` thô trong component nghiệp vụ: badge đến từ `useSidebarBadges`, hộp tìm kiếm lệnh dùng `Input`.
 - Bắt sự kiện phím tắt toàn cục an toàn (`keydown`), không can thiệp khi người dùng đang nhập liệu trong `<input>` hoặc `<textarea>`.
 - Đảm bảo tính tiếp cận (Accessibility - a11y): các nút có nhãn `aria-label`, phím tắt `Esc` đóng modal, và focus trap khi mở Command Palette.
+- Cơ chế lọc menu phải được memoize (`useMemo`) theo quyền của người dùng để tránh re-render Sidebar không cần thiết.
 
 ## Out of Scope
 
@@ -108,3 +124,4 @@ And hai số dùng chung query key với các trang tương ứng nên không g�
 <!-- Lines are appended by `speckit-ai done`. Do not edit by hand. -->
 - 2026-10-16 · 02-admin-shell-and-navigation · Trang quản trị cần khung điều hướng thống nhất, chuẩn Enterprise UX như thiết kế tại ecom-admin.html: · review: code, test, security, performance · chi tiết: .history/2026-10-16-02-admin-shell-and-navigation
 - 2026-10-19 · admin-real-data-working-lists-and-removal-of-fake-features · Review của frontend admin cho thấy nhiều màn hình trông chạy nhưng hiển thị sai hoặc hứa điều không có thật: · review: review.md · chi tiết: .history/2026-10-19-admin-real-data-working-lists-and-removal-of-fake-features
+- 2026-11-16 · admin-dynamic-rbac · Hệ thống quản trị hiện tại đang kiểm tra quyền cứng nhắc (me.role === 'ADMIN') tại AuthContext, dẫn tới việc các tài ... · review: code, test, security, performance · chi tiết: .history/2026-11-16-admin-dynamic-rbac

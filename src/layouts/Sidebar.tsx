@@ -3,6 +3,7 @@ import { NavLink, useLocation } from "react-router";
 import { Icon, type IconName } from "@/components/common/Icon";
 import { Tooltip } from "@/components/ui";
 import { useAdminUI } from "@/context/AdminUIContext";
+import { usePermission } from "@/hooks/usePermission";
 import { useSidebarBadges, type SidebarBadgeKey } from "./useSidebarBadges";
 
 interface NavSubItem {
@@ -15,6 +16,8 @@ interface NavItem {
   name: string;
   to: string;
   iconName: IconName;
+  /** Required permission to view this navigation item */
+  requiredPermission?: string | string[];
   /** Which backend number to show beside the name */
   badgeKey?: SidebarBadgeKey;
   badgeTone?: "warn" | "neutral";
@@ -40,6 +43,7 @@ const NAV_GROUPS: NavGroup[] = [
         name: "Đơn hàng",
         to: "/orders",
         iconName: "orders",
+        requiredPermission: "orders:read",
         badgeKey: "pendingOrders",
         badgeTone: "warn",
         children: [
@@ -54,6 +58,7 @@ const NAV_GROUPS: NavGroup[] = [
         name: "Khách hàng & Khóa",
         to: "/users",
         iconName: "users",
+        requiredPermission: "users:read",
         children: [
           { name: "Tất cả khách hàng", to: "/users" },
           { name: "Hoạt động", to: "/users?status=ACTIVE" },
@@ -70,6 +75,7 @@ const NAV_GROUPS: NavGroup[] = [
         name: "Sản phẩm & SKU",
         to: "/products",
         iconName: "products",
+        requiredPermission: "catalog:products:read",
         badgeKey: "products",
         badgeTone: "neutral",
         children: [
@@ -83,12 +89,14 @@ const NAV_GROUPS: NavGroup[] = [
         name: "Danh mục",
         to: "/categories",
         iconName: "categories",
+        requiredPermission: "catalog:categories:read",
       },
       {
         id: "inventory",
         name: "Kho hàng (Inventory)",
         to: "/inventory",
         iconName: "inventory",
+        requiredPermission: "inventory:read",
         children: [
           { name: "Tất cả tồn kho", to: "/inventory" },
           { name: "Sắp hết hàng", to: "/inventory?tab=low" },
@@ -100,6 +108,7 @@ const NAV_GROUPS: NavGroup[] = [
         name: "Voucher & Giảm giá",
         to: "/vouchers",
         iconName: "ticket",
+        requiredPermission: "vouchers:read",
         children: [
           { name: "Tất cả voucher", to: "/vouchers" },
           { name: "Đang diễn ra", to: "/vouchers?status=ACTIVE" },
@@ -113,16 +122,25 @@ const NAV_GROUPS: NavGroup[] = [
     group: "Hệ thống",
     items: [
       {
+        id: "roles",
+        name: "Vai trò & Phân quyền",
+        to: "/roles",
+        iconName: "users",
+        requiredPermission: "system:roles:read",
+      },
+      {
         id: "settings",
         name: "Cài đặt",
         to: "/settings",
         iconName: "settings",
+        requiredPermission: "system:settings:read",
       },
       {
         id: "backups",
         name: "Sao lưu CSDL",
         to: "/backups",
         iconName: "database",
+        requiredPermission: "system:backups:read",
       },
     ],
   },
@@ -131,15 +149,25 @@ const NAV_GROUPS: NavGroup[] = [
 export function Sidebar() {
   const { isCollapsed } = useAdminUI();
   const location = useLocation();
+  const { hasPermission } = usePermission();
   const badges = useSidebarBadges();
   const badgeOf = (item: NavItem) =>
     item.badgeKey ? badges[item.badgeKey] : undefined;
+
+  // Dynamically filter navigation groups based on user permissions
+  const visibleNavGroups = NAV_GROUPS.map((group) => ({
+    ...group,
+    items: group.items.filter(
+      (item) =>
+        !item.requiredPermission || hasPermission(item.requiredPermission)
+    ),
+  })).filter((group) => group.items.length > 0);
 
   // Track expanded parent items
   const [expandedIds, setExpandedIds] = useState<Set<string>>(() => {
     const initial = new Set<string>();
     // Auto-expand current active section on load
-    NAV_GROUPS.forEach((g) => {
+    visibleNavGroups.forEach((g) => {
       g.items.forEach((item) => {
         if (
           item.children &&
@@ -155,7 +183,7 @@ export function Sidebar() {
 
   // Keep active section expanded when location changes
   useEffect(() => {
-    NAV_GROUPS.forEach((g) => {
+    visibleNavGroups.forEach((g) => {
       g.items.forEach((item) => {
         if (
           item.children &&
@@ -169,7 +197,7 @@ export function Sidebar() {
         }
       });
     });
-  }, [location.pathname]);
+  }, [location.pathname, visibleNavGroups]);
 
   const toggleExpand = (id: string, e: React.MouseEvent) => {
     e.preventDefault();
@@ -218,7 +246,7 @@ export function Sidebar() {
         aria-label="Điều hướng chính"
         className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-2 space-y-3"
       >
-        {NAV_GROUPS.map((group, groupIndex) => {
+        {visibleNavGroups.map((group, groupIndex) => {
           return (
             <div key={group.group || `group-${groupIndex}`} className="space-y-0.5">
               {/* Group Label or Divider Rule */}

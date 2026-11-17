@@ -16,7 +16,8 @@ describe("Header Component with Admin Auth Profile", () => {
     vi.spyOn(AuthContextModule, "useAuth").mockReturnValue({
       user: {
         id: "admin-1",
-        role: "ADMIN",
+        roles: [{ id: "r1", name: "ADMIN" }],
+        permissions: [],
         displayName: "Nguyễn Văn Admin",
         email: "nguyenadmin@ecom.local",
         avatarUrl: null,

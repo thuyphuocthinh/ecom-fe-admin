@@ -74,25 +74,26 @@ describe("authService", () => {
       vi.spyOn(api, "get").mockResolvedValueOnce({
         data: {
           id: "admin-1",
-          role: "ADMIN",
           email: "superadmin@ecom.local",
           displayName: "Super Admin",
           avatarUrl: "https://example.com/avatar.png",
+          roles: [{ id: "role-1", name: "SUPER_ADMIN" }],
+          permissions: ["system:manage", "catalog:read"],
           createdAt: "2026-01-01T00:00:00Z",
-          hasPassword: true,
-          googleLinked: false,
         },
         replayed: false,
       });
 
       const me = await authService.getMe();
 
+      expect(api.get).toHaveBeenCalledWith("/admin/users/me");
       expect(me).toEqual({
         id: "admin-1",
-        role: "ADMIN",
         email: "superadmin@ecom.local",
         displayName: "Super Admin",
         avatarUrl: "https://example.com/avatar.png",
+        roles: [{ id: "role-1", name: "SUPER_ADMIN" }],
+        permissions: ["system:manage", "catalog:read"],
         createdAt: "2026-01-01T00:00:00Z",
       });
     });

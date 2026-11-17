@@ -10,6 +10,7 @@ import { RouteErrorBoundary } from "@/components/common/RouteErrorBoundary";
 import { PlaceholderPage } from "@/pages/PlaceholderPage";
 import { AuthGuard } from "@/features/auth/components/AuthGuard";
 import { PublicOnlyGuard } from "@/features/auth/components/PublicOnlyGuard";
+import { PermissionGuard } from "@/components/common/PermissionGuard";
 
 // Dynamic Code Splitting via React.lazy
 export const LoginPage = lazy(() =>
@@ -41,6 +42,9 @@ export const SettingsPage = lazy(() =>
 );
 export const BackupsPage = lazy(() =>
   import("@/pages/BackupsPage").then((m) => ({ default: m.BackupsPage }))
+);
+export const RolesPage = lazy(() =>
+  import("@/pages/RolesPage").then((m) => ({ default: m.RolesPage }))
 );
 
 export function LazyRoute({ children }: { children: ReactNode }) {
@@ -88,7 +92,9 @@ export const routes: RouteObject[] = [
         path: "orders",
         element: (
           <LazyRoute>
-            <OrdersPage />
+            <PermissionGuard permission="orders:read">
+              <OrdersPage />
+            </PermissionGuard>
           </LazyRoute>
         ),
       },
@@ -96,7 +102,9 @@ export const routes: RouteObject[] = [
         path: "products",
         element: (
           <LazyRoute>
-            <ProductsPage />
+            <PermissionGuard permission="catalog:products:read">
+              <ProductsPage />
+            </PermissionGuard>
           </LazyRoute>
         ),
       },
@@ -104,7 +112,9 @@ export const routes: RouteObject[] = [
         path: "categories",
         element: (
           <LazyRoute>
-            <CategoriesPage />
+            <PermissionGuard permission="catalog:categories:read">
+              <CategoriesPage />
+            </PermissionGuard>
           </LazyRoute>
         ),
       },
@@ -112,7 +122,9 @@ export const routes: RouteObject[] = [
         path: "users",
         element: (
           <LazyRoute>
-            <UsersPage />
+            <PermissionGuard permission="users:read">
+              <UsersPage />
+            </PermissionGuard>
           </LazyRoute>
         ),
       },
@@ -120,7 +132,9 @@ export const routes: RouteObject[] = [
         path: "inventory",
         element: (
           <LazyRoute>
-            <InventoryPage />
+            <PermissionGuard permission="inventory:read">
+              <InventoryPage />
+            </PermissionGuard>
           </LazyRoute>
         ),
       },
@@ -128,7 +142,19 @@ export const routes: RouteObject[] = [
         path: "vouchers",
         element: (
           <LazyRoute>
-            <VouchersPage />
+            <PermissionGuard permission="vouchers:read">
+              <VouchersPage />
+            </PermissionGuard>
+          </LazyRoute>
+        ),
+      },
+      {
+        path: "roles",
+        element: (
+          <LazyRoute>
+            <PermissionGuard permission="system:roles:read">
+              <RolesPage />
+            </PermissionGuard>
           </LazyRoute>
         ),
       },
@@ -136,7 +162,9 @@ export const routes: RouteObject[] = [
         path: "settings",
         element: (
           <LazyRoute>
-            <SettingsPage />
+            <PermissionGuard permission="system:settings:read">
+              <SettingsPage />
+            </PermissionGuard>
           </LazyRoute>
         ),
       },
@@ -144,7 +172,9 @@ export const routes: RouteObject[] = [
         path: "backups",
         element: (
           <LazyRoute>
-            <BackupsPage />
+            <PermissionGuard permission="system:backups:read">
+              <BackupsPage />
+            </PermissionGuard>
           </LazyRoute>
         ),
       },

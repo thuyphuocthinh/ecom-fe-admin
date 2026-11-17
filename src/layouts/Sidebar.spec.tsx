@@ -10,6 +10,7 @@ import type { ReactElement } from "react";
 import { MemoryRouter } from "react-router";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AdminUIProvider } from "@/context/AdminUIContext";
+import * as UsePermissionModule from "@/hooks/usePermission";
 import { orderService } from "@/features/orders/services/order.service";
 import { productService } from "@/features/products/services/product.service";
 import { Sidebar } from "./Sidebar";
@@ -25,6 +26,13 @@ function render(ui: ReactElement): RenderResult {
 describe("Sidebar Component", () => {
   beforeEach(() => {
     localStorage.clear();
+    vi.spyOn(UsePermissionModule, "usePermission").mockReturnValue({
+      hasPermission: vi.fn().mockReturnValue(true),
+      hasAllPermissions: vi.fn().mockReturnValue(true),
+      isSuperAdmin: true,
+      roles: [{ id: "r1", name: "SUPER_ADMIN" }],
+      permissions: [],
+    });
     vi.spyOn(orderService, "getOrderCounts").mockResolvedValue({
       "": 9,
       CONFIRMED: 3,
@@ -59,7 +67,31 @@ describe("Sidebar Component", () => {
     expect(screen.getByText("Kho hàng (Inventory)")).toBeInTheDocument();
     expect(screen.getByText("Voucher & Giảm giá")).toBeInTheDocument();
     expect(screen.getByText("Khách hàng & Khóa")).toBeInTheDocument();
+    expect(screen.getByText("Vai trò & Phân quyền")).toBeInTheDocument();
     expect(screen.getByText("Cài đặt")).toBeInTheDocument();
+  });
+
+  it("filters out navigation items when user lacks the required permission", () => {
+    vi.spyOn(UsePermissionModule, "usePermission").mockReturnValue({
+      hasPermission: vi.fn().mockImplementation((perm) => perm === "orders:read"),
+      hasAllPermissions: vi.fn(),
+      isSuperAdmin: false,
+      roles: [{ id: "r2", name: "ORDER_STAFF" }],
+      permissions: ["orders:read"],
+    });
+
+    render(
+      <AdminUIProvider>
+        <MemoryRouter>
+          <Sidebar />
+        </MemoryRouter>
+      </AdminUIProvider>
+    );
+
+    expect(screen.getByText("Tổng quan")).toBeInTheDocument();
+    expect(screen.getByText("Đơn hàng")).toBeInTheDocument();
+    expect(screen.queryByText("Vai trò & Phân quyền")).not.toBeInTheDocument();
+    expect(screen.queryByText("Sản phẩm & SKU")).not.toBeInTheDocument();
   });
 
   it("shows the real numbers from the backend beside orders and products", async () => {

@@ -155,7 +155,7 @@ export function Header() {
                         {displayName}
                       </p>
                       <Badge tone="info" className="text-[10px] px-1 py-0">
-                        {user?.role || "ADMIN"}
+                        {user?.roles?.[0]?.name || "ADMIN"}
                       </Badge>
                     </div>
                     <p className="text-[11px] text-[var(--muted)] truncate mt-0.5">

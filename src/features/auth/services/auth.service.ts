@@ -21,19 +21,20 @@ export const authService = {
   },
 
   /**
-   * Fetch real authenticated user profile directly from Backend API (/api/v1/users/me).
+   * Fetch real authenticated admin profile directly from Backend API (/api/v1/admin/users/me).
    */
   async getMe(): Promise<AdminUser> {
-    const response = await api.get("/users/me");
-    const data = response.data;
+    const response = await (api.get as any)("/admin/users/me");
+    const data = (response?.data ?? {}) as Record<string, any>;
 
     return {
       id: data.id,
-      role: data.role,
       email: typeof data.email === "string" ? data.email : "",
       displayName:
         typeof data.displayName === "string" ? data.displayName : null,
       avatarUrl: typeof data.avatarUrl === "string" ? data.avatarUrl : null,
+      roles: Array.isArray(data.roles) ? data.roles : [],
+      permissions: Array.isArray(data.permissions) ? data.permissions : [],
       createdAt: data.createdAt,
     };
   },
