@@ -73,8 +73,16 @@ export function createApiClient(config: ApiClientConfig = {}) {
     for (const [sentence, at] of reportedAt) {
       if (now - at >= REPORT_AGAIN_AFTER_MS) reportedAt.delete(sentence);
     }
-    if (reportedAt.has(error.userMessage)) return;
-    reportedAt.set(error.userMessage, now);
+    // Deduplicate repetitive error toasts within REPORT_AGAIN_AFTER_MS
+    // Group server 5xx errors by status so dynamic traceIds don't bypass deduplication
+    const dedupeKey =
+      error.status >= 500
+        ? `HTTP_${error.status}`
+        : error.code
+          ? `${error.code}:${error.status}`
+          : error.userMessage.replace(/Mã tham chiếu:.*$/i, "").trim();
+    if (reportedAt.has(dedupeKey)) return;
+    reportedAt.set(dedupeKey, now);
     for (const listener of errorListeners) {
       try {
         listener(error);
