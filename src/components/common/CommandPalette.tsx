@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
+import { PERMISSIONS, type PermissionCode } from "@/constants/permissions";
+import { usePermission } from "@/hooks/usePermission";
 import { Icon, type IconName } from "@/components/common/Icon";
 import { Input } from "@/components/ui";
 import { useCommandPalette } from "@/context/CommandPaletteContext";
@@ -10,28 +12,33 @@ interface NavCommand {
   path: string;
   category: string;
   iconName: IconName;
+  requiredPermission?: PermissionCode;
 }
 
 const COMMANDS: NavCommand[] = [
-  { id: "nav-dash", title: "Bảng điều khiển (Dashboard)", path: "/", category: "Trang", iconName: "dashboard" },
-  { id: "nav-orders", title: "Quản lý Đơn hàng (Orders)", path: "/orders", category: "Trang", iconName: "orders" },
-  { id: "nav-prods", title: "Sản phẩm & Biến thể SKU", path: "/products", category: "Trang", iconName: "products" },
-  { id: "nav-cats", title: "Cây Danh mục Sản phẩm", path: "/categories", category: "Trang", iconName: "categories" },
-  { id: "nav-inv", title: "Quản lý Kho hàng (Inventory)", path: "/inventory", category: "Trang", iconName: "inventory" },
-  { id: "nav-users", title: "Khách hàng & Khóa tài khoản", path: "/users", category: "Trang", iconName: "users" },
+  { id: "nav-dash", title: "Bảng điều khiển (Dashboard)", path: "/", category: "Trang", iconName: "dashboard", requiredPermission: PERMISSIONS.dashboard.read },
+  { id: "nav-orders", title: "Quản lý Đơn hàng (Orders)", path: "/orders", category: "Trang", iconName: "orders", requiredPermission: PERMISSIONS.orders.read },
+  { id: "nav-prods", title: "Sản phẩm & Biến thể SKU", path: "/products", category: "Trang", iconName: "products", requiredPermission: PERMISSIONS.products.read },
+  { id: "nav-cats", title: "Cây Danh mục Sản phẩm", path: "/categories", category: "Trang", iconName: "categories", requiredPermission: PERMISSIONS.categories.read },
+  { id: "nav-inv", title: "Quản lý Kho hàng (Inventory)", path: "/inventory", category: "Trang", iconName: "inventory", requiredPermission: PERMISSIONS.inventory.read },
+  { id: "nav-users", title: "Khách hàng & Khóa tài khoản", path: "/users", category: "Trang", iconName: "users", requiredPermission: PERMISSIONS.users.read },
+  { id: "nav-staff", title: "Tài khoản Nhân viên & Phân quyền", path: "/staff", category: "Trang", iconName: "user-check", requiredPermission: PERMISSIONS.roles.read },
   { id: "nav-settings", title: "Cài đặt hiển thị", path: "/settings", category: "Cài đặt", iconName: "settings" },
 ];
 
 export function CommandPalette() {
+  const { hasPermission } = usePermission();
   const { isCmdOpen, setIsCmdOpen } = useCommandPalette();
   const [query, setQuery] = useState("");
   const [selectedIndex, setSelectedIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const navigate = useNavigate();
 
-  const filtered = COMMANDS.filter((cmd) =>
-    cmd.title.toLowerCase().includes(query.toLowerCase())
-  );
+  const filtered = COMMANDS.filter((cmd) => {
+    const hasPerm = !cmd.requiredPermission || hasPermission(cmd.requiredPermission);
+    const matchesQuery = cmd.title.toLowerCase().includes(query.toLowerCase());
+    return hasPerm && matchesQuery;
+  });
 
   useEffect(() => {
     if (!isCmdOpen) return;

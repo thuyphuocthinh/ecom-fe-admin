@@ -2,6 +2,8 @@ import type { Voucher, VoucherKpiSummary } from "@/features/vouchers/types/vouch
 import type { InventoryItem, InventoryStats } from "@/features/inventory/types/inventory.types";
 import type { Order, AdminOrderDetail } from "@/features/orders/types/order.types";
 import type { User, AdminUserDetail } from "@/features/users/types/user.types";
+import type { StaffUser, StaffDetail } from "@/features/staff/types/staff.types";
+import type { AuthTokens } from "@/features/auth/types/auth.types";
 import type {
   DashboardKpis,
   ChartDataPoint,
@@ -408,6 +410,129 @@ export interface AdminPaths {
     post: {
       parameters: {
         path: { id: string };
+      };
+      responses: {
+        200: {
+          content: {
+            "application/json": null;
+          };
+        };
+        204: {
+          content: {
+            "application/json": null;
+          };
+        };
+      };
+    };
+  };
+  "/api/v1/admin/customers": {
+    get: {
+      parameters: {
+        query?: {
+          page?: number;
+          limit?: number;
+          q?: string;
+          role?: string;
+          status?: string;
+        };
+      };
+      responses: {
+        200: {
+          content: {
+            "application/json": User[];
+          };
+        };
+      };
+    };
+  };
+  "/api/v1/admin/staff": {
+    get: {
+      parameters: {
+        query?: {
+          page?: number;
+          limit?: number;
+          q?: string;
+          role?: string;
+          status?: string;
+        };
+      };
+      responses: {
+        200: {
+          content: {
+            "application/json": StaffUser[];
+          };
+        };
+      };
+    };
+  };
+  "/api/v1/admin/staff/{id}": {
+    parameters: {
+      path: { id: string };
+    };
+    get: {
+      parameters: {
+        path: { id: string };
+      };
+      responses: {
+        200: {
+          content: {
+            "application/json": StaffDetail;
+          };
+        };
+      };
+    };
+  };
+  "/api/v1/admin/users/{id}/role": {
+    parameters: {
+      path: { id: string };
+    };
+    patch: {
+      parameters: {
+        path: { id: string };
+      };
+      requestBody: {
+        content: {
+          "application/json": {
+            role: string;
+          };
+        };
+      };
+      responses: {
+        200: {
+          content: {
+            "application/json": AdminUserDetail;
+          };
+        };
+      };
+    };
+  };
+  "/api/v1/admin/auth/login": {
+    post: {
+      requestBody: {
+        content: {
+          "application/json": {
+            email: string;
+            password?: string;
+          };
+        };
+      };
+      responses: {
+        200: {
+          content: {
+            "application/json": AuthTokens;
+          };
+        };
+      };
+    };
+  };
+  "/api/v1/admin/auth/logout": {
+    post: {
+      requestBody?: {
+        content: {
+          "application/json": {
+            refreshToken?: string;
+          };
+        };
       };
       responses: {
         200: {

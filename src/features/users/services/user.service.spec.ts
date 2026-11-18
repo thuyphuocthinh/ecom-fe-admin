@@ -19,7 +19,7 @@ describe("userService (Pure Admin API)", () => {
     createdAt: "2026-01-01T00:00:00.000Z",
   };
 
-  it("getUsers: calls GET /admin/users with default parameters", async () => {
+  it("getUsers: calls GET /admin/customers with default parameters", async () => {
     const getSpy = vi.spyOn(api, "get").mockResolvedValueOnce({
       data: [mockUser],
       meta: { page: 1, limit: 10, total: 25, totalPages: 3, hasMore: true },
@@ -28,7 +28,7 @@ describe("userService (Pure Admin API)", () => {
 
     const result = await userService.getUsers();
 
-    expect(getSpy).toHaveBeenCalledWith("/admin/users", {
+    expect(getSpy).toHaveBeenCalledWith("/admin/customers", {
       query: {
         page: undefined,
         limit: undefined,
@@ -63,7 +63,7 @@ describe("userService (Pure Admin API)", () => {
     expect(counts).toEqual({ "": 120, ACTIVE: 115, SUSPENDED: 5 });
     expect(getSpy).toHaveBeenCalledTimes(3);
     expect(getSpy).toHaveBeenCalledWith(
-      "/admin/users",
+      "/admin/customers",
       expect.objectContaining({
         query: expect.objectContaining({ limit: 1, status: "SUSPENDED" }),
       }),
@@ -79,18 +79,18 @@ describe("userService (Pure Admin API)", () => {
 
     await userService.getUsers({
       status: "ACTIVE",
-      role: "ADMIN",
+      role: "CUSTOMER",
       query: "admin@example.com",
       page: 1,
       limit: 10,
     });
 
-    expect(getSpy).toHaveBeenCalledWith("/admin/users", {
+    expect(getSpy).toHaveBeenCalledWith("/admin/customers", {
       query: {
         page: 1,
         limit: 10,
         status: "ACTIVE",
-        role: "ADMIN",
+        role: "CUSTOMER",
         q: "admin@example.com",
       },
     });

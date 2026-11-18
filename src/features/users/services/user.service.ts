@@ -7,7 +7,7 @@ import type { User, UserFilterParams, AdminUserDetail } from "../types/user.type
  */
 export const userService = {
   async getUsers(filters: UserFilterParams = {}): Promise<PagedList<User>> {
-    const res = await api.get("/admin/users", {
+    const res = await api.get("/admin/customers", {
       query: {
         page: filters.page,
         limit: filters.limit,

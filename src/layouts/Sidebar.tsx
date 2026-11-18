@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { NavLink, useLocation } from "react-router";
+import { PERMISSIONS } from "@/constants/permissions";
 import { Icon, type IconName } from "@/components/common/Icon";
 import { Tooltip } from "@/components/ui";
 import { useAdminUI } from "@/context/AdminUIContext";
@@ -32,7 +33,13 @@ interface NavGroup {
 const NAV_GROUPS: NavGroup[] = [
   {
     items: [
-      { id: "dashboard", name: "Tổng quan", to: "/", iconName: "dashboard" },
+      {
+        id: "dashboard",
+        name: "Tổng quan",
+        to: "/",
+        iconName: "dashboard",
+        requiredPermission: PERMISSIONS.dashboard.read,
+      },
     ],
   },
   {
@@ -43,7 +50,7 @@ const NAV_GROUPS: NavGroup[] = [
         name: "Đơn hàng",
         to: "/orders",
         iconName: "orders",
-        requiredPermission: "orders:read",
+        requiredPermission: PERMISSIONS.orders.read,
         badgeKey: "pendingOrders",
         badgeTone: "warn",
         children: [
@@ -58,7 +65,7 @@ const NAV_GROUPS: NavGroup[] = [
         name: "Khách hàng & Khóa",
         to: "/users",
         iconName: "users",
-        requiredPermission: "users:read",
+        requiredPermission: PERMISSIONS.users.read,
         children: [
           { name: "Tất cả khách hàng", to: "/users" },
           { name: "Hoạt động", to: "/users?status=ACTIVE" },
@@ -75,7 +82,7 @@ const NAV_GROUPS: NavGroup[] = [
         name: "Sản phẩm & SKU",
         to: "/products",
         iconName: "products",
-        requiredPermission: "catalog:products:read",
+        requiredPermission: PERMISSIONS.products.read,
         badgeKey: "products",
         badgeTone: "neutral",
         children: [
@@ -89,14 +96,14 @@ const NAV_GROUPS: NavGroup[] = [
         name: "Danh mục",
         to: "/categories",
         iconName: "categories",
-        requiredPermission: "catalog:categories:read",
+        requiredPermission: PERMISSIONS.categories.read,
       },
       {
         id: "inventory",
         name: "Kho hàng (Inventory)",
         to: "/inventory",
         iconName: "inventory",
-        requiredPermission: "inventory:read",
+        requiredPermission: PERMISSIONS.inventory.read,
         children: [
           { name: "Tất cả tồn kho", to: "/inventory" },
           { name: "Sắp hết hàng", to: "/inventory?tab=low" },
@@ -108,7 +115,7 @@ const NAV_GROUPS: NavGroup[] = [
         name: "Voucher & Giảm giá",
         to: "/vouchers",
         iconName: "ticket",
-        requiredPermission: "vouchers:read",
+        requiredPermission: PERMISSIONS.vouchers.read,
         children: [
           { name: "Tất cả voucher", to: "/vouchers" },
           { name: "Đang diễn ra", to: "/vouchers?status=ACTIVE" },
@@ -122,25 +129,31 @@ const NAV_GROUPS: NavGroup[] = [
     group: "Hệ thống",
     items: [
       {
+        id: "staff",
+        name: "Tài khoản Nhân viên",
+        to: "/staff",
+        iconName: "user-check",
+        requiredPermission: PERMISSIONS.roles.read,
+      },
+      {
         id: "roles",
         name: "Vai trò & Phân quyền",
         to: "/roles",
         iconName: "users",
-        requiredPermission: "system:roles:read",
+        requiredPermission: PERMISSIONS.roles.read,
       },
       {
         id: "settings",
         name: "Cài đặt",
         to: "/settings",
         iconName: "settings",
-        requiredPermission: "system:settings:read",
       },
       {
         id: "backups",
         name: "Sao lưu CSDL",
         to: "/backups",
         iconName: "database",
-        requiredPermission: "system:backups:read",
+        requiredPermission: PERMISSIONS.backups.read,
       },
     ],
   },

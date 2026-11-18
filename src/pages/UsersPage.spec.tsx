@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { BrowserRouter } from "react-router";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import * as UsePermissionModule from "@/hooks/usePermission";
 import { UsersPage } from "./UsersPage";
 import { userService } from "@/features/users";
 import type { User } from "@/features/users/types/user.types";
@@ -63,6 +64,13 @@ describe("UsersPage Integration", () => {
   beforeEach(() => {
     window.history.pushState({}, "", "/");
     vi.restoreAllMocks();
+    vi.spyOn(UsePermissionModule, "usePermission").mockReturnValue({
+      hasPermission: vi.fn().mockReturnValue(true),
+      hasAllPermissions: vi.fn().mockReturnValue(true),
+      isSuperAdmin: true,
+      roles: [{ id: "r1", name: "SUPER_ADMIN" }],
+      permissions: [],
+    });
     vi.spyOn(userService, "getUsers").mockImplementation(async (filters) => {
       let list = [...MOCK_USERS];
       if (filters?.status) {
@@ -201,5 +209,29 @@ describe("UsersPage Integration", () => {
     await waitFor(() => {
       expect(userService.reinstateUser).toHaveBeenCalledWith("usr-004");
     });
+  });
+
+  it("hides suspend and reinstate buttons when user lacks users:suspend permission (e.g. CUSTOMER_SUPPORT)", async () => {
+    vi.spyOn(UsePermissionModule, "usePermission").mockReturnValue({
+      hasPermission: vi.fn((perm) => perm === "users:read"),
+      hasAllPermissions: vi.fn().mockReturnValue(false),
+      isSuperAdmin: false,
+      roles: [{ id: "r-cs", name: "CUSTOMER_SUPPORT" }],
+      permissions: ["users:read"],
+    });
+
+    const user = userEvent.setup();
+    renderWithProviders();
+
+    await waitFor(() => {
+      expect(screen.getByText("Nguyễn Văn An")).toBeInTheDocument();
+    });
+
+    const userActionBtn = screen.getByRole("button", {
+      name: "Thao tác cho Nguyễn Văn An",
+    });
+    await user.click(userActionBtn);
+
+    expect(screen.queryByRole("button", { name: "Khóa tài khoản" })).not.toBeInTheDocument();
   });
 });

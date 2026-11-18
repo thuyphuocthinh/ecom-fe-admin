@@ -6,7 +6,7 @@ export interface VouchersFilterBarProps {
   onQueryChange: (query: string) => void;
   discountType: string;
   onDiscountTypeChange: (type: string) => void;
-  onCreateClick: () => void;
+  onCreateClick?: () => void;
 }
 
 export function VouchersFilterBar({
@@ -47,15 +47,17 @@ export function VouchersFilterBar({
       </div>
 
       {/* Create CTA Button */}
-      <Button
-        type="button"
-        variant="primary"
-        onClick={onCreateClick}
-        className="cursor-pointer shrink-0"
-      >
-        <Icon name="plus" size={14} />
-        <span>Tạo voucher mới</span>
-      </Button>
+      {onCreateClick && (
+        <Button
+          type="button"
+          variant="primary"
+          onClick={onCreateClick}
+          className="cursor-pointer shrink-0"
+        >
+          <Icon name="plus" size={14} />
+          <span>Tạo voucher mới</span>
+        </Button>
+      )}
     </div>
   );
 }

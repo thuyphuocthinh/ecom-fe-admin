@@ -1,3 +1,5 @@
+import { PERMISSIONS } from "@/constants/permissions";
+import { usePermission } from "@/hooks/usePermission";
 import { Icon } from "@/components/common/Icon";
 import { Button, Image, Badge, Drawer } from "@/components/ui";
 import { formatCurrency, formatDate } from "@/utils/format";
@@ -27,6 +29,8 @@ export function UserDetailDrawer({
   isPending = false,
 }: UserDetailDrawerProps) {
   const { data: user, isLoading } = useUserDetailQuery(userId);
+  const { hasPermission } = usePermission();
+  const canSuspend = hasPermission(PERMISSIONS.users.suspend);
 
   if (!isOpen || !userId) return null;
 
@@ -35,7 +39,7 @@ export function UserDetailDrawer({
   const footerContent = (
     <>
       <div>
-        {user && !isAdmin && (
+        {user && !isAdmin && canSuspend && (
           user.status === "ACTIVE" ? (
             <Button
               type="button"

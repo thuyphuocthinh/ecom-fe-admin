@@ -9,6 +9,14 @@ vi.mock("../hooks/useOrdersQuery", () => ({
   useOrderDetailQuery: vi.fn(),
 }));
 
+vi.mock("@/hooks/usePermission", () => ({
+  usePermission: () => ({
+    hasPermission: () => true,
+    hasAnyPermission: () => true,
+    hasAllPermissions: () => true,
+  }),
+}));
+
 const mockConfirmedOrder: AdminOrderDetail = {
   id: "ord-1001",
   shortCode: "1001",

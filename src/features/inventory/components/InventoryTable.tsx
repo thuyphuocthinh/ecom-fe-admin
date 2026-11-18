@@ -1,3 +1,5 @@
+import { PERMISSIONS } from "@/constants/permissions";
+import { usePermission } from "@/hooks/usePermission";
 import { Button, Image, Pagination, Table } from "@/components/ui";
 import { StockStatusBadge } from "./StockStatusBadge";
 import type { InventoryItem } from "../types/inventory.types";
@@ -24,6 +26,9 @@ export function InventoryTable({
   onPageChange,
   onLimitChange,
 }: InventoryTableProps) {
+  const { hasPermission } = usePermission();
+  const canAdjust = hasPermission(PERMISSIONS.inventory.adjust);
+
   return (
     <Table
       items={items}
@@ -92,14 +97,16 @@ export function InventoryTable({
 
               {/* Actions */}
               <Table.Cell className="px-3.5 py-2.5 text-right whitespace-nowrap">
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => onAdjust(item)}
-                  aria-label={`Điều chỉnh tồn kho ${item.skuCode}`}
-                >
-                  Điều chỉnh
-                </Button>
+                {canAdjust && (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => onAdjust(item)}
+                    aria-label={`Điều chỉnh tồn kho ${item.skuCode}`}
+                  >
+                    Điều chỉnh
+                  </Button>
+                )}
               </Table.Cell>
             </Table.Row>
           )}

@@ -1,3 +1,5 @@
+import { PERMISSIONS } from "@/constants/permissions";
+import { usePermission } from "@/hooks/usePermission";
 import { Icon } from "@/components/common/Icon";
 import {
   Button,
@@ -40,6 +42,9 @@ export function OrdersTable({
   onPageChange,
   onLimitChange,
 }: OrdersTableProps) {
+  const { hasPermission } = usePermission();
+  const canUpdateStatus = hasPermission(PERMISSIONS.orders.updateStatus);
+
   const handleBulkAction = (
     selectedIds: string[],
     clearSelection: () => void,
@@ -68,28 +73,30 @@ export function OrdersTable({
             <span className="font-semibold text-[var(--accent-text)]">
               Đã chọn {selectedCount} đơn hàng
             </span>
-            <div className="flex items-center gap-2">
-              <Button
-                variant="secondary"
-                size="sm"
-                disabled={isPending}
-                onClick={() =>
-                  handleBulkAction(selectedIds, clearSelection, "SHIPPING")
-                }
-              >
-                Giao hàng loạt
-              </Button>
-              <Button
-                variant="secondary"
-                size="sm"
-                disabled={isPending}
-                onClick={() =>
-                  handleBulkAction(selectedIds, clearSelection, "DELIVERED")
-                }
-              >
-                Xác nhận đã giao hàng loạt
-              </Button>
-            </div>
+            {canUpdateStatus && (
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  disabled={isPending}
+                  onClick={() =>
+                    handleBulkAction(selectedIds, clearSelection, "SHIPPING")
+                  }
+                >
+                  Giao hàng loạt
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  disabled={isPending}
+                  onClick={() =>
+                    handleBulkAction(selectedIds, clearSelection, "DELIVERED")
+                  }
+                >
+                  Xác nhận đã giao hàng loạt
+                </Button>
+              </div>
+            )}
           </>
         )}
       </Table.BulkBar>
@@ -136,7 +143,7 @@ export function OrdersTable({
                 ),
                 onClick: () => onSelectOrder(o),
               },
-              ...(o.status === "CONFIRMED"
+              ...(canUpdateStatus && o.status === "CONFIRMED"
                 ? [
                     {
                       key: "ship",
@@ -147,7 +154,7 @@ export function OrdersTable({
                     },
                   ]
                 : []),
-              ...(o.status === "SHIPPING"
+              ...(canUpdateStatus && o.status === "SHIPPING"
                 ? [
                     {
                       key: "deliver",
@@ -224,7 +231,7 @@ export function OrdersTable({
                   onClick={(e) => e.stopPropagation()}
                 >
                   <div className="inline-flex items-center gap-1">
-                    {o.status === "CONFIRMED" && (
+                    {canUpdateStatus && o.status === "CONFIRMED" && (
                       <Button
                         variant="secondary"
                         size="sm"
@@ -237,7 +244,7 @@ export function OrdersTable({
                       </Button>
                     )}
 
-                    {o.status === "SHIPPING" && (
+                    {canUpdateStatus && o.status === "SHIPPING" && (
                       <Button
                         variant="secondary"
                         size="sm"

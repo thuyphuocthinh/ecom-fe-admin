@@ -11,11 +11,9 @@ import { PlaceholderPage } from "@/pages/PlaceholderPage";
 import { AuthGuard } from "@/features/auth/components/AuthGuard";
 import { PublicOnlyGuard } from "@/features/auth/components/PublicOnlyGuard";
 import { PermissionGuard } from "@/components/common/PermissionGuard";
+import { PERMISSIONS } from "@/constants/permissions";
 
-// Dynamic Code Splitting via React.lazy
-export const LoginPage = lazy(() =>
-  import("@/pages/LoginPage").then((m) => ({ default: m.LoginPage }))
-);
+import { LoginPage } from "@/pages/LoginPage";
 export const DashboardPage = lazy(() =>
   import("@/pages/DashboardPage").then((m) => ({ default: m.DashboardPage }))
 );
@@ -46,6 +44,9 @@ export const BackupsPage = lazy(() =>
 export const RolesPage = lazy(() =>
   import("@/pages/RolesPage").then((m) => ({ default: m.RolesPage }))
 );
+export const StaffPage = lazy(() =>
+  import("@/pages/StaffPage").then((m) => ({ default: m.StaffPage }))
+);
 
 export function LazyRoute({ children }: { children: ReactNode }) {
   return (
@@ -64,9 +65,7 @@ export const routes: RouteObject[] = [
     path: "/login",
     element: (
       <PublicOnlyGuard>
-        <LazyRoute>
-          <LoginPage />
-        </LazyRoute>
+        <LoginPage />
       </PublicOnlyGuard>
     ),
     errorElement: <RouteErrorBoundary />,
@@ -84,7 +83,9 @@ export const routes: RouteObject[] = [
         index: true,
         element: (
           <LazyRoute>
-            <DashboardPage />
+            <PermissionGuard permission={PERMISSIONS.dashboard.read}>
+              <DashboardPage />
+            </PermissionGuard>
           </LazyRoute>
         ),
       },
@@ -92,7 +93,7 @@ export const routes: RouteObject[] = [
         path: "orders",
         element: (
           <LazyRoute>
-            <PermissionGuard permission="orders:read">
+            <PermissionGuard permission={PERMISSIONS.orders.read}>
               <OrdersPage />
             </PermissionGuard>
           </LazyRoute>
@@ -102,7 +103,7 @@ export const routes: RouteObject[] = [
         path: "products",
         element: (
           <LazyRoute>
-            <PermissionGuard permission="catalog:products:read">
+            <PermissionGuard permission={PERMISSIONS.products.read}>
               <ProductsPage />
             </PermissionGuard>
           </LazyRoute>
@@ -112,7 +113,7 @@ export const routes: RouteObject[] = [
         path: "categories",
         element: (
           <LazyRoute>
-            <PermissionGuard permission="catalog:categories:read">
+            <PermissionGuard permission={PERMISSIONS.categories.read}>
               <CategoriesPage />
             </PermissionGuard>
           </LazyRoute>
@@ -122,7 +123,7 @@ export const routes: RouteObject[] = [
         path: "users",
         element: (
           <LazyRoute>
-            <PermissionGuard permission="users:read">
+            <PermissionGuard permission={PERMISSIONS.users.read}>
               <UsersPage />
             </PermissionGuard>
           </LazyRoute>
@@ -132,7 +133,7 @@ export const routes: RouteObject[] = [
         path: "inventory",
         element: (
           <LazyRoute>
-            <PermissionGuard permission="inventory:read">
+            <PermissionGuard permission={PERMISSIONS.inventory.read}>
               <InventoryPage />
             </PermissionGuard>
           </LazyRoute>
@@ -142,7 +143,7 @@ export const routes: RouteObject[] = [
         path: "vouchers",
         element: (
           <LazyRoute>
-            <PermissionGuard permission="vouchers:read">
+            <PermissionGuard permission={PERMISSIONS.vouchers.read}>
               <VouchersPage />
             </PermissionGuard>
           </LazyRoute>
@@ -152,8 +153,18 @@ export const routes: RouteObject[] = [
         path: "roles",
         element: (
           <LazyRoute>
-            <PermissionGuard permission="system:roles:read">
+            <PermissionGuard permission={PERMISSIONS.roles.read}>
               <RolesPage />
+            </PermissionGuard>
+          </LazyRoute>
+        ),
+      },
+      {
+        path: "staff",
+        element: (
+          <LazyRoute>
+            <PermissionGuard permission={PERMISSIONS.roles.read}>
+              <StaffPage />
             </PermissionGuard>
           </LazyRoute>
         ),
@@ -162,9 +173,7 @@ export const routes: RouteObject[] = [
         path: "settings",
         element: (
           <LazyRoute>
-            <PermissionGuard permission="system:settings:read">
-              <SettingsPage />
-            </PermissionGuard>
+            <SettingsPage />
           </LazyRoute>
         ),
       },
@@ -172,7 +181,7 @@ export const routes: RouteObject[] = [
         path: "backups",
         element: (
           <LazyRoute>
-            <PermissionGuard permission="system:backups:read">
+            <PermissionGuard permission={PERMISSIONS.backups.read}>
               <BackupsPage />
             </PermissionGuard>
           </LazyRoute>

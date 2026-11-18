@@ -18,10 +18,11 @@ export function useOrdersQuery(filters: OrderFilterParams = {}) {
 /**
  * Hook to retrieve order status counts from admin counts API.
  */
-export function useOrderCountsQuery() {
+export function useOrderCountsQuery(options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: queryKeys.orders.counts(),
     queryFn: () => orderService.getOrderCounts(),
+    enabled: options?.enabled ?? true,
   });
 }
 

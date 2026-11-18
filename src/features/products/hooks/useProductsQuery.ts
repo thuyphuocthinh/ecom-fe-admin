@@ -21,10 +21,11 @@ export function useProductsQuery(filters: ProductFilterParams = {}) {
 }
 
 /** Product counts per status for the filter tabs, counted by the backend. */
-export function useProductCountsQuery() {
+export function useProductCountsQuery(options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: queryKeys.products.counts(),
     queryFn: () => productService.getProductCounts(),
+    enabled: options?.enabled ?? true,
   });
 }
 

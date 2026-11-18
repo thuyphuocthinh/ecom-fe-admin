@@ -2,6 +2,7 @@ import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { BrowserRouter } from "react-router";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import * as UsePermissionModule from "@/hooks/usePermission";
 import { ProductsPage } from "./ProductsPage";
 import { productService } from "@/features/products";
 import { categoryService } from "@/features/categories";
@@ -66,6 +67,13 @@ describe("ProductsPage Integration", () => {
   beforeEach(() => {
     window.history.pushState({}, "", "/");
     vi.restoreAllMocks();
+    vi.spyOn(UsePermissionModule, "usePermission").mockReturnValue({
+      hasPermission: vi.fn().mockReturnValue(true),
+      hasAllPermissions: vi.fn().mockReturnValue(true),
+      isSuperAdmin: true,
+      roles: [{ id: "r1", name: "SUPER_ADMIN" }],
+      permissions: [],
+    });
     vi.spyOn(productService, "getProductPage").mockImplementation(async (filters) => {
       const items = filters?.query
         ? MOCK_PRODUCTS.filter((p) =>

@@ -1,5 +1,7 @@
 import { useMemo, useState, lazy, Suspense } from "react";
 import { toast } from "sonner";
+import { PERMISSIONS } from "@/constants/permissions";
+import { usePermission } from "@/hooks/usePermission";
 import { Icon } from "@/components/common/Icon";
 import { Button } from "@/components/ui/Button";
 import { useUrlFilters } from "@/hooks/useUrlFilters";
@@ -36,6 +38,9 @@ const ProductDetailDrawer = lazy(() =>
 );
 
 export function ProductsPage() {
+  const { hasPermission } = usePermission();
+  const canCreateProduct = hasPermission(PERMISSIONS.products.create);
+
   const { filters, setFilter } = useUrlFilters({
     defaultValues: {
       status: "",
@@ -232,15 +237,17 @@ export function ProductsPage() {
             <span>Xuất CSV</span>
           </Button>
 
-          <Button
-            variant="primary"
-            size="sm"
-            onClick={handleOpenCreateProduct}
-            className="cursor-pointer"
-          >
-            <Icon name="plus" size={14} />
-            <span>Thêm sản phẩm</span>
-          </Button>
+          {canCreateProduct && (
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={handleOpenCreateProduct}
+              className="cursor-pointer"
+            >
+              <Icon name="plus" size={14} />
+              <span>Thêm sản phẩm</span>
+            </Button>
+          )}
         </div>
       </div>
 

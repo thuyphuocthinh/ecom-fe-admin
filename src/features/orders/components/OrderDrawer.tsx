@@ -1,3 +1,5 @@
+import { PERMISSIONS } from "@/constants/permissions";
+import { usePermission } from "@/hooks/usePermission";
 import { Icon } from "@/components/common/Icon";
 import { Button, Image, Drawer } from "@/components/ui";
 import { formatCurrency, formatDate } from "@/utils/format";
@@ -31,6 +33,8 @@ export function OrderDrawer({
   isPending = false,
 }: OrderDrawerProps) {
   const { data: order, isLoading } = useOrderDetailQuery(orderId);
+  const { hasPermission } = usePermission();
+  const canUpdateStatus = hasPermission(PERMISSIONS.orders.updateStatus);
 
   if (!isOpen || !orderId) return null;
 
@@ -42,7 +46,7 @@ export function OrderDrawer({
         Đóng
       </Button>
 
-      {order.status === "CONFIRMED" && onShipOrder && (
+      {canUpdateStatus && order.status === "CONFIRMED" && onShipOrder && (
         <Button
           type="button"
           variant="primary"
@@ -54,7 +58,7 @@ export function OrderDrawer({
         </Button>
       )}
 
-      {order.status === "SHIPPING" && onDeliverOrder && (
+      {canUpdateStatus && order.status === "SHIPPING" && onDeliverOrder && (
         <Button
           type="button"
           variant="primary"

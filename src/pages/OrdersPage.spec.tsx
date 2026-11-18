@@ -2,6 +2,7 @@ import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { BrowserRouter } from "react-router";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import * as UsePermissionModule from "@/hooks/usePermission";
 import { OrdersPage } from "./OrdersPage";
 import { orderService } from "@/features/orders";
 import type { Order } from "@/features/orders/types/order.types";
@@ -77,6 +78,13 @@ describe("OrdersPage Integration", () => {
   beforeEach(() => {
     window.history.pushState({}, "", "/");
     vi.restoreAllMocks();
+    vi.spyOn(UsePermissionModule, "usePermission").mockReturnValue({
+      hasPermission: vi.fn().mockReturnValue(true),
+      hasAllPermissions: vi.fn().mockReturnValue(true),
+      isSuperAdmin: true,
+      roles: [{ id: "r1", name: "SUPER_ADMIN" }],
+      permissions: [],
+    });
     vi.spyOn(orderService, "getOrders").mockImplementation(async (params) => {
       let filtered = [...MOCK_ORDERS];
       if (params?.status) {
@@ -259,6 +267,24 @@ describe("OrdersPage Integration", () => {
     await waitFor(() => {
       expect(orderService.shipOrder).toHaveBeenCalledWith("ord-1001");
     });
+  });
+
+  it("hides shipping button when user lacks orders:update_status permission (e.g. CUSTOMER_SUPPORT)", async () => {
+    vi.spyOn(UsePermissionModule, "usePermission").mockReturnValue({
+      hasPermission: vi.fn((perm) => perm === "orders:read"),
+      hasAllPermissions: vi.fn().mockReturnValue(false),
+      isSuperAdmin: false,
+      roles: [{ id: "r-cs", name: "CUSTOMER_SUPPORT" }],
+      permissions: ["orders:read"],
+    });
+
+    renderWithProviders();
+
+    await waitFor(() => {
+      expect(screen.getByText("#1001")).toBeInTheDocument();
+    });
+
+    expect(screen.queryByRole("button", { name: "Giao hàng" })).not.toBeInTheDocument();
   });
 
   it("shows the real total from the server and asks the server for the page the user picks", async () => {

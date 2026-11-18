@@ -86,15 +86,15 @@ export const dashboardService = {
         this.getKpis(rangeDays),
         this.getRevenueChart(rangeDays),
         this.getTopProducts(5),
-        api.get("/admin/orders", { query: { limit: 5 } }),
+        api.get("/admin/orders", { query: { limit: 5 } }).catch(() => ({ data: [] })),
         // The backend counts the low-stock SKUs; the first page of the list would stop at 10
-        api.get("/admin/inventory/stats"),
+        api.get("/admin/inventory/stats").catch(() => ({ data: null })),
         // A failed count must not take the whole dashboard down
         api.get("/admin/catalog/products/counts").catch(() => null),
       ]);
 
     const pendingOrdersCount = kpis.orders.pendingDispatch;
-    const lowStockCount = inventoryStats.data?.lowStockCount ?? 0;
+    const lowStockCount = inventoryStats?.data?.lowStockCount ?? 0;
     const draftCount = productsRes?.data?.DRAFT ?? kpis.products.draftCount;
 
     const todoList: TodoItem[] = [
@@ -127,7 +127,7 @@ export const dashboardService = {
       chart,
       topProducts,
       todoList,
-      recentOrders: ordersRes.data || [],
+      recentOrders: ordersRes?.data || [],
     };
   },
 };

@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { MemoryRouter } from "react-router";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import * as UsePermissionModule from "@/hooks/usePermission";
 import { VouchersPage } from "./VouchersPage";
 import { voucherService } from "@/features/vouchers";
 import type { Voucher } from "@/features/vouchers";
@@ -84,6 +85,13 @@ describe("VouchersPage Integration", () => {
     localStorage.clear();
     vi.restoreAllMocks();
     mockWriteText.mockClear();
+    vi.spyOn(UsePermissionModule, "usePermission").mockReturnValue({
+      hasPermission: vi.fn().mockReturnValue(true),
+      hasAllPermissions: vi.fn().mockReturnValue(true),
+      isSuperAdmin: true,
+      roles: [{ id: "r1", name: "SUPER_ADMIN" }],
+      permissions: [],
+    });
 
     vouchers = [...INITIAL_MOCK_VOUCHERS];
 
@@ -334,5 +342,23 @@ describe("VouchersPage Integration", () => {
     await waitFor(() => {
       expect(screen.queryByText("SUMMER2026")).not.toBeInTheDocument();
     });
+  });
+
+  it("hides create voucher button when user lacks vouchers:create permission (e.g. CUSTOMER_SUPPORT)", async () => {
+    vi.spyOn(UsePermissionModule, "usePermission").mockReturnValue({
+      hasPermission: vi.fn((perm) => perm === "vouchers:read"),
+      hasAllPermissions: vi.fn().mockReturnValue(false),
+      isSuperAdmin: false,
+      roles: [{ id: "r-cs", name: "CUSTOMER_SUPPORT" }],
+      permissions: ["vouchers:read"],
+    });
+
+    renderWithProviders();
+
+    await waitFor(() => {
+      expect(screen.getByText("SUMMER2026")).toBeInTheDocument();
+    });
+
+    expect(screen.queryByRole("button", { name: /Tạo voucher mới/i })).not.toBeInTheDocument();
   });
 });

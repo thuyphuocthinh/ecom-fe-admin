@@ -1,4 +1,7 @@
 import { useAuth } from "@/features/auth";
+import type { PermissionCode } from "@/constants/permissions";
+
+export type PermissionTarget = PermissionCode | string;
 
 export function usePermission() {
   const { user } = useAuth();
@@ -15,7 +18,7 @@ export function usePermission() {
         r.name === "Quản trị viên (Legacy)"
     ) ?? false;
 
-  const matchOne = (target: string): boolean => {
+  const matchOne = (target: PermissionTarget): boolean => {
     if (user?.permissions?.includes(target)) return true;
     // Strip module prefix if needed (e.g. "catalog:products:read" -> "products:read")
     const stripped = target.includes(":") ? target.split(":").slice(1).join(":") : target;
@@ -24,7 +27,7 @@ export function usePermission() {
     return user?.permissions?.some((userP) => userP.endsWith(`:${target}`)) ?? false;
   };
 
-  const hasPermission = (permission: string | string[]): boolean => {
+  const hasPermission = (permission: PermissionTarget | PermissionTarget[]): boolean => {
     if (!user) return false;
     if (isSuperAdmin) return true;
 
@@ -34,7 +37,7 @@ export function usePermission() {
     return matchOne(permission);
   };
 
-  const hasAllPermissions = (permissions: string[]): boolean => {
+  const hasAllPermissions = (permissions: PermissionTarget[]): boolean => {
     if (!user) return false;
     if (isSuperAdmin) return true;
 

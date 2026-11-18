@@ -1,9 +1,17 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { AdminUIProvider, useCommandPalette } from "@/context/AdminUIContext";
 import { CommandPalette } from "./CommandPalette";
+
+vi.mock("@/hooks/usePermission", () => ({
+  usePermission: () => ({
+    hasPermission: () => true,
+    hasAnyPermission: () => true,
+    hasAllPermissions: () => true,
+  }),
+}));
 
 function TriggerComponent() {
   const { toggleCmd } = useCommandPalette();

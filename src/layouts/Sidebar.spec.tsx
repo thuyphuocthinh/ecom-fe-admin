@@ -88,7 +88,7 @@ describe("Sidebar Component", () => {
       </AdminUIProvider>
     );
 
-    expect(screen.getByText("Tổng quan")).toBeInTheDocument();
+    expect(screen.queryByText("Tổng quan")).not.toBeInTheDocument();
     expect(screen.getByText("Đơn hàng")).toBeInTheDocument();
     expect(screen.queryByText("Vai trò & Phân quyền")).not.toBeInTheDocument();
     expect(screen.queryByText("Sản phẩm & SKU")).not.toBeInTheDocument();

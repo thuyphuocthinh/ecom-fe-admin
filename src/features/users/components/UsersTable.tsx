@@ -1,6 +1,7 @@
+import { PERMISSIONS } from "@/constants/permissions";
+import { usePermission } from "@/hooks/usePermission";
 import { Icon } from "@/components/common/Icon";
 import {
-  Badge,
   Button,
   DropdownMenu,
   Pagination,
@@ -8,7 +9,7 @@ import {
   type DropdownMenuItem,
 } from "@/components/ui";
 import { formatDate } from "@/utils/format";
-import { ROLE_LABELS, type User } from "../types/user.types";
+import { type User } from "../types/user.types";
 import { UserStatusBadge } from "./UserStatusBadge";
 
 export interface UsersTableProps {
@@ -45,6 +46,9 @@ export function UsersTable({
   onPageChange,
   onLimitChange,
 }: UsersTableProps) {
+  const { hasPermission } = usePermission();
+  const canSuspend = hasPermission(PERMISSIONS.users.suspend);
+
   return (
     <Table
       items={users}
@@ -59,30 +63,32 @@ export function UsersTable({
             <span className="font-semibold text-[var(--accent-text)]">
               Đã chọn {selectedCount} khách hàng
             </span>
-            <div className="flex items-center gap-2">
-              <Button
-                variant="danger"
-                size="sm"
-                disabled={isPending}
-                onClick={() => {
-                  onBulkSuspend(selectedIds);
-                  clearSelection();
-                }}
-              >
-                Khóa hàng loạt
-              </Button>
-              <Button
-                variant="secondary"
-                size="sm"
-                disabled={isPending}
-                onClick={() => {
-                  onBulkReinstate(selectedIds);
-                  clearSelection();
-                }}
-              >
-                Mở khóa hàng loạt
-              </Button>
-            </div>
+            {canSuspend && (
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="danger"
+                  size="sm"
+                  disabled={isPending}
+                  onClick={() => {
+                    onBulkSuspend(selectedIds);
+                    clearSelection();
+                  }}
+                >
+                  Khóa hàng loạt
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  disabled={isPending}
+                  onClick={() => {
+                    onBulkReinstate(selectedIds);
+                    clearSelection();
+                  }}
+                >
+                  Mở khóa hàng loạt
+                </Button>
+              </div>
+            )}
           </>
         )}
       </Table.BulkBar>
@@ -95,7 +101,6 @@ export function UsersTable({
             Khách hàng
           </Table.Head>
           <Table.Head>Liên hệ</Table.Head>
-          <Table.Head>Vai trò</Table.Head>
           <Table.Head className="text-right">Đơn hàng</Table.Head>
           <Table.Head>Trạng thái</Table.Head>
           <Table.Head>Ngày tạo</Table.Head>
@@ -104,9 +109,9 @@ export function UsersTable({
 
         <Table.Body
           isLoading={isLoading}
-          loadingMessage="Đang tải danh sách người dùng…"
-          emptyMessage="Không tìm thấy người dùng nào phù hợp."
-          colSpan={8}
+          loadingMessage="Đang tải danh sách khách hàng…"
+          emptyMessage="Không tìm thấy khách hàng nào phù hợp."
+          colSpan={7}
         >
           {(u: User) => {
             const isAdmin = u.role === "ADMIN";
@@ -149,7 +154,8 @@ export function UsersTable({
                       dividerBefore: true,
                     },
                   ]
-                : [
+                : canSuspend
+                ? [
                     u.status === "ACTIVE"
                       ? {
                           key: "suspend",
@@ -166,7 +172,8 @@ export function UsersTable({
                           dividerBefore: true,
                           onClick: () => onReinstate(u),
                         },
-                  ]),
+                  ]
+                : []),
             ];
 
             return (
@@ -200,14 +207,6 @@ export function UsersTable({
                 </Table.Cell>
                 <Table.Cell className="text-[var(--muted)] whitespace-nowrap">
                   {u.phone || "—"}
-                </Table.Cell>
-                <Table.Cell className="whitespace-nowrap">
-                  <Badge
-                    tone={isAdmin ? "info" : "neutral"}
-                    className="text-[11px]"
-                  >
-                    {ROLE_LABELS[u.role] || u.role}
-                  </Badge>
                 </Table.Cell>
                 <Table.Cell className="text-right tabular-nums whitespace-nowrap font-medium text-[var(--fg)]">
                   {u.orderCount} đơn

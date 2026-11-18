@@ -1,3 +1,5 @@
+import { PERMISSIONS } from "@/constants/permissions";
+import { usePermission } from "@/hooks/usePermission";
 import { useOrderCountsQuery } from "@/features/orders/hooks/useOrdersQuery";
 import { useProductCountsQuery } from "@/features/products/hooks/useProductsQuery";
 
@@ -9,8 +11,12 @@ export type SidebarBadgeKey = "pendingOrders" | "products";
  * they share the cache). A number that is not known yet, or is 0, shows no badge.
  */
 export function useSidebarBadges(): Record<SidebarBadgeKey, number | undefined> {
-  const { data: orderCounts } = useOrderCountsQuery();
-  const { data: productCounts } = useProductCountsQuery();
+  const { hasPermission } = usePermission();
+  const canReadOrders = hasPermission(PERMISSIONS.orders.read);
+  const canReadProducts = hasPermission(PERMISSIONS.products.read);
+
+  const { data: orderCounts } = useOrderCountsQuery({ enabled: canReadOrders });
+  const { data: productCounts } = useProductCountsQuery({ enabled: canReadProducts });
 
   const positive = (n: number | undefined) => (n && n > 0 ? n : undefined);
 

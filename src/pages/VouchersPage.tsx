@@ -1,4 +1,6 @@
 import { useState, useEffect } from "react";
+import { PERMISSIONS } from "@/constants/permissions";
+import { usePermission } from "@/hooks/usePermission";
 import { usePagination } from "@/hooks/usePagination";
 import { useUrlFilters } from "@/hooks/useUrlFilters";
 import { StatusTabs } from "@/components/ui";
@@ -24,6 +26,9 @@ const STATUS_TABS = [
 ] as const;
 
 export function VouchersPage() {
+  const { hasPermission } = usePermission();
+  const canCreate = hasPermission(PERMISSIONS.vouchers.create);
+
   const { filters, setFilter } = useUrlFilters<{
     status: string;
     discountType: string;
@@ -155,7 +160,7 @@ export function VouchersPage() {
           onQueryChange={(q) => setFilter("q", q)}
           discountType={filters.discountType}
           onDiscountTypeChange={(discountType) => setFilter("discountType", discountType)}
-          onCreateClick={handleOpenCreateDialog}
+          onCreateClick={canCreate ? handleOpenCreateDialog : undefined}
         />
       </div>
 

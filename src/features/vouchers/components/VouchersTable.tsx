@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { toast } from "sonner";
+import { PERMISSIONS } from "@/constants/permissions";
+import { usePermission } from "@/hooks/usePermission";
 import { Icon } from "@/components/common/Icon";
 import {
   Button,
@@ -39,6 +41,10 @@ export function VouchersTable({
   onPageChange,
   onLimitChange,
 }: VouchersTableProps) {
+  const { hasPermission } = usePermission();
+  const canUpdate = hasPermission(PERMISSIONS.vouchers.update);
+  const canDelete = hasPermission(PERMISSIONS.vouchers.delete);
+
   const [voucherToDelete, setVoucherToDelete] = useState<Voucher | null>(null);
 
   const handleCopyCode = async (code: string) => {
@@ -135,42 +141,54 @@ export function VouchersTable({
                 : 0;
 
             const menuItems: DropdownMenuItem[] = [
-              {
-                key: "edit",
-                label: "Chỉnh sửa thông tin",
-                icon: <Icon name="pencil" size={13} className="text-[var(--muted)]" />,
-                onClick: () => onEditVoucher(v),
-              },
+              ...(canUpdate
+                ? [
+                    {
+                      key: "edit",
+                      label: "Chỉnh sửa thông tin",
+                      icon: <Icon name="pencil" size={13} className="text-[var(--muted)]" />,
+                      onClick: () => onEditVoucher(v),
+                    },
+                  ]
+                : []),
               {
                 key: "copy",
                 label: "Sao chép mã voucher",
                 icon: <Icon name="download" size={13} className="text-[var(--muted)]" />,
                 onClick: () => handleCopyCode(v.code),
               },
-              {
-                key: "toggle",
-                label:
-                  v.status === "DISABLED"
-                    ? "Kích hoạt áp dụng"
-                    : "Tạm ngưng voucher",
-                icon: (
-                  <Icon
-                    name={v.status === "DISABLED" ? "check" : "x"}
-                    size={13}
-                    className={v.status === "DISABLED" ? "text-[var(--ok)]" : "text-[var(--muted)]"}
-                  />
-                ),
-                dividerBefore: true,
-                onClick: () => onToggleStatus(v),
-              },
-              {
-                key: "delete",
-                label: "Xóa voucher",
-                icon: <Icon name="trash" size={13} />,
-                danger: true,
-                dividerBefore: true,
-                onClick: () => setVoucherToDelete(v),
-              },
+              ...(canUpdate
+                ? [
+                    {
+                      key: "toggle",
+                      label:
+                        v.status === "DISABLED"
+                          ? "Kích hoạt áp dụng"
+                          : "Tạm ngưng voucher",
+                      icon: (
+                        <Icon
+                          name={v.status === "DISABLED" ? "check" : "x"}
+                          size={13}
+                          className={v.status === "DISABLED" ? "text-[var(--ok)]" : "text-[var(--muted)]"}
+                        />
+                      ),
+                      dividerBefore: true,
+                      onClick: () => onToggleStatus(v),
+                    },
+                  ]
+                : []),
+              ...(canDelete
+                ? [
+                    {
+                      key: "delete",
+                      label: "Xóa voucher",
+                      icon: <Icon name="trash" size={13} />,
+                      danger: true,
+                      dividerBefore: true,
+                      onClick: () => setVoucherToDelete(v),
+                    },
+                  ]
+                : []),
             ];
 
             return (

@@ -9,6 +9,10 @@ vi.mock("../hooks/useUsersQuery", () => ({
   useUserDetailQuery: vi.fn(),
 }));
 
+vi.mock("@/hooks/usePermission", () => ({
+  usePermission: () => ({ hasPermission: () => true }),
+}));
+
 const mockCustomer: AdminUserDetail = {
   id: "usr-001",
   name: "Trần Văn Khách",

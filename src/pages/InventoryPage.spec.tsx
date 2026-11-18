@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { MemoryRouter } from "react-router";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import * as UsePermissionModule from "@/hooks/usePermission";
 import { InventoryPage } from "./InventoryPage";
 import { inventoryService } from "@/features/inventory";
 import type { InventoryItem } from "@/features/inventory";
@@ -62,6 +63,13 @@ function renderWithProviders() {
 describe("InventoryPage Integration", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
+    vi.spyOn(UsePermissionModule, "usePermission").mockReturnValue({
+      hasPermission: vi.fn().mockReturnValue(true),
+      hasAllPermissions: vi.fn().mockReturnValue(true),
+      isSuperAdmin: true,
+      roles: [{ id: "r1", name: "SUPER_ADMIN" }],
+      permissions: [],
+    });
     vi.spyOn(inventoryService, "getInventory").mockImplementation(async (filters) => {
       let list = [...MOCK_ITEMS];
       if (filters?.status === "OUT") {
