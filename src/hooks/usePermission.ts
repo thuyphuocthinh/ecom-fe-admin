@@ -5,24 +5,40 @@ export function usePermission() {
 
   const isSuperAdmin =
     user?.roles?.some(
-      (r) => r.name === "SUPER_ADMIN" || r.name === "SUPERADMIN"
+      (r) =>
+        r.code === "SUPER_ADMIN" ||
+        r.code === "ADMIN" ||
+        r.name === "SUPER_ADMIN" ||
+        r.name === "SUPERADMIN" ||
+        r.name === "ADMIN" ||
+        r.name === "Quản trị viên Cấp cao" ||
+        r.name === "Quản trị viên (Legacy)"
     ) ?? false;
+
+  const matchOne = (target: string): boolean => {
+    if (user?.permissions?.includes(target)) return true;
+    // Strip module prefix if needed (e.g. "catalog:products:read" -> "products:read")
+    const stripped = target.includes(":") ? target.split(":").slice(1).join(":") : target;
+    if (user?.permissions?.includes(stripped)) return true;
+    // Or target matches permission suffix (e.g. target "products:read" matches "catalog:products:read")
+    return user?.permissions?.some((userP) => userP.endsWith(`:${target}`)) ?? false;
+  };
 
   const hasPermission = (permission: string | string[]): boolean => {
     if (!user) return false;
     if (isSuperAdmin) return true;
 
     if (Array.isArray(permission)) {
-      return permission.some((p) => user.permissions?.includes(p));
+      return permission.some(matchOne);
     }
-    return user.permissions?.includes(permission) ?? false;
+    return matchOne(permission);
   };
 
   const hasAllPermissions = (permissions: string[]): boolean => {
     if (!user) return false;
     if (isSuperAdmin) return true;
 
-    return permissions.every((p) => user.permissions?.includes(p));
+    return permissions.every(matchOne);
   };
 
   return {

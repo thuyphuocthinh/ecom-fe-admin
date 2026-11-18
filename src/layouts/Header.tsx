@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from "react";
+import { useNavigate } from "react-router";
 import { Icon } from "@/components/common/Icon";
 import { Badge } from "@/components/ui";
 import { useAdminUI } from "@/context/AdminUIContext";
@@ -7,6 +8,7 @@ import { useAuth } from "@/features/auth/context/AuthContext";
 import { Breadcrumbs } from "./Breadcrumbs";
 
 export function Header() {
+  const navigate = useNavigate();
   const { toggleSidebar, isCollapsed, theme, setTheme } = useAdminUI();
   const { toggleCmd } = useCommandPalette();
   const { user, logout } = useAuth();
@@ -170,9 +172,10 @@ export function Header() {
                 <button
                   type="button"
                   role="menuitem"
-                  onClick={() => {
+                  onClick={async () => {
                     setIsProfileOpen(false);
-                    logout();
+                    navigate("/login", { replace: true });
+                    await logout();
                   }}
                   className="w-full flex items-center gap-2 px-3 py-2 text-xs font-medium text-[var(--bad)] rounded-md hover:bg-[var(--bad-bg)] cursor-pointer transition-colors"
                 >

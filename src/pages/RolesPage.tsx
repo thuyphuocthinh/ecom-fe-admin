@@ -6,6 +6,7 @@ import {
   useRolesQuery,
   usePermissionsQuery,
   useRoleMutations,
+  roleService,
   RolesTable,
   RoleFormDialog,
   DeleteRoleConfirmDialog,
@@ -48,9 +49,17 @@ export function RolesPage() {
     setIsFormOpen(true);
   };
 
-  const handleOpenEdit = (role: RoleItem) => {
+  const handleOpenEdit = async (role: RoleItem) => {
     setEditingRole(role);
     setIsFormOpen(true);
+    try {
+      const detail = await roleService.getRole(role.id);
+      if (detail && detail.permissionIds) {
+        setEditingRole(detail);
+      }
+    } catch {
+      // Fallback keeps initial data
+    }
   };
 
   const handleFormSubmit = async (values: RoleFormValues) => {

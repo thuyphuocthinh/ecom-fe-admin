@@ -46,11 +46,15 @@ export function RoleFormDialog({
 
   useEffect(() => {
     if (initialData) {
+      const pIds =
+        initialData.permissionIds ||
+        initialData.permissions?.map((p) => p.id) ||
+        [];
       reset({
         code: initialData.code,
         name: initialData.name,
         description: initialData.description || "",
-        permissionIds: initialData.permissions?.map((p) => p.id) || [],
+        permissionIds: pIds,
       });
     } else {
       reset({
@@ -188,7 +192,9 @@ export function RoleFormDialog({
 
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1 border-t border-[var(--line)]/50">
                               {perms.map((p) => {
-                                const checked = field.value.includes(p.id);
+                                const checked =
+                                  field.value.includes(p.id) ||
+                                  field.value.includes(p.code);
                                 return (
                                   <Checkbox
                                     key={p.id}
@@ -213,7 +219,8 @@ export function RoleFormDialog({
                                       } else {
                                         field.onChange(
                                           field.value.filter(
-                                            (id: string) => id !== p.id
+                                            (id: string) =>
+                                              id !== p.id && id !== p.code
                                           )
                                         );
                                       }

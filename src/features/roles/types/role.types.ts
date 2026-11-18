@@ -17,6 +17,7 @@ export interface RoleItem {
   permissionsCount?: number;
   usersCount?: number;
   permissions?: PermissionItem[];
+  permissionIds?: string[];
 }
 
 export interface CreateRolePayload {

@@ -38,6 +38,9 @@ export function useAuth(): AuthContextValue {
     },
     staleTime: 10 * 60 * 1000,
     retry: false,
+    refetchOnMount: false,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
   });
 
   // 2. Mutation Đăng nhập
@@ -64,10 +67,19 @@ export function useAuth(): AuthContextValue {
     mutationFn: async () => {
       await authService.logout();
     },
+    onMutate: () => {
+      session.clear();
+      queryClient.setQueryData(queryKeys.auth.me(), null);
+    },
     onSettled: () => {
       session.clear();
       queryClient.setQueryData(queryKeys.auth.me(), null);
-      queryClient.removeQueries({ queryKey: queryKeys.auth.all });
+      queryClient.removeQueries({
+        predicate: (query) => {
+          const key = query.queryKey;
+          return !(key[0] === "admin" && key[1] === "auth" && key[2] === "me");
+        },
+      });
       toast.info("Đã đăng xuất khỏi hệ thống.");
     },
   });
