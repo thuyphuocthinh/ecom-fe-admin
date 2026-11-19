@@ -8,6 +8,7 @@ import {
   type ResetStaffPasswordFormValues,
 } from "../schemas/staff.schema";
 import { STAFF_ROLE_LABELS, type StaffUser } from "../types/staff.types";
+import { generateRandomPassword } from "../utils/password.util";
 
 export interface ResetStaffPasswordDialogProps {
   isOpen: boolean;
@@ -47,12 +48,7 @@ export function ResetStaffPasswordDialog({
   }, [isOpen, reset]);
 
   const handleGenerateRandomPassword = () => {
-    const chars =
-      "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789!@#$%^&*";
-    let pass = "";
-    for (let i = 0; i < 16; i++) {
-      pass += chars.charAt(Math.floor(Math.random() * chars.length));
-    }
+    const pass = generateRandomPassword(16);
     setValue("newPassword", pass, { shouldValidate: true });
   };
 

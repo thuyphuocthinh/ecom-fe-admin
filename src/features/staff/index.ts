@@ -9,3 +9,4 @@ export * from "./components/AssignRoleDialog";
 export * from "./components/CreateStaffDialog";
 export * from "./components/ResetStaffPasswordDialog";
 export * from "./schemas/staff.schema";
+export * from "./utils/password.util";
