@@ -1,10 +1,11 @@
 import { useState, useRef, useEffect } from "react";
 import { useNavigate } from "react-router";
 import { Icon } from "@/components/common/Icon";
-import { Badge } from "@/components/ui";
+import { Badge, Button } from "@/components/ui";
 import { useAdminUI } from "@/context/AdminUIContext";
 import { useCommandPalette } from "@/context/CommandPaletteContext";
 import { useAuth } from "@/features/auth/context/AuthContext";
+import { ChangePasswordDialog } from "@/features/auth";
 import { Breadcrumbs } from "./Breadcrumbs";
 
 export function Header() {
@@ -13,6 +14,7 @@ export function Header() {
   const { toggleCmd } = useCommandPalette();
   const { user, logout } = useAuth();
   const [isProfileOpen, setIsProfileOpen] = useState(false);
+  const [isChangePasswordOpen, setIsChangePasswordOpen] = useState(false);
   const profileRef = useRef<HTMLDivElement>(null);
 
   const handleToggleTheme = () => {
@@ -168,25 +170,47 @@ export function Header() {
               </div>
 
               {/* Menu items */}
-              <div className="py-1">
-                <button
+              <div className="py-1 space-y-0.5">
+                <Button
                   type="button"
+                  variant="ghost"
+                  size="sm"
+                  role="menuitem"
+                  onClick={() => {
+                    setIsProfileOpen(false);
+                    setIsChangePasswordOpen(true);
+                  }}
+                  className="w-full justify-start gap-2 px-3 py-2 text-xs font-medium text-[var(--fg)]"
+                >
+                  <Icon name="settings" className="w-3.5 h-3.5" />
+                  <span>Đổi mật khẩu</span>
+                </Button>
+
+                <Button
+                  type="button"
+                  variant="danger-ghost"
+                  size="sm"
                   role="menuitem"
                   onClick={async () => {
                     setIsProfileOpen(false);
                     navigate("/login", { replace: true });
                     await logout();
                   }}
-                  className="w-full flex items-center gap-2 px-3 py-2 text-xs font-medium text-[var(--bad)] rounded-md hover:bg-[var(--bad-bg)] cursor-pointer transition-colors"
+                  className="w-full justify-start gap-2 px-3 py-2 text-xs font-medium text-[var(--bad)]"
                 >
                   <Icon name="x" className="w-3.5 h-3.5" />
                   <span>Đăng xuất</span>
-                </button>
+                </Button>
               </div>
             </div>
           )}
         </div>
       </div>
+
+      <ChangePasswordDialog
+        isOpen={isChangePasswordOpen}
+        onClose={() => setIsChangePasswordOpen(false)}
+      />
     </header>
   );
 }

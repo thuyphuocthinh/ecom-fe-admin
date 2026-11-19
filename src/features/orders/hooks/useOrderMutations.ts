@@ -54,11 +54,26 @@ export function useOrderMutations() {
     },
   });
 
+  const cancelOrder = useMutation({
+    mutationFn: ({ id, reason }: { id: string; reason?: string }) =>
+      orderService.cancelOrder(id, reason),
+    onSuccess: (order) => {
+      toast.success(`Đã hủy thành công đơn hàng #${order.shortCode || order.id}`);
+    },
+    onSettled: () => {
+      invalidateOrders();
+    },
+  });
+
   return {
     shipOrder,
     deliverOrder,
     bulkDispatch,
+    cancelOrder,
     isPending:
-      shipOrder.isPending || deliverOrder.isPending || bulkDispatch.isPending,
+      shipOrder.isPending ||
+      deliverOrder.isPending ||
+      bulkDispatch.isPending ||
+      cancelOrder.isPending,
   };
 }

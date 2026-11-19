@@ -5,3 +5,6 @@ export * from "./hooks/useOrderMutations";
 export * from "./components/OrdersFilterBar";
 export * from "./components/OrdersTable";
 export * from "./components/OrderStatusBadge";
+export * from "./components/OrderDrawer";
+export * from "./components/CancelOrderDialog";
+export * from "./schemas/order.schema";

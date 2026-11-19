@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { PERMISSIONS } from "@/constants/permissions";
 import { usePermission } from "@/hooks/usePermission";
 import { Icon } from "@/components/common/Icon";
@@ -6,6 +7,7 @@ import { formatCurrency, formatDate } from "@/utils/format";
 import { useOrderDetailQuery } from "../hooks/useOrdersQuery";
 import { PAYMENT_LABELS } from "../types/order.types";
 import { OrderStatusBadge } from "./OrderStatusBadge";
+import { CancelOrderDialog } from "./CancelOrderDialog";
 
 export interface OrderDrawerProps {
   isOpen: boolean;
@@ -13,6 +15,7 @@ export interface OrderDrawerProps {
   orderId: string | null;
   onShipOrder?: (orderId: string) => void;
   onDeliverOrder?: (orderId: string) => void;
+  onCancelOrder?: (orderId: string, reason: string) => Promise<void> | void;
   isPending?: boolean;
 }
 
@@ -30,11 +33,14 @@ export function OrderDrawer({
   orderId,
   onShipOrder,
   onDeliverOrder,
+  onCancelOrder,
   isPending = false,
 }: OrderDrawerProps) {
+  const [isCancelModalOpen, setIsCancelModalOpen] = useState(false);
   const { data: order, isLoading } = useOrderDetailQuery(orderId);
   const { hasPermission } = usePermission();
   const canUpdateStatus = hasPermission(PERMISSIONS.orders.updateStatus);
+  const canCancelOrder = hasPermission(PERMISSIONS.orders.cancel);
 
   if (!isOpen || !orderId) return null;
 
@@ -45,6 +51,20 @@ export function OrderDrawer({
       <Button type="button" variant="secondary" onClick={onClose}>
         Đóng
       </Button>
+
+      {canCancelOrder &&
+        (order.status === "PENDING" || order.status === "CONFIRMED") &&
+        onCancelOrder && (
+          <Button
+            type="button"
+            variant="danger-ghost"
+            disabled={isPending}
+            onClick={() => setIsCancelModalOpen(true)}
+          >
+            <Icon name="x" size={14} />
+            <span>Hủy đơn</span>
+          </Button>
+        )}
 
       {canUpdateStatus && order.status === "CONFIRMED" && onShipOrder && (
         <Button
@@ -227,6 +247,18 @@ export function OrderDrawer({
           </div>
         </>
       )}
+      <CancelOrderDialog
+        isOpen={isCancelModalOpen}
+        onClose={() => setIsCancelModalOpen(false)}
+        orderId={order?.id ?? null}
+        shortCode={order?.shortCode}
+        onConfirm={async (reason) => {
+          if (order && onCancelOrder) {
+            await onCancelOrder(order.id, reason);
+          }
+        }}
+        isSubmitting={isPending}
+      />
     </Drawer>
   );
 }

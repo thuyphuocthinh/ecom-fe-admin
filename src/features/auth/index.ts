@@ -5,3 +5,6 @@ export * from "./hooks/useAuth";
 export * from "./context/AuthContext";
 export * from "./components/AuthGuard";
 export * from "./components/PublicOnlyGuard";
+export * from "./components/ChangePasswordDialog";
+export * from "./schemas/change-password.schema";
+export * from "./hooks/useChangePasswordMutation";

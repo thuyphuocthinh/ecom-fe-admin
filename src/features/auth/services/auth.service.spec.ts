@@ -133,4 +133,25 @@ describe("authService", () => {
       expect(session.getRefreshToken()).toBeNull();
     });
   });
+
+  describe("changePassword", () => {
+    it("gửi request tới /admin/auth/change-password với body payload", async () => {
+      const postSpy = vi.spyOn(api, "post").mockResolvedValueOnce({
+        data: null,
+        replayed: false,
+      });
+
+      await authService.changePassword({
+        currentPassword: "old-secret-password",
+        newPassword: "new-secret-password",
+      });
+
+      expect(postSpy).toHaveBeenCalledWith("/admin/auth/change-password", {
+        body: {
+          currentPassword: "old-secret-password",
+          newPassword: "new-secret-password",
+        },
+      });
+    });
+  });
 });

@@ -55,4 +55,16 @@ export const authService = {
       session.clear();
     }
   },
+
+  /**
+   * Change password for logged-in admin / staff account.
+   */
+  async changePassword(payload: {
+    currentPassword: string;
+    newPassword: string;
+  }): Promise<void> {
+    await (api.post as any)("/admin/auth/change-password", {
+      body: payload,
+    });
+  },
 };

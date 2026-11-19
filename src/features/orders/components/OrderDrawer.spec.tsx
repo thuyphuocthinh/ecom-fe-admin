@@ -231,4 +231,71 @@ describe("OrderDrawer Component", () => {
     fireEvent.keyDown(window, { key: "Escape" });
     expect(handleClose).toHaveBeenCalledTimes(2);
   });
+
+  it("renders Hủy đơn button for CONFIRMED orders and opens cancel dialog", async () => {
+    const user = userEvent.setup();
+    const handleCancel = vi.fn();
+
+    vi.spyOn(ordersHooks, "useOrderDetailQuery").mockReturnValue({
+      data: mockConfirmedOrder,
+      isLoading: false,
+    } as any);
+
+    render(
+      <OrderDrawer
+        isOpen={true}
+        orderId="ord-1001"
+        onClose={vi.fn()}
+        onShipOrder={vi.fn()}
+        onDeliverOrder={vi.fn()}
+        onCancelOrder={handleCancel}
+      />
+    );
+
+    const cancelBtn = screen.getByRole("button", { name: /hủy đơn/i });
+    expect(cancelBtn).toBeInTheDocument();
+    await user.click(cancelBtn);
+
+    expect(
+      screen.getByText("Xác nhận hủy đơn hàng #1001")
+    ).toBeInTheDocument();
+  });
+
+  it("does not render Hủy đơn button for CANCELLED or SHIPPING orders", () => {
+    vi.spyOn(ordersHooks, "useOrderDetailQuery").mockReturnValue({
+      data: mockCancelledOrder,
+      isLoading: false,
+    } as any);
+
+    const { rerender } = render(
+      <OrderDrawer
+        isOpen={true}
+        orderId="ord-1004"
+        onClose={vi.fn()}
+        onCancelOrder={vi.fn()}
+      />
+    );
+
+    expect(
+      screen.queryByRole("button", { name: /hủy đơn/i })
+    ).not.toBeInTheDocument();
+
+    vi.spyOn(ordersHooks, "useOrderDetailQuery").mockReturnValue({
+      data: mockShippingOrder,
+      isLoading: false,
+    } as any);
+
+    rerender(
+      <OrderDrawer
+        isOpen={true}
+        orderId="ord-1002"
+        onClose={vi.fn()}
+        onCancelOrder={vi.fn()}
+      />
+    );
+
+    expect(
+      screen.queryByRole("button", { name: /hủy đơn/i })
+    ).not.toBeInTheDocument();
+  });
 });

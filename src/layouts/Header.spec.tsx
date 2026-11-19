@@ -2,12 +2,16 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import * as AuthContextModule from "@/features/auth/context/AuthContext";
 import { AdminUIProvider } from "@/context/AdminUIContext";
 import { Header } from "./Header";
 
 describe("Header Component with Admin Auth Profile", () => {
   const mockLogout = vi.fn();
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  });
 
   beforeEach(() => {
     vi.restoreAllMocks();
@@ -31,11 +35,13 @@ describe("Header Component with Admin Auth Profile", () => {
 
   function renderHeader() {
     return render(
-      <AdminUIProvider>
-        <MemoryRouter>
-          <Header />
-        </MemoryRouter>
-      </AdminUIProvider>
+      <QueryClientProvider client={queryClient}>
+        <AdminUIProvider>
+          <MemoryRouter>
+            <Header />
+          </MemoryRouter>
+        </AdminUIProvider>
+      </QueryClientProvider>
     );
   }
 
@@ -63,8 +69,28 @@ describe("Header Component with Admin Auth Profile", () => {
     expect(screen.getByText("nguyenadmin@ecom.local")).toBeInTheDocument();
     expect(screen.getByText("ADMIN")).toBeInTheDocument();
     expect(
+      screen.getByRole("menuitem", { name: /đổi mật khẩu/i })
+    ).toBeInTheDocument();
+    expect(
       screen.getByRole("menuitem", { name: /đăng xuất/i })
     ).toBeInTheDocument();
+  });
+
+  it("opens ChangePasswordDialog when Đổi mật khẩu button is clicked", async () => {
+    const user = userEvent.setup();
+    renderHeader();
+
+    const avatarBtn = screen.getByRole("button", {
+      name: /menu tài khoản quản trị/i,
+    });
+    await user.click(avatarBtn);
+
+    const changePasswordBtn = screen.getByRole("menuitem", {
+      name: /đổi mật khẩu/i,
+    });
+    await user.click(changePasswordBtn);
+
+    expect(screen.getByText("Đổi mật khẩu cá nhân")).toBeInTheDocument();
   });
 
   it("calls logout when Đăng xuất button is clicked", async () => {

@@ -56,7 +56,8 @@ export function OrdersPage() {
   } = useOrderCountsQuery();
 
   // Mutations
-  const { shipOrder, deliverOrder, bulkDispatch, isPending } = useOrderMutations();
+  const { shipOrder, deliverOrder, bulkDispatch, cancelOrder, isPending } =
+    useOrderMutations();
 
   const handleShipOrder = async (orderId: string) => {
     await shipOrder.mutateAsync(orderId);
@@ -64,6 +65,10 @@ export function OrdersPage() {
 
   const handleDeliverOrder = async (orderId: string) => {
     await deliverOrder.mutateAsync(orderId);
+  };
+
+  const handleCancelOrder = async (orderId: string, reason: string) => {
+    await cancelOrder.mutateAsync({ id: orderId, reason });
   };
 
   const handleBulkDispatch = async (
@@ -132,6 +137,7 @@ export function OrdersPage() {
             orderId={selectedOrderId}
             onShipOrder={handleShipOrder}
             onDeliverOrder={handleDeliverOrder}
+            onCancelOrder={handleCancelOrder}
             isPending={isPending}
           />
         </Suspense>
