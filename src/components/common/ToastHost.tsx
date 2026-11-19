@@ -42,7 +42,19 @@ configureSingletonToasts();
  * Configured as a singleton toast host: at any time, at most 1 toast is displayed.
  */
 export function ToastHost() {
-  useEffect(() => api.onError((error) => toast.error(error.userMessage)), []);
+  useEffect(() => {
+    return api.onError((error) => {
+      if (
+        error.status === 503 &&
+        typeof window !== "undefined" &&
+        !window.location.pathname.startsWith("/maintenance")
+      ) {
+        window.location.href = "/maintenance";
+        return;
+      }
+      toast.error(error.userMessage);
+    });
+  }, []);
 
   return (
     <Toaster

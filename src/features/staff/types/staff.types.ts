@@ -8,6 +8,16 @@ export type StaffRole =
   | "MARKETING_STAFF"
   | "CUSTOMER_SUPPORT";
 
+export const AVAILABLE_STAFF_ROLES: readonly StaffRole[] = [
+  "SUPER_ADMIN",
+  "OPS_MANAGER",
+  "CATALOG_MANAGER",
+  "WAREHOUSE_STAFF",
+  "ORDER_PROCESSOR",
+  "MARKETING_STAFF",
+  "CUSTOMER_SUPPORT",
+] as const;
+
 export type StaffStatus = "ACTIVE" | "SUSPENDED";
 
 export interface StaffUser {

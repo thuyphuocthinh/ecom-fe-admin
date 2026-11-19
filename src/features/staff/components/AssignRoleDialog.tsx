@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { Modal, Button } from "@/components/ui";
 import {
+  AVAILABLE_STAFF_ROLES,
   STAFF_ROLE_LABELS,
   type StaffUser,
   type StaffRole,
@@ -13,16 +14,6 @@ export interface AssignRoleDialogProps {
   onConfirm: (role: StaffRole) => Promise<void>;
   isPending?: boolean;
 }
-
-const AVAILABLE_STAFF_ROLES: StaffRole[] = [
-  "SUPER_ADMIN",
-  "OPS_MANAGER",
-  "CATALOG_MANAGER",
-  "WAREHOUSE_STAFF",
-  "ORDER_PROCESSOR",
-  "MARKETING_STAFF",
-  "CUSTOMER_SUPPORT",
-];
 
 export function AssignRoleDialog({
   isOpen,

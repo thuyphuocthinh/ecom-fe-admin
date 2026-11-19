@@ -62,13 +62,47 @@ export function useStaffMutations() {
     },
   });
 
+  const createStaff = useMutation({
+    mutationFn: (values: {
+      email: string;
+      displayName: string;
+      role: StaffRole;
+    }) => staffService.createStaff(values),
+    onSuccess: () => {
+      toast.success("Tạo tài khoản nhân viên mới thành công");
+    },
+    onSettled: () => {
+      invalidate();
+    },
+  });
+
+  const resetPassword = useMutation({
+    mutationFn: ({
+      staffId,
+      newPassword,
+    }: {
+      staffId: string;
+      newPassword: string;
+    }) => staffService.resetStaffPassword(staffId, newPassword),
+    onSuccess: () => {
+      toast.success("Đặt lại mật khẩu nhân viên thành công");
+    },
+    onSettled: () => {
+      invalidate();
+    },
+  });
+
   return {
+    createStaff,
+    resetPassword,
     updateRole,
     suspendStaff,
     reinstateStaff,
     bulkSuspend,
     bulkReinstate,
     isPending:
+      createStaff.isPending ||
+      resetPassword.isPending ||
       updateRole.isPending ||
       suspendStaff.isPending ||
       reinstateStaff.isPending ||

@@ -83,4 +83,26 @@ export const staffService = {
     }
     return ids.length;
   },
+
+  async createStaff(payload: {
+    email: string;
+    displayName: string;
+    role: StaffRole;
+  }): Promise<{ staff: StaffUser; temporaryPassword: string }> {
+    const res = await (api as any).post("/admin/staff", {
+      body: payload,
+    });
+    return res.data;
+  },
+
+  async resetStaffPassword(
+    staffId: string,
+    newPassword: string,
+  ): Promise<{ message: string }> {
+    const res = await (api as any).post("/admin/staff/{id}/reset-password", {
+      params: { id: staffId },
+      body: { newPassword },
+    });
+    return res.data;
+  },
 };

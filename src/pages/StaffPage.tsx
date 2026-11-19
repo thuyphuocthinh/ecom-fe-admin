@@ -4,12 +4,17 @@ import {
   StaffTable,
   StaffDetailDrawer,
   AssignRoleDialog,
+  CreateStaffDialog,
+  ResetStaffPasswordDialog,
   useStaffQuery,
   useStaffCountsQuery,
   useStaffMutations,
   type StaffUser,
   type StaffRole,
+  type CreateStaffFormValues,
 } from "@/features/staff";
+import { Button } from "@/components/ui";
+import { Icon } from "@/components/common/Icon";
 import { SuspendConfirmDialog } from "@/features/users/components/SuspendConfirmDialog";
 import { usePagination } from "@/hooks/usePagination";
 import { useUrlFilters } from "@/hooks/useUrlFilters";
@@ -19,6 +24,10 @@ export function StaffPage() {
     defaultValues: { status: "", q: "" },
     aliasMap: { q: ["query"] },
   });
+
+  // Modal dialog states
+  const [isCreateStaffOpen, setIsCreateStaffOpen] = useState(false);
+  const [resetPasswordTarget, setResetPasswordTarget] = useState<StaffUser | null>(null);
 
   // Modal confirm targets
   const [suspendTarget, setSuspendTarget] = useState<{
@@ -58,6 +67,8 @@ export function StaffPage() {
 
   // Mutations
   const {
+    createStaff,
+    resetPassword,
     suspendStaff,
     reinstateStaff,
     bulkSuspend,
@@ -65,6 +76,14 @@ export function StaffPage() {
     updateRole,
     isPending,
   } = useStaffMutations();
+
+  const handleCreateStaff = async (values: CreateStaffFormValues) => {
+    return await createStaff.mutateAsync(values);
+  };
+
+  const handleResetPassword = async (params: { staffId: string; newPassword: string }) => {
+    await resetPassword.mutateAsync(params);
+  };
 
   const handleRequestSuspend = (staff: StaffUser) => {
     setSuspendTarget({ staff });
@@ -120,6 +139,16 @@ export function StaffPage() {
             Quản trị danh sách nhân sự nội bộ, phân quyền vai trò và bảo vệ tài khoản hệ thống
           </p>
         </div>
+        <div className="shrink-0">
+          <Button
+            type="button"
+            onClick={() => setIsCreateStaffOpen(true)}
+            className="gap-1.5"
+          >
+            <Icon name="plus" size={15} />
+            <span>Thêm nhân viên</span>
+          </Button>
+        </div>
       </div>
 
       {/* Filter Bar */}
@@ -144,11 +173,29 @@ export function StaffPage() {
         isLoading={isLoading}
         onSelectStaff={(u) => setSelectedStaffId(u.id)}
         onRequestChangeRole={(u) => setRoleChangeTarget(u)}
+        onRequestResetPassword={(u) => setResetPasswordTarget(u)}
         onRequestSuspend={handleRequestSuspend}
         onReinstate={handleReinstate}
         onBulkSuspend={handleBulkSuspendRequest}
         onBulkReinstate={handleBulkReinstate}
         isPending={isPending}
+      />
+
+      {/* Create Staff Dialog */}
+      <CreateStaffDialog
+        isOpen={isCreateStaffOpen}
+        onClose={() => setIsCreateStaffOpen(false)}
+        onSubmit={handleCreateStaff}
+        isSubmitting={createStaff.isPending}
+      />
+
+      {/* Reset Password Dialog */}
+      <ResetStaffPasswordDialog
+        isOpen={Boolean(resetPasswordTarget)}
+        onClose={() => setResetPasswordTarget(null)}
+        targetStaff={resetPasswordTarget}
+        onReset={handleResetPassword}
+        isSubmitting={resetPassword.isPending}
       />
 
       {/* Suspend Confirmation Dialog */}

@@ -19,6 +19,7 @@ export interface StaffTableProps {
   isLoading?: boolean;
   onSelectStaff?: (staff: StaffUser) => void;
   onRequestChangeRole?: (staff: StaffUser) => void;
+  onRequestResetPassword?: (staff: StaffUser) => void;
   onRequestSuspend: (staff: StaffUser) => void;
   onReinstate: (staff: StaffUser) => void;
   onBulkSuspend: (ids: string[]) => void;
@@ -36,6 +37,7 @@ export function StaffTable({
   isLoading,
   onSelectStaff,
   onRequestChangeRole,
+  onRequestResetPassword,
   onRequestSuspend,
   onReinstate,
   onBulkSuspend,
@@ -143,6 +145,22 @@ export function StaffTable({
                         />
                       ),
                       onClick: () => onRequestChangeRole(u),
+                    },
+                  ]
+                : []),
+              ...(onRequestResetPassword && !isProtected
+                ? [
+                    {
+                      key: "reset-password",
+                      label: "Reset mật khẩu",
+                      icon: (
+                        <Icon
+                          name="settings"
+                          size={13}
+                          className="text-[var(--muted)]"
+                        />
+                      ),
+                      onClick: () => onRequestResetPassword(u),
                     },
                   ]
                 : []),

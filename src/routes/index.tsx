@@ -47,6 +47,9 @@ export const RolesPage = lazy(() =>
 export const StaffPage = lazy(() =>
   import("@/pages/StaffPage").then((m) => ({ default: m.StaffPage }))
 );
+export const MaintenancePage = lazy(() =>
+  import("@/pages/MaintenancePage").then((m) => ({ default: m.MaintenancePage }))
+);
 
 export function LazyRoute({ children }: { children: ReactNode }) {
   return (
@@ -61,6 +64,15 @@ export function LazyRoute({ children }: { children: ReactNode }) {
  * Provides clear, centralized, and type-safe route objects configuration.
  */
 export const routes: RouteObject[] = [
+  {
+    path: "/maintenance",
+    element: (
+      <LazyRoute>
+        <MaintenancePage />
+      </LazyRoute>
+    ),
+    errorElement: <RouteErrorBoundary />,
+  },
   {
     path: "/login",
     element: (

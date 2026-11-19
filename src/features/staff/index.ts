@@ -6,3 +6,6 @@ export * from "./components/StaffFilterBar";
 export * from "./components/StaffTable";
 export * from "./components/StaffDetailDrawer";
 export * from "./components/AssignRoleDialog";
+export * from "./components/CreateStaffDialog";
+export * from "./components/ResetStaffPasswordDialog";
+export * from "./schemas/staff.schema";
