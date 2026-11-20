@@ -222,7 +222,10 @@ export function OrderDrawer({
                     type="button"
                     variant="primary"
                     size="sm"
-                    onClick={() => window.open(`https://dev-online-gateway.ghn.vn/a5/public-api/printA5?token=${order.shipment?.printToken}`, "_blank")}
+                    onClick={() => {
+                      const printUrl = order.shipment?.printA5Url || `https://dev-online-gateway.ghn.vn/a5/public-api/printA5?token=${order.shipment?.printToken}`;
+                      window.open(printUrl, "_blank");
+                    }}
                   >
                     <Icon name="download" size={13} />
                     <span>In tem A5</span>

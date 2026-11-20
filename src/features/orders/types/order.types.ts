@@ -72,6 +72,7 @@ export interface Shipment {
   codAmount: number;
   weightInGrams: number;
   printToken?: string | null;
+  printA5Url?: string | null;
   expectedDeliveryAt?: string | null;
   dispatchedAt?: string | null;
 }
