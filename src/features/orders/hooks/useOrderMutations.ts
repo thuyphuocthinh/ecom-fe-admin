@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { queryKeys } from "@/constants/queryKeys";
-import { orderService } from "../services/order.service";
+import { orderService, type ShipOrderPayload } from "../services/order.service";
 
 /**
  * Hook for order dispatch mutations (Ship, Deliver, Bulk dispatch).
@@ -15,7 +15,14 @@ export function useOrderMutations() {
   };
 
   const shipOrder = useMutation({
-    mutationFn: (id: string) => orderService.shipOrder(id),
+    mutationFn: (param: string | { id: string; payload?: ShipOrderPayload }) => {
+      if (typeof param === "string") {
+        return orderService.shipOrder(param);
+      }
+      return param.payload !== undefined
+        ? orderService.shipOrder(param.id, param.payload)
+        : orderService.shipOrder(param.id);
+    },
     onSuccess: (order) => {
       toast.success(`Đơn #${order.shortCode} đã chuyển sang đang giao`);
     },

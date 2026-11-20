@@ -65,6 +65,17 @@ export interface OrderTimeline {
   cancellationReason?: string | null;
 }
 
+export interface Shipment {
+  carrier: string;
+  trackingCode: string;
+  shippingFee: number;
+  codAmount: number;
+  weightInGrams: number;
+  printToken?: string | null;
+  expectedDeliveryAt?: string | null;
+  dispatchedAt?: string | null;
+}
+
 export interface AdminOrderDetail {
   id: string;
   shortCode: string;
@@ -74,10 +85,12 @@ export interface AdminOrderDetail {
   paymentMethod: PaymentMethod;
   subtotal: number;
   discountAmount: number;
+  shippingFee?: number;
   voucherCode: string | null;
   total: number;
   items: OrderItem[];
   shippingAddress: OrderShippingAddress;
+  shipment?: Shipment | null;
   timeline: OrderTimeline;
   createdAt: string;
   updatedAt: string;

@@ -27,6 +27,7 @@ export function ChangePasswordDialog({
     formState: { errors },
   } = useForm<ChangePasswordFormValues>({
     resolver: zodResolver(changePasswordSchema),
+    mode: "onChange",
     defaultValues: {
       currentPassword: "",
       newPassword: "",
@@ -57,12 +58,13 @@ export function ChangePasswordDialog({
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} title="Đổi mật khẩu cá nhân" size="md">
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+      <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
         <div className="relative">
           <Input
             label="Mật khẩu hiện tại"
             required
             type={showCurrent ? "text" : "password"}
+            autoComplete="current-password"
             {...register("currentPassword")}
             placeholder="Nhập mật khẩu đang sử dụng..."
             error={errors.currentPassword?.message}
@@ -86,6 +88,7 @@ export function ChangePasswordDialog({
             label="Mật khẩu mới"
             required
             type={showNew ? "text" : "password"}
+            autoComplete="new-password"
             {...register("newPassword")}
             placeholder="Tối thiểu 8 ký tự..."
             error={errors.newPassword?.message}
@@ -108,6 +111,7 @@ export function ChangePasswordDialog({
           label="Xác nhận mật khẩu mới"
           required
           type="password"
+          autoComplete="new-password"
           {...register("confirmPassword")}
           placeholder="Nhập lại mật khẩu mới..."
           error={errors.confirmPassword?.message}

@@ -6,6 +6,15 @@ import type { Order, OrderFilterParams, AdminOrderDetail } from "../types/order.
  * Strictly encapsulates HTTP requests to real backend admin order endpoints.
  * Zero mock fallback.
  */
+export interface ShipOrderPayload {
+  weightInGrams?: number;
+  length?: number;
+  width?: number;
+  height?: number;
+  note?: string;
+  requiredNote?: "CHOXEMHANGKHONGTHU" | "CHOTHUBANG" | "KHONGCHOXEMHANG";
+}
+
 export const orderService = {
   async getOrders(filters: OrderFilterParams = {}): Promise<PagedList<Order>> {
     const createdFrom = filters.periodDays
@@ -46,9 +55,10 @@ export const orderService = {
     return res.data;
   },
 
-  async shipOrder(id: string): Promise<AdminOrderDetail> {
-    const res = await api.post("/admin/orders/{id}/ship", {
+  async shipOrder(id: string, payload?: ShipOrderPayload): Promise<AdminOrderDetail> {
+    const res = await (api.post as any)("/admin/orders/{id}/ship", {
       params: { id },
+      ...(payload !== undefined ? { body: payload } : {}),
     });
     return res.data;
   },

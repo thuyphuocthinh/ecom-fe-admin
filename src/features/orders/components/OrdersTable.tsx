@@ -8,7 +8,7 @@ import {
   Table,
   type DropdownMenuItem,
 } from "@/components/ui";
-import { formatCurrency, formatDate } from "@/utils/format";
+import { formatCurrency, formatDateTime } from "@/utils/format";
 import { PAYMENT_LABELS, type Order } from "../types/order.types";
 import { OrderStatusBadge } from "./OrderStatusBadge";
 
@@ -222,7 +222,7 @@ export function OrdersTable({
                   <OrderStatusBadge status={o.status} />
                 </Table.Cell>
                 <Table.Cell className="text-[var(--muted)] whitespace-nowrap tabular-nums">
-                  {formatDate(o.createdAt)}
+                  {formatDateTime(o.createdAt)}
                 </Table.Cell>
 
                 {/* Actions Menu */}

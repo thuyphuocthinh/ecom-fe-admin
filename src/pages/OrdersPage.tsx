@@ -59,8 +59,8 @@ export function OrdersPage() {
   const { shipOrder, deliverOrder, bulkDispatch, cancelOrder, isPending } =
     useOrderMutations();
 
-  const handleShipOrder = async (orderId: string) => {
-    await shipOrder.mutateAsync(orderId);
+  const handleShipOrder = async (orderId: string, payload?: any) => {
+    await shipOrder.mutateAsync(payload ? { id: orderId, payload } : orderId);
   };
 
   const handleDeliverOrder = async (orderId: string) => {

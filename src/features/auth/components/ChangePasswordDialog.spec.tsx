@@ -61,6 +61,48 @@ describe("ChangePasswordDialog Component", () => {
     });
   });
 
+  it("báo lỗi validate khi gõ onChange không đủ độ dài", async () => {
+    vi.spyOn(mutationHook, "useChangePasswordMutation").mockReturnValue({
+      mutateAsync: vi.fn(),
+      isPending: false,
+    } as any);
+
+    render(<ChangePasswordDialog isOpen={true} onClose={vi.fn()} />);
+
+    fireEvent.change(screen.getByLabelText(/Mật khẩu hiện tại/), {
+      target: { value: "123" },
+    });
+
+    await waitFor(() => {
+      expect(
+        screen.getByText("Mật khẩu hiện tại phải có ít nhất 8 ký tự")
+      ).toBeInTheDocument();
+    });
+  });
+
+  it("báo lỗi validate khi submit form trống", async () => {
+    vi.spyOn(mutationHook, "useChangePasswordMutation").mockReturnValue({
+      mutateAsync: vi.fn(),
+      isPending: false,
+    } as any);
+
+    render(<ChangePasswordDialog isOpen={true} onClose={vi.fn()} />);
+
+    fireEvent.click(screen.getByText("Lưu thay đổi"));
+
+    await waitFor(() => {
+      expect(
+        screen.getByText("Mật khẩu hiện tại phải có ít nhất 8 ký tự")
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText("Mật khẩu mới phải có ít nhất 8 ký tự")
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText("Vui lòng xác nhận lại mật khẩu mới")
+      ).toBeInTheDocument();
+    });
+  });
+
   it("gọi mutateAsync khi form hợp lệ", async () => {
     const mutateAsync = vi.fn().mockResolvedValue(undefined);
     vi.spyOn(mutationHook, "useChangePasswordMutation").mockReturnValue({

@@ -43,19 +43,24 @@ export function formatBytes(bytes: string | number | null | undefined): string {
 }
 
 /**
- * Format date string into local Vietnamese date-time format (DD/MM/YYYY HH:mm:ss)
+ * Format date string into local Vietnamese date-time format (HH:mm DD/MM/YYYY)
  */
-export function formatDateTime(isoString: string | null | undefined): string {
-  if (!isoString) return '-';
+export function formatDateTime(
+  isoString: string | null | undefined,
+  includeSeconds = false
+): string {
+  if (!isoString) return "-";
   const date = new Date(isoString);
-  if (isNaN(date.getTime())) return '-';
-  return new Intl.DateTimeFormat('vi-VN', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-    hour12: false,
-  }).format(date);
+  if (isNaN(date.getTime())) return "-";
+  const hours = String(date.getHours()).padStart(2, "0");
+  const minutes = String(date.getMinutes()).padStart(2, "0");
+  const seconds = String(date.getSeconds()).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const year = date.getFullYear();
+
+  const timePart = includeSeconds
+    ? `${hours}:${minutes}:${seconds}`
+    : `${hours}:${minutes}`;
+  return `${timePart} ${day}/${month}/${year}`;
 }

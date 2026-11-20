@@ -2,18 +2,20 @@ import { useState } from "react";
 import { PERMISSIONS } from "@/constants/permissions";
 import { usePermission } from "@/hooks/usePermission";
 import { Icon } from "@/components/common/Icon";
-import { Button, Image, Drawer } from "@/components/ui";
+import { Button, Image, Drawer, Badge } from "@/components/ui";
 import { formatCurrency, formatDate } from "@/utils/format";
 import { useOrderDetailQuery } from "../hooks/useOrdersQuery";
 import { PAYMENT_LABELS } from "../types/order.types";
 import { OrderStatusBadge } from "./OrderStatusBadge";
 import { CancelOrderDialog } from "./CancelOrderDialog";
+import { ShipOrderDialog } from "./ShipOrderDialog";
+import type { ShipOrderPayload } from "../services/order.service";
 
 export interface OrderDrawerProps {
   isOpen: boolean;
   onClose: () => void;
   orderId: string | null;
-  onShipOrder?: (orderId: string) => void;
+  onShipOrder?: (orderId: string, payload?: ShipOrderPayload) => Promise<void> | void;
   onDeliverOrder?: (orderId: string) => void;
   onCancelOrder?: (orderId: string, reason: string) => Promise<void> | void;
   isPending?: boolean;
@@ -37,6 +39,7 @@ export function OrderDrawer({
   isPending = false,
 }: OrderDrawerProps) {
   const [isCancelModalOpen, setIsCancelModalOpen] = useState(false);
+  const [isShipModalOpen, setIsShipModalOpen] = useState(false);
   const { data: order, isLoading } = useOrderDetailQuery(orderId);
   const { hasPermission } = usePermission();
   const canUpdateStatus = hasPermission(PERMISSIONS.orders.updateStatus);
@@ -71,7 +74,7 @@ export function OrderDrawer({
           type="button"
           variant="primary"
           disabled={isPending}
-          onClick={() => onShipOrder(order.id)}
+          onClick={() => setIsShipModalOpen(true)}
         >
           <Icon name="truck" size={14} />
           <span>Giao hàng</span>
@@ -190,6 +193,45 @@ export function OrderDrawer({
             </div>
           </dl>
 
+          {/* GHN Shipment Package Card */}
+          {order.shipment && (
+            <div className="p-3.5 rounded-xl border border-[var(--line)] bg-[var(--surface-muted)] flex items-center justify-between gap-3">
+              <div className="space-y-1 min-w-0">
+                <div className="flex items-center gap-2">
+                  <Badge tone="info">{order.shipment.carrier}</Badge>
+                  <span className="font-mono text-sm font-bold text-[var(--fg)]">
+                    {order.shipment.trackingCode}
+                  </span>
+                </div>
+                <p className="text-[11px] text-[var(--muted)]">
+                  COD: {order.shipment.codAmount > 0 ? formatCurrency(order.shipment.codAmount) : "Không thu (Đã thanh toán)"}
+                </p>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => window.open(`https://donhang.ghn.vn/?order_code=${order.shipment?.trackingCode}`, "_blank")}
+                >
+                  <Icon name="arrow-right" size={13} />
+                  <span>Tra cứu</span>
+                </Button>
+                {order.shipment.printToken && (
+                  <Button
+                    type="button"
+                    variant="primary"
+                    size="sm"
+                    onClick={() => window.open(`https://dev-online-gateway.ghn.vn/a5/public-api/printA5?token=${order.shipment?.printToken}`, "_blank")}
+                  >
+                    <Icon name="download" size={13} />
+                    <span>In tem A5</span>
+                  </Button>
+                )}
+              </div>
+            </div>
+          )}
+
           {/* Order Items Table with Product Images */}
           <div className="rounded-lg border border-[var(--line)] overflow-hidden">
             <table className="w-full text-left text-xs">
@@ -232,6 +274,12 @@ export function OrderDrawer({
               <span>Tạm tính tiền hàng</span>
               <span className="tabular-nums font-medium text-[var(--fg)]">{formatCurrency(order.subtotal || order.total)}</span>
             </div>
+            {Boolean(order.shippingFee) && (
+              <div className="flex justify-between text-[var(--muted)]">
+                <span>Phí vận chuyển (GHN)</span>
+                <span className="tabular-nums font-medium text-[var(--fg)]">+{formatCurrency(order.shippingFee!)}</span>
+              </div>
+            )}
             {Boolean(order.discountAmount) && (
               <div className="flex justify-between text-[var(--ok)]">
                 <span>Giảm giá voucher {order.voucherCode ? `(${order.voucherCode})` : ""}</span>
@@ -259,6 +307,20 @@ export function OrderDrawer({
         }}
         isSubmitting={isPending}
       />
+      {order && (
+        <ShipOrderDialog
+          isOpen={isShipModalOpen}
+          onClose={() => setIsShipModalOpen(false)}
+          order={order}
+          onConfirm={async (payload) => {
+            if (onShipOrder) {
+              await onShipOrder(order.id, payload);
+              setIsShipModalOpen(false);
+            }
+          }}
+          isSubmitting={isPending}
+        />
+      )}
     </Drawer>
   );
 }

@@ -8,7 +8,7 @@ import {
   type DropdownMenuItem,
   Table,
 } from "@/components/ui";
-import { formatCurrency, formatDate } from "@/utils/format";
+import { formatCurrency, formatDateTime } from "@/utils/format";
 import type { Product, ProductStatus } from "../types/product.types";
 
 export interface ProductTableProps {
@@ -117,7 +117,7 @@ export function ProductTable({
           <Table.Head>Biến thể</Table.Head>
           <Table.Head>Trạng thái</Table.Head>
           <Table.Head className="text-right">Khoảng giá</Table.Head>
-          <Table.Head>Cập nhật</Table.Head>
+          <Table.Head>Thời gian</Table.Head>
           <Table.Head className="text-right">Thao tác</Table.Head>
         </Table.Header>
 
@@ -240,7 +240,7 @@ export function ProductTable({
                   {getPriceDisplay(p)}
                 </Table.Cell>
                 <Table.Cell className="text-[var(--muted)] whitespace-nowrap tabular-nums">
-                  {formatDate(p.createdAt)}
+                  {formatDateTime(p.createdAt)}
                 </Table.Cell>
 
                 {/* Actions Menu */}

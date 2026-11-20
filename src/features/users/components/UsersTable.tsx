@@ -8,7 +8,7 @@ import {
   Table,
   type DropdownMenuItem,
 } from "@/components/ui";
-import { formatDate } from "@/utils/format";
+import { formatDateTime } from "@/utils/format";
 import { type User } from "../types/user.types";
 import { UserStatusBadge } from "./UserStatusBadge";
 
@@ -103,7 +103,7 @@ export function UsersTable({
           <Table.Head>Liên hệ</Table.Head>
           <Table.Head className="text-right">Đơn hàng</Table.Head>
           <Table.Head>Trạng thái</Table.Head>
-          <Table.Head>Ngày tạo</Table.Head>
+          <Table.Head>Thời gian</Table.Head>
           <Table.Head className="text-right">Thao tác</Table.Head>
         </Table.Header>
 
@@ -215,7 +215,7 @@ export function UsersTable({
                   <UserStatusBadge status={u.status} />
                 </Table.Cell>
                 <Table.Cell className="text-[var(--muted)] tabular-nums whitespace-nowrap">
-                  {formatDate(u.createdAt)}
+                  {formatDateTime(u.createdAt)}
                 </Table.Cell>
 
                 {/* Actions Menu */}

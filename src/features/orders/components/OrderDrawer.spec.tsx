@@ -151,9 +151,9 @@ describe("OrderDrawer Component", () => {
     expect(screen.queryByRole("button", { name: /giao hàng/i })).not.toBeInTheDocument();
   });
 
-  it("triggers onShipOrder callback when clicking Giao hàng button", async () => {
+  it("mở ShipOrderDialog và gọi onShipOrder khi xác nhận đẩy đơn GHN", async () => {
     const user = userEvent.setup();
-    const handleShip = vi.fn();
+    const handleShip = vi.fn().mockResolvedValue(undefined);
 
     vi.spyOn(ordersHooks, "useOrderDetailQuery").mockReturnValue({
       data: mockConfirmedOrder,
@@ -173,8 +173,50 @@ describe("OrderDrawer Component", () => {
     const shipButton = screen.getByRole("button", { name: /giao hàng/i });
     await user.click(shipButton);
 
+    expect(screen.getByText("Giao hàng qua GHN - Đơn #1001")).toBeInTheDocument();
+    const confirmButton = screen.getByRole("button", { name: /đẩy đơn sang ghn/i });
+    await user.click(confirmButton);
+
     expect(handleShip).toHaveBeenCalledTimes(1);
-    expect(handleShip).toHaveBeenCalledWith(mockConfirmedOrder.id);
+    expect(handleShip).toHaveBeenCalledWith(
+      mockConfirmedOrder.id,
+      expect.objectContaining({ weightInGrams: 500, requiredNote: "CHOXEMHANGKHONGTHU" }),
+    );
+  });
+
+  it("hiển thị khối bưu kiện GHN với mã vận đơn và nút tra cứu, in tem A5 khi có shipment", () => {
+    const orderWithShipment: AdminOrderDetail = {
+      ...mockShippingOrder,
+      shipment: {
+        carrier: "GHN",
+        trackingCode: "GHN987654VN",
+        shippingFee: 32000,
+        codAmount: 1120000,
+        weightInGrams: 500,
+        printToken: "token-a5-test",
+      },
+      shippingFee: 32000,
+    };
+
+    vi.spyOn(ordersHooks, "useOrderDetailQuery").mockReturnValue({
+      data: orderWithShipment,
+      isLoading: false,
+    } as any);
+
+    render(
+      <OrderDrawer
+        isOpen={true}
+        orderId="ord-1002"
+        onClose={vi.fn()}
+        onShipOrder={vi.fn()}
+        onDeliverOrder={vi.fn()}
+      />
+    );
+
+    expect(screen.getByText("GHN987654VN")).toBeInTheDocument();
+    expect(screen.getByText("Tra cứu")).toBeInTheDocument();
+    expect(screen.getByText("In tem A5")).toBeInTheDocument();
+    expect(screen.getByText("Phí vận chuyển (GHN)")).toBeInTheDocument();
   });
 
   it("triggers onDeliverOrder callback when clicking Xác nhận đã giao button for SHIPPING orders", async () => {
