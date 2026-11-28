@@ -2,6 +2,7 @@ import { ApiError } from "@/libs/api";
 import {
   AI_COPY,
   AI_STREAM_EVENTS,
+  AI_UPSTREAM_ERROR_PREFIX,
   type OpsDomain,
 } from "../constants/ai-assistant.constants";
 import { adminAiService } from "../services/admin-ai.service";
@@ -19,6 +20,38 @@ function isNetworkDisconnect(err: unknown): boolean {
 function toFriendlyError(err: unknown): string {
   if (err instanceof ApiError) return err.userMessage;
   return AI_COPY.DEFAULT_ERROR;
+}
+
+/**
+ * Xử lý frame `data-reply` từ Agents/core:
+ * - Bỏ qua nếu text rỗng để tránh xóa mất nội dung đã stream.
+ * - Map prefix lỗi upstream sang copy thân thiện thay vì lộ raw error.
+ * - Đánh dấu đã nhận nội dung để reconnect guard không phát lại turn.
+ */
+function dispatchDataReply(
+  ev: AiStreamEventPayload,
+  assistantId: string,
+  dispatch: (action: AiChatAction) => void,
+  onReceivedContent: () => void,
+): void {
+  const text = typeof ev.data?.text === "string" ? ev.data.text : null;
+  if (!text || text.trim().length === 0) {
+    return;
+  }
+  if (text.trimStart().startsWith(AI_UPSTREAM_ERROR_PREFIX)) {
+    dispatch({
+      type: "SET_ERROR",
+      assistantId,
+      message: AI_COPY.STREAM_FALLBACK_ERROR,
+    });
+    return;
+  }
+  onReceivedContent();
+  dispatch({
+    type: "SET_TEXT",
+    assistantId,
+    text,
+  });
 }
 
 export async function executeAdminChatTurn(params: {
@@ -46,6 +79,12 @@ export async function executeAdminChatTurn(params: {
         type: "APPEND_TEXT",
         assistantId: params.assistantId,
         delta: ev.delta,
+      });
+      return;
+    }
+    if (ev.type === AI_STREAM_EVENTS.DATA_REPLY) {
+      dispatchDataReply(ev, params.assistantId, params.dispatch, () => {
+        receivedAnyDelta = true;
       });
       return;
     }

@@ -22,9 +22,12 @@ export const AI_SESSION_HEADER = "x-playground-session" as const;
 export const AI_STREAM_EVENTS = {
   START: "start",
   TEXT_DELTA: "text-delta",
+  DATA_REPLY: "data-reply",
   TOOL_OUTPUT_AVAILABLE: "tool-output-available",
   ERROR: "error",
 } as const;
+
+export const AI_UPSTREAM_ERROR_PREFIX = "⚠️ Lỗi";
 
 export const AI_TOOL_NAMES = {
   LIST_ORDERS: "admin_list_orders",

@@ -46,6 +46,10 @@ export interface AiStreamEventPayload {
   toolName?: string;
   output?: unknown;
   errorText?: string;
+  data?: {
+    messageId?: string;
+    text?: string;
+  };
 }
 
 export interface AdminAiStreamParams {

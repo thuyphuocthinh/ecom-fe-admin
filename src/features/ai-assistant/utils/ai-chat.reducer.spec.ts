@@ -41,6 +41,27 @@ describe("aiChatReducer (admin)", () => {
     expect(finished.isReconnecting).toBe(false);
   });
 
+  it("replaces streamed content cleanly on SET_TEXT without duplication", () => {
+    const started = aiChatReducer(createInitialChatState("orders"), {
+      type: "START_TURN",
+      userMsg: { id: "u-1", role: "user", content: "Kiểm tra đơn" },
+      assistantId: "a-1",
+    });
+
+    const partial = aiChatReducer(started, {
+      type: "APPEND_TEXT",
+      assistantId: "a-1",
+      delta: "Có 2 ",
+    });
+    const replaced = aiChatReducer(partial, {
+      type: "SET_TEXT",
+      assistantId: "a-1",
+      text: "Có 2 đơn chờ xử lý.",
+    });
+
+    expect(replaced.messages[2].content).toBe("Có 2 đơn chờ xử lý.");
+  });
+
   it("resets conversation cleanly when switching ops domain", () => {
     const initial = createInitialChatState("orders");
     const resetInv = aiChatReducer(initial, {

@@ -16,6 +16,7 @@ export type AiChatAction =
   | { type: "RESET"; domain: OpsDomain }
   | { type: "START_TURN"; userMsg: AiChatMessage; assistantId: string }
   | { type: "APPEND_TEXT"; assistantId: string; delta: string }
+  | { type: "SET_TEXT"; assistantId: string; text: string }
   | { type: "MERGE_CARDS"; assistantId: string; bundle: OpsResultBundle }
   | { type: "SET_RECONNECTING"; value: boolean; notice: string | null }
   | { type: "SET_ERROR"; assistantId: string; message: string }
@@ -77,6 +78,15 @@ export function aiChatReducer(
         messages: updateAssistant(state.messages, action.assistantId, (m) => ({
           ...m,
           content: m.content + action.delta,
+        })),
+      };
+
+    case "SET_TEXT":
+      return {
+        ...state,
+        messages: updateAssistant(state.messages, action.assistantId, (m) => ({
+          ...m,
+          content: action.text,
         })),
       };
 
