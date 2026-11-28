@@ -157,6 +157,16 @@ export const MESSAGES: Record<string, string> = {
   "BACKUP-002": "Không tìm thấy bản sao lưu này.",
   "BACKUP-003": "Không thể tải xuống bản sao lưu chưa hoàn tất.",
   "BACKUP-004": "Không thể xóa bản sao lưu đang trong tiến trình thực hiện.",
+
+  // AI Assistant
+  "AI-001": "Không thể kết nối tới trợ lý AI lúc này. Hãy thử lại sau.",
+  "AI-002": "Trợ lý AI phản hồi quá chậm. Hãy thử lại.",
+  "AI-003": "Phiên trò chuyện AI không hợp lệ hoặc đã hết hạn. Hãy bắt đầu lại.",
+  "AI-004": "Bạn không có quyền truy cập trợ lý của phân hệ này.",
+  "AI-005": "Tài khoản hiện tại không đủ quyền để thực hiện thao tác AI.",
+  "AI-006": "Tin nhắn chưa hợp lệ. Hãy kiểm tra lại nội dung và thử lại.",
+  "AI-007": "Trợ lý AI tạm thời quá tải. Hãy thử lại sau ít phút.",
+  "AI-008": "Không đọc được phản hồi từ trợ lý AI. Hãy thử lại.",
 };
 
 /** Why the backend refused a password (AUTH-010), as `errors.reason` says. */

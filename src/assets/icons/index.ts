@@ -39,6 +39,10 @@ import { UserCheckIcon } from "./user-check";
 import { ShoppingBagIcon } from "./shopping-bag";
 import { DownloadIcon } from "./download";
 import { TicketIcon } from "./ticket";
+import { BotIcon } from "./bot";
+import { SquarePenIcon } from "./square-pen";
+import { SendIcon } from "./send";
+import { RotateCcwIcon } from "./rotate-ccw";
 
 export const icons = {
   dashboard: DashboardIcon,
@@ -81,6 +85,10 @@ export const icons = {
   "user-check": UserCheckIcon,
   "shopping-bag": ShoppingBagIcon,
   download: DownloadIcon,
+  bot: BotIcon,
+  "square-pen": SquarePenIcon,
+  send: SendIcon,
+  "rotate-ccw": RotateCcwIcon,
 };
 
 export type IconName = keyof typeof icons;
@@ -126,4 +134,8 @@ export {
   ShoppingBagIcon,
   DownloadIcon,
   TicketIcon,
+  BotIcon,
+  SquarePenIcon,
+  SendIcon,
+  RotateCcwIcon,
 };

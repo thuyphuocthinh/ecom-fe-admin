@@ -18,6 +18,21 @@ describe("Icon component", () => {
     expect(svg).toHaveClass("text-muted");
   });
 
+  it("renders assistant icons (bot, square-pen, send, rotate-ccw)", () => {
+    render(
+      <>
+        <Icon name="bot" data-testid="bot-icon" />
+        <Icon name="square-pen" data-testid="pen-icon" />
+        <Icon name="send" data-testid="send-icon" />
+        <Icon name="rotate-ccw" data-testid="retry-icon" />
+      </>,
+    );
+    expect(screen.getByTestId("bot-icon")).toBeInTheDocument();
+    expect(screen.getByTestId("pen-icon")).toBeInTheDocument();
+    expect(screen.getByTestId("send-icon")).toBeInTheDocument();
+    expect(screen.getByTestId("retry-icon")).toBeInTheDocument();
+  });
+
   it("returns null for non-existent icon", () => {
     // @ts-expect-error Testing invalid icon name
     const { container } = render(<Icon name="invalid_name" />);

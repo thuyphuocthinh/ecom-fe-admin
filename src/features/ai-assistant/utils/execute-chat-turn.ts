@@ -1,0 +1,127 @@
+import { ApiError } from "@/libs/api";
+import {
+  AI_COPY,
+  AI_STREAM_EVENTS,
+  type OpsDomain,
+} from "../constants/ai-assistant.constants";
+import { adminAiService } from "../services/admin-ai.service";
+import type { AiStreamEventPayload } from "../types/ai-chat.types";
+import type { AiChatAction } from "./ai-chat.reducer";
+import { extractOpsToolCards } from "./parse-ops-tool-cards";
+
+function isNetworkDisconnect(err: unknown): boolean {
+  return (
+    (err instanceof ApiError && err.code === "NETWORK") ||
+    err instanceof TypeError
+  );
+}
+
+function toFriendlyError(err: unknown): string {
+  if (err instanceof ApiError) return err.userMessage;
+  return AI_COPY.DEFAULT_ERROR;
+}
+
+export async function executeAdminChatTurn(params: {
+  domain: OpsDomain;
+  prompt: string;
+  assistantId: string;
+  sessionIdRef: { current: string | null };
+  signal: AbortSignal;
+  dispatch: (action: AiChatAction) => void;
+}): Promise<void> {
+  let activeMessageId: string | null = null;
+  let receivedAnyDelta = false;
+
+  const handleEvent = (ev: AiStreamEventPayload) => {
+    if (ev.type === AI_STREAM_EVENTS.START && ev.messageId) {
+      activeMessageId = ev.messageId;
+      return;
+    }
+    if (
+      ev.type === AI_STREAM_EVENTS.TEXT_DELTA &&
+      typeof ev.delta === "string"
+    ) {
+      receivedAnyDelta = true;
+      params.dispatch({
+        type: "APPEND_TEXT",
+        assistantId: params.assistantId,
+        delta: ev.delta,
+      });
+      return;
+    }
+    if (ev.type === AI_STREAM_EVENTS.TOOL_OUTPUT_AVAILABLE) {
+      const bundle = extractOpsToolCards(ev.toolName, ev.output);
+      if (bundle) {
+        params.dispatch({
+          type: "MERGE_CARDS",
+          assistantId: params.assistantId,
+          bundle,
+        });
+      }
+      return;
+    }
+    if (ev.type === AI_STREAM_EVENTS.ERROR) {
+      params.dispatch({
+        type: "SET_ERROR",
+        assistantId: params.assistantId,
+        message: ev.errorText || AI_COPY.STREAM_FALLBACK_ERROR,
+      });
+    }
+  };
+
+  try {
+    await adminAiService.sendMessageStream({
+      domain: params.domain,
+      prompt: params.prompt,
+      sessionId: params.sessionIdRef.current ?? undefined,
+      signal: params.signal,
+      onSessionId: (sid) => {
+        params.sessionIdRef.current = sid;
+      },
+      onEvent: handleEvent,
+    });
+  } catch (err) {
+    if (params.signal.aborted) return;
+
+    const canReconnect =
+      isNetworkDisconnect(err) &&
+      params.sessionIdRef.current &&
+      activeMessageId &&
+      !receivedAnyDelta;
+
+    if (canReconnect) {
+      params.dispatch({
+        type: "SET_RECONNECTING",
+        value: true,
+        notice: AI_COPY.RECONNECTING_BANNER,
+      });
+      try {
+        await adminAiService.reconnectStream({
+          sessionId: params.sessionIdRef.current!,
+          messageId: activeMessageId!,
+          signal: params.signal,
+          onEvent: handleEvent,
+        });
+        return;
+      } catch (reconnectErr) {
+        if (params.signal.aborted) return;
+        params.dispatch({
+          type: "SET_ERROR",
+          assistantId: params.assistantId,
+          message: toFriendlyError(reconnectErr),
+        });
+        return;
+      }
+    }
+
+    params.dispatch({
+      type: "SET_ERROR",
+      assistantId: params.assistantId,
+      message: toFriendlyError(err),
+    });
+  } finally {
+    if (!params.signal.aborted) {
+      params.dispatch({ type: "FINISH_TURN" });
+    }
+  }
+}

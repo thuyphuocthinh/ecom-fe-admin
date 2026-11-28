@@ -7,6 +7,7 @@ export {
   createApiClient,
   type ApiClient,
   type ApiClientConfig,
+  type StreamCallOptions,
 } from "./client";
 export {
   session,

@@ -32,6 +32,16 @@ interface UntypedOptions {
   silent?: boolean;
 }
 
+export interface StreamCallOptions {
+  query?: Record<string, unknown>;
+  body?: unknown;
+  headers?: Record<string, string>;
+  signal?: AbortSignal;
+  onEvent: (event: unknown) => void;
+  onResponseHeaders?: (headers: Headers) => void;
+  silent?: boolean;
+}
+
 /** The same sentence is reported once in this many milliseconds (five calls failing together show one message). */
 const REPORT_AGAIN_AFTER_MS = 3000;
 
@@ -320,12 +330,127 @@ export function createApiClient(config: ApiClientConfig = {}) {
       request(method, path, (args[0] ?? {}) as UntypedOptions);
   }
 
+  async function openSseStream(
+    method: "GET" | "POST",
+    path: string,
+    options: StreamCallOptions,
+  ): Promise<void> {
+    const url = buildUrl(path, { query: options.query });
+    let sentToken = session.getAccessToken();
+
+    const executeFetch = async (token: string | null): Promise<Response> => {
+      const headers: Record<string, string> = {
+        Accept: "text/event-stream",
+        ...options.headers,
+      };
+      if (token) headers.Authorization = `Bearer ${token}`;
+      if (options.body !== undefined) {
+        headers["Content-Type"] = "application/json";
+      }
+
+      try {
+        return await fetchFn(url, {
+          method,
+          headers,
+          body:
+            options.body === undefined
+              ? undefined
+              : JSON.stringify(options.body),
+          signal: options.signal,
+        });
+      } catch (cause) {
+        if (cause instanceof DOMException && cause.name === "AbortError") {
+          throw cause;
+        }
+        throw new ApiError({
+          status: 0,
+          code: CLIENT_ERROR_CODES.NETWORK,
+          message: "Could not reach the server",
+        });
+      }
+    };
+
+    try {
+      let response = await executeFetch(sentToken);
+      if (response.status === 401) {
+        const body = await readJson(response.clone()).catch(() => null);
+        const errorBody = body as { code?: string; message?: string } | null;
+        if (isTokenExpired(errorBody?.code, errorBody?.message)) {
+          const firstError = toApiError(response, body);
+          if (!(await renewOnce())) {
+            endedSession.add(firstError);
+            throw firstError;
+          }
+          sentToken = session.getAccessToken();
+          response = await executeFetch(sentToken);
+        } else {
+          const error = toApiError(response, body);
+          if (sentToken && DEAD_TOKEN_CODES.has(error.code)) {
+            if (session.getAccessToken() === sentToken) {
+              session.clear();
+              session.notifyExpired();
+            }
+            endedSession.add(error);
+          }
+          throw error;
+        }
+      }
+
+      if (!response.ok) {
+        const body = await readJson(response);
+        throw toApiError(response, body);
+      }
+
+      options.onResponseHeaders?.(response.headers);
+      if (!response.body) return;
+
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+
+        const frames = buffer.split(/\r?\n\r?\n/);
+        buffer = frames.pop() ?? "";
+
+        for (const frame of frames) {
+          for (const line of frame.split(/\r?\n/)) {
+            if (!line.startsWith("data:")) continue;
+            const payload = line.slice(5).trim();
+            if (!payload || payload === "[DONE]") continue;
+            try {
+              options.onEvent(JSON.parse(payload));
+            } catch {
+              // Ignore malformed JSON frames cleanly
+            }
+          }
+        }
+      }
+    } catch (error) {
+      if (
+        error instanceof ApiError &&
+        !options.silent &&
+        !endedSession.has(error)
+      ) {
+        report(error);
+      }
+      throw error;
+    }
+  }
+
   return {
     get: call("get"),
     post: call("post"),
     put: call("put"),
     patch: call("patch"),
     delete: call("delete"),
+    postStream: (path: string, options: StreamCallOptions) =>
+      openSseStream("POST", path, options),
+    stream: (path: string, options: StreamCallOptions) =>
+      openSseStream("GET", path, options),
     /** Every failed call of every app comes here (one listener, usually the shell's toast). Returns a function that stops listening. */
     onError,
   };

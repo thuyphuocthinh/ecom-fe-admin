@@ -22,6 +22,7 @@ describe("userMessageFor (admin)", () => {
       "AUTH-021",
       "AUTH-022",
       "AUTH-023",
+      ...Array.from({ length: 8 }, (_, i) => `AI-${String(i + 1).padStart(3, "0")}`),
     ];
 
     const missing = codes.filter((code) => !MESSAGES[code]);

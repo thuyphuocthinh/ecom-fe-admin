@@ -103,6 +103,11 @@ Then hiển thị mục menu **"Vai trò & Phân quyền"** (`id: "roles"`, `nam
 When Quản trị viên không có quyền `roles:read`
 Then mục "Vai trò & Phân quyền" hoàn toàn không xuất hiện trên Sidebar.
 
+### AC-9: Floating Trợ Lý Vận Hành AI Trong AdminLayout
+Given Quản trị viên đã đăng nhập vào `AdminLayout`
+When trang quản trị render
+Then `AdminLayout` mount lazy `<AiAssistantWidget />` ở vị trí `fixed bottom-5 right-5` (overlay nổi không đẩy chiều cao `<main>` và không thêm icon AI lên `Header`); ẩn hoàn toàn nếu tài khoản không có bất kỳ quyền Ops AI nào (`orders:read`, `inventory:read`, `dashboard:read`).
+
 ## Technical Constraints
 
 - Sử dụng `react-router` cho cơ chế định tuyến client-side.
@@ -125,3 +130,4 @@ Then mục "Vai trò & Phân quyền" hoàn toàn không xuất hiện trên Sid
 - 2026-10-16 · 02-admin-shell-and-navigation · Trang quản trị cần khung điều hướng thống nhất, chuẩn Enterprise UX như thiết kế tại ecom-admin.html: · review: code, test, security, performance · chi tiết: .history/2026-10-16-02-admin-shell-and-navigation
 - 2026-10-19 · admin-real-data-working-lists-and-removal-of-fake-features · Review của frontend admin cho thấy nhiều màn hình trông chạy nhưng hiển thị sai hoặc hứa điều không có thật: · review: review.md · chi tiết: .history/2026-10-19-admin-real-data-working-lists-and-removal-of-fake-features
 - 2026-11-16 · admin-dynamic-rbac · Hệ thống quản trị hiện tại đang kiểm tra quyền cứng nhắc (me.role === 'ADMIN') tại AuthContext, dẫn tới việc các tài ... · review: code, test, security, performance · chi tiết: .history/2026-11-16-admin-dynamic-rbac
+- 2026-11-28 · admin-ai-assistant · Quản trị viên và nhân viên vận hành cần tra cứu nhanh đơn hàng chờ giao, cảnh báo tồn kho và KPI doanh thu ngay tại t... · review: code, test · chi tiết: .history/2026-11-28-admin-ai-assistant

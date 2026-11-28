@@ -1,5 +1,5 @@
 import { forwardRef, type ComponentProps } from "react";
-import { cx } from "@/utils/cx";
+import { cn } from "@/utils/cn";
 
 export interface TextareaProps extends ComponentProps<"textarea"> {
   label?: string;
@@ -26,7 +26,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(function 
   const textareaId = id || (label ? label.toLowerCase().replace(/\s+/g, "-") : undefined);
 
   return (
-    <div className={cx("w-full", containerClassName)}>
+    <div className={cn("w-full", containerClassName)}>
       {label && (
         <label
           htmlFor={textareaId}
@@ -42,8 +42,8 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(function 
         required={required}
         disabled={disabled}
         rows={rows}
-        className={cx(
-          "w-full p-2.5 rounded-md border bg-[var(--surface)] text-[13px] text-[var(--fg)] placeholder:text-[var(--muted)] transition-colors focus:outline-none focus:ring-1 resize-y disabled:opacity-50 disabled:cursor-not-allowed",
+        className={cn(
+          "block w-full p-2.5 rounded-md border bg-[var(--surface)] text-[13px] text-[var(--fg)] placeholder:text-[var(--muted)] transition-colors focus:outline-none focus:ring-1 resize-y disabled:opacity-50 disabled:cursor-not-allowed",
           error
             ? "border-[var(--bad)] focus:border-[var(--bad)] focus:ring-[var(--bad)]"
             : "border-[var(--line-strong)] focus:border-[var(--accent)] focus:ring-[var(--accent)]",

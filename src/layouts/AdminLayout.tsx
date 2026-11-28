@@ -1,7 +1,14 @@
+import { lazy, Suspense } from "react";
 import { Outlet } from "react-router";
 import { Sidebar } from "./Sidebar";
 import { Header } from "./Header";
 import { CommandPalette } from "@/components/common/CommandPalette";
+
+const AiAssistantWidget = lazy(() =>
+  import("@/features/ai-assistant").then((m) => ({
+    default: m.AiAssistantWidget,
+  })),
+);
 
 export function AdminLayout() {
   return (
@@ -27,7 +34,11 @@ export function AdminLayout() {
 
       {/* Global Command Palette */}
       <CommandPalette />
+
+      {/* Floating Admin AI Copilot Overlay */}
+      <Suspense fallback={null}>
+        <AiAssistantWidget />
+      </Suspense>
     </div>
   );
 }
-

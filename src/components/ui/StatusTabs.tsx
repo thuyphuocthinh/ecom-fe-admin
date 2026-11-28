@@ -3,6 +3,8 @@ import { cx } from "@/utils/cx";
 export interface StatusTabItem<T extends string> {
   key: T;
   label: string;
+  disabled?: boolean;
+  disabledTitle?: string;
 }
 
 export interface StatusTabsProps<T extends string> {
@@ -40,13 +42,20 @@ export function StatusTabs<T extends string>({
             key={tab.key}
             role="tab"
             type="button"
+            disabled={tab.disabled}
+            title={tab.disabled ? tab.disabledTitle : undefined}
             aria-selected={isSelected}
-            onClick={() => onTabChange(tab.key)}
+            onClick={() => {
+              if (!tab.disabled) onTabChange(tab.key);
+            }}
             className={cx(
-              "relative inline-flex items-center gap-1.5 h-9 px-3 text-[13px] font-medium whitespace-nowrap transition-colors cursor-pointer",
-              isSelected
+              "relative inline-flex items-center justify-center gap-1.5 h-9 px-3 text-[13px] font-medium whitespace-nowrap transition-colors",
+              tab.disabled
+                ? "opacity-40 cursor-not-allowed text-[var(--muted)]"
+                : "cursor-pointer",
+              !tab.disabled && isSelected
                 ? "text-[var(--fg)] font-semibold"
-                : "text-[var(--muted)] hover:text-[var(--fg)]"
+                : !tab.disabled && "text-[var(--muted)] hover:text-[var(--fg)]"
             )}
           >
             <span>{tab.label}</span>

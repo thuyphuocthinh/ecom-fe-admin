@@ -59,8 +59,10 @@ describe("Textarea Component", () => {
     expect(ref.current?.value).toBe("Nội dung mẫu");
   });
 
-  it("disables textarea when disabled is true", () => {
+  it("disables textarea when disabled is true and uses block display without baseline gap", () => {
     render(<Textarea disabled placeholder="Vô hiệu hóa" />);
-    expect(screen.getByPlaceholderText("Vô hiệu hóa")).toBeDisabled();
+    const textarea = screen.getByPlaceholderText("Vô hiệu hóa");
+    expect(textarea).toBeDisabled();
+    expect(textarea.className).toContain("block");
   });
 });

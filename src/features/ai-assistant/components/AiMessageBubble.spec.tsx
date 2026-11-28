@@ -1,0 +1,85 @@
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
+import { AiMessageBubble } from "./AiMessageBubble";
+
+describe("AiMessageBubble (admin)", () => {
+  it("renders assistant message with structured OpsResultCards badges", () => {
+    render(
+      <AiMessageBubble
+        message={{
+          id: "a-1",
+          role: "assistant",
+          content: "Đây là danh sách đơn chờ giao:",
+          resultCards: {
+            orders: [
+              {
+                id: "o-1",
+                orderNumber: "ORD-2026-0412",
+                customerName: "Nguyễn Minh Anh",
+                paymentMethod: "COD",
+                status: "CONFIRMED",
+                totalAmount: 1250000,
+              },
+            ],
+            inventory: [
+              {
+                id: "sku-1",
+                skuCode: "SKU-BL-15",
+                productName: "Balo Laptop 15",
+                available: 0,
+                stockStatus: "OUT",
+              },
+            ],
+          },
+        }}
+        domain="orders"
+        isLast={false}
+        isStreaming={false}
+        onSelectStarter={vi.fn()}
+        onRetryReset={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText("#ORD-2026-0412")).toBeInTheDocument();
+    expect(screen.getByText("Chờ giao")).toBeInTheDocument();
+    expect(screen.getByText("Balo Laptop 15")).toBeInTheDocument();
+    expect(screen.getByText("Hết (0)")).toBeInTheDocument();
+  });
+
+  it("renders compact circular retry icon button with hover tooltip on error messages", async () => {
+    const onRetryReset = vi.fn();
+
+    render(
+      <AiMessageBubble
+        message={{
+          id: "err-1",
+          role: "assistant",
+          content: "",
+          errorMessage: "Hệ thống đang bận, hãy thử lại sau.",
+        }}
+        domain="orders"
+        isLast
+        isStreaming={false}
+        onSelectStarter={vi.fn()}
+        onRetryReset={onRetryReset}
+      />,
+    );
+
+    expect(screen.getByText("Chưa gửi được tin nhắn")).toBeInTheDocument();
+    expect(screen.queryByText("Bắt đầu lại")).not.toBeInTheDocument();
+
+    const retryButton = screen.getByRole("button", { name: "Thử lại" });
+    expect(retryButton.className).toContain("w-8");
+    expect(retryButton.className).toContain("rounded-full");
+    expect(retryButton.querySelector("svg")).toBeInTheDocument();
+
+    await userEvent.hover(retryButton);
+    await waitFor(() => {
+      expect(screen.getByRole("tooltip")).toHaveTextContent("Thử lại");
+    });
+
+    await userEvent.click(retryButton);
+    expect(onRetryReset).toHaveBeenCalledTimes(1);
+  });
+});

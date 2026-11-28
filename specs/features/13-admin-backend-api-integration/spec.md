@@ -234,6 +234,9 @@ flowchart TD
 ### AC-10: Sản phẩm đọc theo cursor
 - **Given** danh sách sản phẩm của Admin (backend không có số trang cho nó), **When** tải, **Then** dùng `useInfiniteQuery`, mỗi lần 50 sản phẩm, nút "Tải thêm", số đếm theo trạng thái từ `GET /admin/catalog/products/counts`.
 
+### AC-11: Streaming SSE & Mã Lỗi Trợ Lý AI
+- **Given** `src/libs/api/client.ts` và `error-messages.ts`, **When** gọi `api.postStream` tới `/admin/ai/*/chat` hoặc `api.stream` tới `/ai/stream`, **Then** client tự gắn Bearer JWT, đọc header phản hồi `x-playground-session`, phân tách frame `data: {...}` / `[DONE]`, tự refresh JWT một lần khi gặp `401 AUTH-002`, và chuẩn hóa các mã `AI-001`..`AI-008` sang thông điệp tiếng Việt thân thiện không lộ chi tiết kỹ thuật.
+
 ---
 
 ## Out of Scope
@@ -250,3 +253,4 @@ flowchart TD
 - 2025-10: bản đầu, kết nối API theo 5 giai đoạn.
 - 2026-10-19: thêm AC-7 đến AC-10 (phân trang thật, số đếm do backend, lỗi admin, sản phẩm theo cursor); sửa tên khóa token thành `ecom.accessToken`.
 - 2026-10-19 · admin-real-data-working-lists-and-removal-of-fake-features · Review của frontend admin cho thấy nhiều màn hình trông chạy nhưng hiển thị sai hoặc hứa điều không có thật: · review: review.md · chi tiết: .history/2026-10-19-admin-real-data-working-lists-and-removal-of-fake-features
+- 2026-11-28 · admin-ai-assistant · Quản trị viên và nhân viên vận hành cần tra cứu nhanh đơn hàng chờ giao, cảnh báo tồn kho và KPI doanh thu ngay tại t... · review: code, test · chi tiết: .history/2026-11-28-admin-ai-assistant
