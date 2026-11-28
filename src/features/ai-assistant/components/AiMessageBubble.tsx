@@ -1,7 +1,9 @@
 import { Icon } from "@/components/common/Icon";
 import { Button, Tooltip } from "@/components/ui";
 import type { OpsDomain } from "../constants/ai-assistant.constants";
+import { useSmoothStreamedText } from "../hooks/useSmoothStreamedText";
 import type { AiChatMessage } from "../types/ai-chat.types";
+import { AiMarkdownContent } from "./AiMarkdownContent";
 import { AiOpsResultCards } from "./AiOpsResultCards";
 import { AiStarterOptions } from "./AiStarterOptions";
 
@@ -12,6 +14,7 @@ export interface AiMessageBubbleProps {
   isStreaming: boolean;
   onSelectStarter: (prompt: string) => void;
   onRetryReset: () => void;
+  onNavigate?: () => void;
 }
 
 export function AiMessageBubble({
@@ -21,7 +24,12 @@ export function AiMessageBubble({
   isStreaming,
   onSelectStarter,
   onRetryReset,
+  onNavigate,
 }: AiMessageBubbleProps) {
+  const renderedContent = useSmoothStreamedText(
+    message.content,
+    message.role === "assistant" && isLast && isStreaming,
+  );
   if (message.role === "user") {
     return (
       <div className="flex justify-end">
@@ -64,8 +72,11 @@ export function AiMessageBubble({
     <div className="space-y-2.5">
       <div className="flex justify-start">
         <div className="max-w-[92%] rounded-lg px-3 py-2.5 bg-[var(--surface)] border border-[var(--line)] text-[var(--fg)] text-[13px] leading-relaxed">
-          {message.content && (
-            <p className="whitespace-pre-line">{message.content}</p>
+          {renderedContent && (
+            <AiMarkdownContent
+              content={renderedContent}
+              onNavigate={onNavigate}
+            />
           )}
           {message.resultCards && (
             <AiOpsResultCards bundle={message.resultCards} />

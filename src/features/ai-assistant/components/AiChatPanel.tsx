@@ -27,6 +27,7 @@ export interface AiChatPanelProps {
   onSend: (prompt: string) => void;
   onReset: () => void;
   onClose: () => void;
+  onNavigate?: () => void;
 }
 
 export function AiChatPanel({
@@ -40,6 +41,7 @@ export function AiChatPanel({
   onSend,
   onReset,
   onClose,
+  onNavigate,
 }: AiChatPanelProps) {
   const feedRef = useRef<HTMLDivElement | null>(null);
 
@@ -140,6 +142,7 @@ export function AiChatPanel({
             isStreaming={isStreaming}
             onSelectStarter={onSend}
             onRetryReset={onReset}
+            onNavigate={onNavigate}
           />
         ))}
 

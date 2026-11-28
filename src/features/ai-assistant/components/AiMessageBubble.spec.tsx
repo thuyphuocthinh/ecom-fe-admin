@@ -1,47 +1,59 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router";
 import { describe, expect, it, vi } from "vitest";
 import { AiMessageBubble } from "./AiMessageBubble";
 
 describe("AiMessageBubble (admin)", () => {
-  it("renders assistant message with structured OpsResultCards badges", () => {
+  it("renders assistant message with markdown table, internal link navigation, and OpsResultCards", async () => {
+    const onNavigate = vi.fn();
+
     render(
-      <AiMessageBubble
-        message={{
-          id: "a-1",
-          role: "assistant",
-          content: "Đây là danh sách đơn chờ giao:",
-          resultCards: {
-            orders: [
-              {
-                id: "o-1",
-                orderNumber: "ORD-2026-0412",
-                customerName: "Nguyễn Minh Anh",
-                paymentMethod: "COD",
-                status: "CONFIRMED",
-                totalAmount: 1250000,
-              },
-            ],
-            inventory: [
-              {
-                id: "sku-1",
-                skuCode: "SKU-BL-15",
-                productName: "Balo Laptop 15",
-                available: 0,
-                stockStatus: "OUT",
-              },
-            ],
-          },
-        }}
-        domain="orders"
-        isLast={false}
-        isStreaming={false}
-        onSelectStarter={vi.fn()}
-        onRetryReset={vi.fn()}
-      />,
+      <MemoryRouter>
+        <AiMessageBubble
+          message={{
+            id: "a-1",
+            role: "assistant",
+            content:
+              "| Mã | Trạng thái |\n| --- | --- |\n| #ORD-2026-0412 | [Mở đơn](/orders/o-1) |\n\nĐây là danh sách đơn chờ giao:",
+            resultCards: {
+              orders: [
+                {
+                  id: "o-1",
+                  orderNumber: "ORD-2026-0412",
+                  customerName: "Nguyễn Minh Anh",
+                  paymentMethod: "COD",
+                  status: "CONFIRMED",
+                  totalAmount: 1250000,
+                },
+              ],
+              inventory: [
+                {
+                  id: "sku-1",
+                  skuCode: "SKU-BL-15",
+                  productName: "Balo Laptop 15",
+                  available: 0,
+                  stockStatus: "OUT",
+                },
+              ],
+            },
+          }}
+          domain="orders"
+          isLast={false}
+          isStreaming={false}
+          onSelectStarter={vi.fn()}
+          onRetryReset={vi.fn()}
+          onNavigate={onNavigate}
+        />
+      </MemoryRouter>,
     );
 
-    expect(screen.getByText("#ORD-2026-0412")).toBeInTheDocument();
+    expect(screen.getByRole("table")).toBeInTheDocument();
+    const orderLink = screen.getByRole("link", { name: "Mở đơn" });
+    expect(orderLink).toHaveAttribute("href", "/orders/o-1");
+    await userEvent.click(orderLink);
+    expect(onNavigate).toHaveBeenCalledTimes(1);
+
     expect(screen.getByText("Chờ giao")).toBeInTheDocument();
     expect(screen.getByText("Balo Laptop 15")).toBeInTheDocument();
     expect(screen.getByText("Hết (0)")).toBeInTheDocument();

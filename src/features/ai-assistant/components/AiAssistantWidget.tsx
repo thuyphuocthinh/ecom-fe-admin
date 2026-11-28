@@ -43,6 +43,7 @@ export function AiAssistantWidget() {
           onSend={sendMessage}
           onReset={resetConversation}
           onClose={() => setIsOpen(false)}
+          onNavigate={() => setIsOpen(false)}
         />
       )}
 
