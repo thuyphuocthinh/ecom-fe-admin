@@ -8,7 +8,6 @@ import {
   type StatusTabItem,
 } from "@/components/ui";
 import {
-  AI_COPY,
   OPS_DOMAIN_CONFIGS,
   OPS_DOMAIN_MAP,
   type OpsDomain,
@@ -53,13 +52,11 @@ export function AiChatPanel({
 
   const domainTabs = useMemo<StatusTabItem<OpsDomain>[]>(
     () =>
-      OPS_DOMAIN_CONFIGS.map((cfg) => ({
+      OPS_DOMAIN_CONFIGS.filter((cfg) =>
+        allowedDomains.includes(cfg.key),
+      ).map((cfg) => ({
         key: cfg.key,
         label: cfg.label,
-        disabled: !allowedDomains.includes(cfg.key),
-        disabledTitle: allowedDomains.includes(cfg.key)
-          ? undefined
-          : AI_COPY.NO_PERMISSION_DOMAIN,
       })),
     [allowedDomains],
   );
@@ -111,13 +108,15 @@ export function AiChatPanel({
         </div>
       </header>
 
-      <StatusTabs
-        tabs={domainTabs}
-        activeKey={domain}
-        onTabChange={onSelectDomain}
-        ariaLabel="Phạm vi trợ lý vận hành"
-        className="px-3 bg-[var(--surface)] shrink-0"
-      />
+      {domainTabs.length > 1 && (
+        <StatusTabs
+          tabs={domainTabs}
+          activeKey={domain}
+          onTabChange={onSelectDomain}
+          ariaLabel="Phạm vi trợ lý vận hành"
+          className="px-3 bg-[var(--surface)] shrink-0"
+        />
+      )}
 
       {reconnectNotice && (
         <div

@@ -108,16 +108,34 @@ describe("AiAssistantWidget (admin)", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("disables unauthorized domain tabs for warehouse-only staff", async () => {
-    setupStaff([PERMISSIONS.inventory.read], false);
+  it("shows only permitted domain tabs for 2-permission staff and hides unpermitted tabs", async () => {
+    setupStaff([PERMISSIONS.orders.read, PERMISSIONS.inventory.read], false);
     render(<AiAssistantWidget />);
 
     await userEvent.click(
       screen.getByRole("button", { name: "Mở Trợ lý Vận hành AI" }),
     );
 
-    expect(screen.getByRole("tab", { name: "Kho hàng" })).toBeEnabled();
-    expect(screen.getByRole("tab", { name: "Đơn hàng" })).toBeDisabled();
-    expect(screen.getByRole("tab", { name: "Thống kê" })).toBeDisabled();
+    expect(screen.getByRole("tab", { name: "Đơn hàng" })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Kho hàng" })).toBeInTheDocument();
+    expect(
+      screen.queryByRole("tab", { name: "Thống kê" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("hides tab bar completely when staff has only a single permitted domain", async () => {
+    setupStaff([PERMISSIONS.dashboard.read], false);
+    render(<AiAssistantWidget />);
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Mở Trợ lý Vận hành AI" }),
+    );
+
+    expect(
+      screen.queryByRole("tablist", { name: "Phạm vi trợ lý vận hành" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByText(OPS_DOMAIN_MAP.analytics.greeting),
+    ).toBeInTheDocument();
   });
 });
