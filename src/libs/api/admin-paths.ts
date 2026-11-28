@@ -15,6 +15,14 @@ import type {
   BackupStatus,
   BackupTriggerType,
 } from "@/features/backups/types/backup.types";
+import type {
+  KnowledgeAudience,
+  KnowledgeCategory,
+  KnowledgeDocumentDetail,
+  KnowledgeDocumentSummary,
+  KnowledgeSourceType,
+  UpdateKnowledgeDocPayload,
+} from "@/features/knowledge/types/knowledge.types";
 import type { components, operations } from "./generated/schema";
 
 export type ProductDto = components["schemas"]["ProductResponseDto"];
@@ -997,6 +1005,74 @@ export interface AdminPaths {
             "application/json": BackupDownloadUrlResponse;
           };
         };
+      };
+    };
+  };
+
+  "/api/v1/admin/knowledge-docs": {
+    get: {
+      parameters: {
+        query?: {
+          search?: string;
+          audience?: KnowledgeAudience;
+          category?: KnowledgeCategory;
+          sourceType?: KnowledgeSourceType;
+          isPublished?: boolean;
+          page?: number;
+          limit?: number;
+        };
+      };
+      responses: {
+        200: {
+          content: {
+            "application/json": KnowledgeDocumentSummary[];
+          };
+        };
+      };
+    };
+  };
+
+  "/api/v1/admin/knowledge-docs/{id}": {
+    parameters: { path: { id: string } };
+    get: {
+      parameters: { path: { id: string } };
+      responses: {
+        200: { content: { "application/json": KnowledgeDocumentDetail } };
+      };
+    };
+    patch: {
+      parameters: { path: { id: string } };
+      requestBody: { content: { "application/json": UpdateKnowledgeDocPayload } };
+      responses: {
+        200: { content: { "application/json": KnowledgeDocumentSummary } };
+      };
+    };
+    delete: {
+      parameters: { path: { id: string } };
+      responses: {
+        200: {
+          content: { "application/json": { deleted: boolean; id: string } };
+        };
+      };
+    };
+  };
+
+  "/api/v1/admin/knowledge-docs/upload": {
+    post: {
+      requestBody: { content: { "multipart/form-data": FormData } };
+      responses: {
+        201: { content: { "application/json": KnowledgeDocumentDetail } };
+      };
+    };
+  };
+
+  "/api/v1/admin/knowledge-docs/{id}/reupload": {
+    parameters: { path: { id: string } };
+    post: {
+      parameters: { path: { id: string } };
+      requestBody: { content: { "multipart/form-data": FormData } };
+      responses: {
+        200: { content: { "application/json": KnowledgeDocumentSummary } };
       };
     };
   };

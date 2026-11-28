@@ -74,4 +74,11 @@ export const queryKeys = {
     all: ["admin", "permissions"] as const,
     list: () => [...queryKeys.permissions.all, "list"] as const,
   },
+  knowledge: {
+    all: ["admin", "knowledge"] as const,
+    list: (filters?: unknown) =>
+      [...queryKeys.knowledge.all, "list", (filters ?? {}) as object] as const,
+    detail: (id: string) =>
+      [...queryKeys.knowledge.all, "detail", id] as const,
+  },
 } as const;

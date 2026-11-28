@@ -155,6 +155,13 @@ const NAV_GROUPS: NavGroup[] = [
         iconName: "database",
         requiredPermission: PERMISSIONS.backups.read,
       },
+      {
+        id: "knowledge",
+        name: "Tri thức AI",
+        to: "/knowledge",
+        iconName: "sparkles",
+        requiredPermission: PERMISSIONS.knowledge.read,
+      },
     ],
   },
 ];

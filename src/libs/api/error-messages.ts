@@ -167,6 +167,11 @@ export const MESSAGES: Record<string, string> = {
   "AI-006": "Tin nhắn chưa hợp lệ. Hãy kiểm tra lại nội dung và thử lại.",
   "AI-007": "Trợ lý AI tạm thời quá tải. Hãy thử lại sau ít phút.",
   "AI-008": "Không đọc được phản hồi từ trợ lý AI. Hãy thử lại.",
+  "AI-009":
+    "Tệp tài liệu không hợp lệ (chỉ hỗ trợ .pdf, .md, .txt tối đa 10 MB).",
+  "AI-010":
+    "Không trích xuất được chữ từ tệp PDF (có thể là bản scan ảnh). Hãy dùng PDF có text layer hoặc file .md/.txt.",
+  "AI-011": "Không tìm thấy tài liệu tri thức này.",
 };
 
 /** Why the backend refused a password (AUTH-010), as `errors.reason` says. */
@@ -215,6 +220,8 @@ function byStatus(status: number): string {
       return "Không tìm thấy nội dung bạn cần.";
     case 409:
       return "Thao tác bị xung đột, hãy thử lại.";
+    case 413:
+      return "Tệp tải lên vượt quá dung lượng cho phép (tối đa 10 MB).";
     default:
       return "Chưa thực hiện được yêu cầu này. Hãy thử lại.";
   }

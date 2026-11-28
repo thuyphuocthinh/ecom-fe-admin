@@ -48,6 +48,10 @@ export const PERMISSIONS = {
     read: "backups:read",
     create: "backups:create",
   },
+  knowledge: {
+    read: "knowledge:read",
+    write: "knowledge:write",
+  },
 } as const;
 
 type Values<T> = T[keyof T];

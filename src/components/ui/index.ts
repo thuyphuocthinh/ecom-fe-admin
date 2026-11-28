@@ -17,3 +17,4 @@ export * from "./ImagePreview";
 export * from "./Drawer";
 export * from "./Modal";
 export * from "./ImageUpload";
+export * from "./FileUpload";
