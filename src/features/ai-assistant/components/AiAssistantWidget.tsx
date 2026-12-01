@@ -12,9 +12,13 @@ export function AiAssistantWidget() {
     messages,
     isStreaming,
     isReconnecting,
+    activeToolName,
     reconnectNotice,
     selectDomain,
     sendMessage,
+    retryLastFailed,
+    decideApproval,
+    uploadImage,
     stopStreaming,
     resetConversation,
   } = useAiAssistantChat();
@@ -39,9 +43,13 @@ export function AiAssistantWidget() {
           messages={messages}
           isStreaming={isStreaming}
           isReconnecting={isReconnecting}
+          activeToolName={activeToolName}
           reconnectNotice={reconnectNotice}
           onSelectDomain={selectDomain}
           onSend={sendMessage}
+          onRetry={retryLastFailed}
+          onApprovalDecision={decideApproval}
+          onUploadImage={uploadImage}
           onStop={stopStreaming}
           onReset={resetConversation}
           onClose={() => setIsOpen(false)}

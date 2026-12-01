@@ -1097,4 +1097,40 @@ export interface AdminPaths {
       };
     };
   };
+
+  "/api/v1/admin/ai/history": {
+    get: {
+      parameters: {
+        query: { sessionId: string; limit?: number };
+      };
+      responses: {
+        200: {
+          content: {
+            "application/json": unknown;
+          };
+        };
+      };
+    };
+  };
+
+  "/api/v1/admin/ai/images": {
+    post: {
+      requestBody: {
+        content: {
+          "multipart/form-data": FormData;
+        };
+      };
+      responses: {
+        201: {
+          content: {
+            "application/json": {
+              url: string;
+              mimeType: string;
+              sizeBytes: number;
+            };
+          };
+        };
+      };
+    };
+  };
 }

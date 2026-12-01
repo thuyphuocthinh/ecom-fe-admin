@@ -39,6 +39,7 @@ function setupStaff(granted: string[], isSuperAdmin = false) {
 describe("AiAssistantWidget (admin)", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
+    sessionStorage.clear();
   });
 
   it("hides widget completely when staff has no Ops AI permissions", () => {
@@ -85,7 +86,7 @@ describe("AiAssistantWidget (admin)", () => {
       screen.getByRole("region", { name: "Hộp thoại Trợ lý Vận hành AI" }),
     ).toBeInTheDocument();
 
-    const firstStarter = OPS_DOMAIN_MAP.orders.starters[0].label;
+    const firstStarter = OPS_DOMAIN_MAP.all.starters[0].label;
     const starterBtn = screen.getByText(firstStarter).closest("button");
     expect(starterBtn?.className).toContain("justify-between");
 
@@ -108,7 +109,7 @@ describe("AiAssistantWidget (admin)", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("shows only permitted domain tabs for 2-permission staff and hides unpermitted tabs", async () => {
+  it("shows cross-domain Tổng hợp tab plus permitted tabs for 2-permission staff and hides unpermitted tabs", async () => {
     setupStaff([PERMISSIONS.orders.read, PERMISSIONS.inventory.read], false);
     render(<AiAssistantWidget />);
 
@@ -116,6 +117,7 @@ describe("AiAssistantWidget (admin)", () => {
       screen.getByRole("button", { name: "Mở Trợ lý Vận hành AI" }),
     );
 
+    expect(screen.getByRole("tab", { name: "Tổng hợp" })).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "Đơn hàng" })).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "Kho hàng" })).toBeInTheDocument();
     expect(

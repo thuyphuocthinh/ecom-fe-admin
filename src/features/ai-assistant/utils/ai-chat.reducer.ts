@@ -2,24 +2,43 @@ import {
   OPS_DOMAIN_MAP,
   type OpsDomain,
 } from "../constants/ai-assistant.constants";
-import type { AiChatMessage, OpsResultBundle } from "../types/ai-chat.types";
+import type {
+  AiChatMessage,
+  AiPendingApproval,
+  OpsResultBundle,
+} from "../types/ai-chat.types";
 
 export interface AiChatState {
   domain: OpsDomain;
   messages: AiChatMessage[];
   isStreaming: boolean;
   activeMessageId: string | null;
+  activeTurnPrompt: string | null;
+  activeTurnImages: string[];
+  activeToolName: string | null;
+  lastFailedPrompt: string | null;
+  lastFailedImages: string[];
   isReconnecting: boolean;
   reconnectNotice: string | null;
 }
 
 export type AiChatAction =
   | { type: "RESET"; domain: OpsDomain }
+  | { type: "HYDRATE_HISTORY"; messages: AiChatMessage[] }
   | { type: "START_TURN"; userMsg: AiChatMessage; assistantId: string }
+  | { type: "RETRY_TURN"; userMsg: AiChatMessage; assistantId: string }
   | { type: "SET_ACTIVE_MESSAGE"; messageId: string }
+  | { type: "SET_ACTIVE_TOOL"; toolName: string | null }
   | { type: "APPEND_TEXT"; assistantId: string; delta: string }
   | { type: "SET_TEXT"; assistantId: string; text: string }
   | { type: "MERGE_CARDS"; assistantId: string; bundle: OpsResultBundle }
+  | { type: "SET_APPROVAL"; assistantId: string; approval: AiPendingApproval }
+  | { type: "APPROVAL_SUBMITTING"; assistantId: string }
+  | {
+      type: "APPROVAL_SETTLED";
+      assistantId: string;
+      status: "approved" | "rejected" | "pending";
+    }
   | { type: "SET_RECONNECTING"; value: boolean; notice: string | null }
   | { type: "SET_ERROR"; assistantId: string; message: string }
   | { type: "FINISH_TURN" };
@@ -39,9 +58,26 @@ export function createInitialChatState(domain: OpsDomain): AiChatState {
     messages: [createGreetingMessage(domain)],
     isStreaming: false,
     activeMessageId: null,
+    activeTurnPrompt: null,
+    activeTurnImages: [],
+    activeToolName: null,
+    lastFailedPrompt: null,
+    lastFailedImages: [],
     isReconnecting: false,
     reconnectNotice: null,
   };
+}
+
+function dropTrailingFailedTurn(messages: AiChatMessage[]): AiChatMessage[] {
+  const last = messages[messages.length - 1];
+  if (!last || last.role !== "assistant" || !last.errorMessage) {
+    return messages;
+  }
+  const prev = messages[messages.length - 2];
+  if (prev && prev.role === "user") {
+    return messages.slice(0, -2);
+  }
+  return messages.slice(0, -1);
 }
 
 function updateAssistant(
@@ -60,11 +96,29 @@ export function aiChatReducer(
     case "RESET":
       return createInitialChatState(action.domain);
 
+    case "HYDRATE_HISTORY": {
+      if (action.messages.length === 0) return state;
+      const greeting = state.messages[0]
+        ? { ...state.messages[0], showStarters: false }
+        : null;
+      return {
+        ...state,
+        lastFailedPrompt: null,
+        lastFailedImages: [],
+        messages: greeting ? [greeting, ...action.messages] : action.messages,
+      };
+    }
+
     case "START_TURN":
       return {
         ...state,
         isStreaming: true,
         activeMessageId: null,
+        activeTurnPrompt: action.userMsg.content,
+        activeTurnImages: action.userMsg.images ?? [],
+        activeToolName: null,
+        lastFailedPrompt: null,
+        lastFailedImages: [],
         isReconnecting: false,
         reconnectNotice: null,
         messages: [
@@ -76,15 +130,45 @@ export function aiChatReducer(
         ],
       };
 
+    case "RETRY_TURN": {
+      const cleaned = dropTrailingFailedTurn(state.messages);
+      return {
+        ...state,
+        isStreaming: true,
+        activeMessageId: null,
+        activeTurnPrompt: action.userMsg.content,
+        activeTurnImages: action.userMsg.images ?? [],
+        activeToolName: null,
+        lastFailedPrompt: null,
+        lastFailedImages: [],
+        isReconnecting: false,
+        reconnectNotice: null,
+        messages: [
+          ...cleaned.map((m) =>
+            m.showStarters ? { ...m, showStarters: false } : m,
+          ),
+          action.userMsg,
+          { id: action.assistantId, role: "assistant", content: "" },
+        ],
+      };
+    }
+
     case "SET_ACTIVE_MESSAGE":
       return {
         ...state,
         activeMessageId: action.messageId,
       };
 
+    case "SET_ACTIVE_TOOL":
+      return {
+        ...state,
+        activeToolName: action.toolName,
+      };
+
     case "APPEND_TEXT":
       return {
         ...state,
+        activeToolName: null,
         messages: updateAssistant(state.messages, action.assistantId, (m) => ({
           ...m,
           content: m.content + action.delta,
@@ -94,6 +178,7 @@ export function aiChatReducer(
     case "SET_TEXT":
       return {
         ...state,
+        activeToolName: null,
         messages: updateAssistant(state.messages, action.assistantId, (m) => ({
           ...m,
           content: action.text,
@@ -103,6 +188,7 @@ export function aiChatReducer(
     case "MERGE_CARDS":
       return {
         ...state,
+        activeToolName: null,
         messages: updateAssistant(state.messages, action.assistantId, (m) => ({
           ...m,
           resultCards: {
@@ -112,9 +198,47 @@ export function aiChatReducer(
         })),
       };
 
+    case "SET_APPROVAL":
+      return {
+        ...state,
+        activeToolName: null,
+        messages: updateAssistant(state.messages, action.assistantId, (m) => ({
+          ...m,
+          approval: action.approval,
+        })),
+      };
+
+    case "APPROVAL_SUBMITTING":
+      return {
+        ...state,
+        isStreaming: true,
+        activeToolName: null,
+        isReconnecting: false,
+        reconnectNotice: null,
+        messages: updateAssistant(state.messages, action.assistantId, (m) => ({
+          ...m,
+          errorMessage: undefined,
+          approval: m.approval
+            ? { ...m.approval, status: "submitting" }
+            : m.approval,
+        })),
+      };
+
+    case "APPROVAL_SETTLED":
+      return {
+        ...state,
+        messages: updateAssistant(state.messages, action.assistantId, (m) => ({
+          ...m,
+          approval: m.approval
+            ? { ...m.approval, status: action.status }
+            : m.approval,
+        })),
+      };
+
     case "SET_RECONNECTING":
       return {
         ...state,
+        activeToolName: null,
         isReconnecting: action.value,
         reconnectNotice: action.notice,
       };
@@ -122,6 +246,9 @@ export function aiChatReducer(
     case "SET_ERROR":
       return {
         ...state,
+        activeToolName: null,
+        lastFailedPrompt: state.activeTurnPrompt,
+        lastFailedImages: state.activeTurnImages,
         messages: updateAssistant(state.messages, action.assistantId, (m) => ({
           ...m,
           errorMessage: action.message,
@@ -133,6 +260,7 @@ export function aiChatReducer(
         ...state,
         isStreaming: false,
         activeMessageId: null,
+        activeToolName: null,
         isReconnecting: false,
         reconnectNotice: null,
       };

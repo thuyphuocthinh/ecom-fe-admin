@@ -94,4 +94,73 @@ describe("AiMessageBubble (admin)", () => {
     await userEvent.click(retryButton);
     expect(onRetryReset).toHaveBeenCalledTimes(1);
   });
+
+  it("renders user attached images and admin HITL approval card actions", async () => {
+    const onApprovalDecision = vi.fn();
+    const approval = {
+      sessionId: "sess-admin-1",
+      messageId: "ckpt-admin-1",
+      toolName: "admin_cancel_order",
+      summary: "Hủy đơn hàng #ORD-444 do khách yêu cầu",
+      preview: "orderId: ord-444",
+      status: "pending" as const,
+    };
+
+    const { rerender } = render(
+      <AiMessageBubble
+        message={{
+          id: "u-img",
+          role: "user",
+          content: "Kiểm tra ảnh kiện hàng lỗi",
+          images: ["https://cdn.example.com/box.webp"],
+        }}
+        domain="orders"
+        isLast={false}
+        isStreaming={false}
+        onSelectStarter={vi.fn()}
+        onRetryReset={vi.fn()}
+      />,
+    );
+
+    const img = screen.getByRole("img", { name: "Ảnh đính kèm" });
+    expect(img).toHaveAttribute("src", "https://cdn.example.com/box.webp");
+
+    rerender(
+      <AiMessageBubble
+        message={{
+          id: "a-hitl",
+          role: "assistant",
+          content: "Vui lòng xác nhận trước khi hủy đơn.",
+          approval,
+        }}
+        domain="orders"
+        isLast
+        isStreaming={false}
+        onSelectStarter={vi.fn()}
+        onRetryReset={vi.fn()}
+        onApprovalDecision={onApprovalDecision}
+      />,
+    );
+
+    expect(
+      screen.getByText("Xác nhận hủy đơn hàng (Admin)"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Chờ xác nhận")).toBeInTheDocument();
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Xác nhận thực thi" }),
+    );
+    expect(onApprovalDecision).toHaveBeenCalledWith(
+      "a-hitl",
+      approval,
+      "approve",
+    );
+
+    await userEvent.click(screen.getByRole("button", { name: "Từ chối" }));
+    expect(onApprovalDecision).toHaveBeenCalledWith(
+      "a-hitl",
+      approval,
+      "reject",
+    );
+  });
 });

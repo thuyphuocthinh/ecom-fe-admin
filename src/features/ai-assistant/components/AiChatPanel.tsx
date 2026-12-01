@@ -8,11 +8,12 @@ import {
   type StatusTabItem,
 } from "@/components/ui";
 import {
+  AI_TOOL_LABELS,
   OPS_DOMAIN_CONFIGS,
   OPS_DOMAIN_MAP,
   type OpsDomain,
 } from "../constants/ai-assistant.constants";
-import type { AiChatMessage } from "../types/ai-chat.types";
+import type { AiChatMessage, AiPendingApproval } from "../types/ai-chat.types";
 import { AiChatComposer } from "./AiChatComposer";
 import { AiMessageBubble } from "./AiMessageBubble";
 
@@ -22,9 +23,17 @@ export interface AiChatPanelProps {
   messages: AiChatMessage[];
   isStreaming: boolean;
   isReconnecting: boolean;
+  activeToolName?: string | null;
   reconnectNotice: string | null;
   onSelectDomain: (domain: OpsDomain) => void;
-  onSend: (prompt: string) => void;
+  onSend: (prompt: string, images?: string[]) => void;
+  onRetry?: () => void;
+  onApprovalDecision?: (
+    assistantId: string,
+    approval: AiPendingApproval,
+    action: "approve" | "reject",
+  ) => void;
+  onUploadImage?: (file: File) => Promise<string>;
   onStop?: () => void;
   onReset: () => void;
   onClose: () => void;
@@ -37,15 +46,24 @@ export function AiChatPanel({
   messages,
   isStreaming,
   isReconnecting,
+  activeToolName = null,
   reconnectNotice,
   onSelectDomain,
   onSend,
+  onRetry,
+  onApprovalDecision,
+  onUploadImage,
   onStop,
   onReset,
   onClose,
   onNavigate,
 }: AiChatPanelProps) {
   const feedRef = useRef<HTMLDivElement | null>(null);
+  const streamingStatusLabel = isReconnecting
+    ? "Đang khôi phục kết nối..."
+    : activeToolName
+      ? (AI_TOOL_LABELS[activeToolName] ?? "Đang xử lý công cụ...")
+      : "Đang tổng hợp dữ liệu...";
 
   useEffect(() => {
     const container = feedRef.current;
@@ -68,7 +86,7 @@ export function AiChatPanel({
   return (
     <section
       aria-label="Hộp thoại Trợ lý Vận hành AI"
-      className="pointer-events-auto w-[min(405px,calc(100vw-2.5rem))] h-[550px] max-h-[calc(100dvh-6.25rem)] bg-[var(--surface)] border border-[var(--line-strong)] rounded-xl shadow-2xl flex flex-col overflow-hidden"
+      className="pointer-events-auto w-[min(460px,calc(100vw-2.5rem))] h-[min(620px,calc(100dvh-6rem))] bg-[var(--surface)] border border-[var(--line-strong)] rounded-xl shadow-2xl flex flex-col overflow-hidden"
     >
       <header className="px-4 py-2.5 border-b border-[var(--line)] bg-[var(--surface)] flex items-center justify-between gap-2.5 shrink-0">
         <div className="flex items-center gap-2.5 min-w-0">
@@ -142,8 +160,9 @@ export function AiChatPanel({
             domain={domain}
             isLast={index === messages.length - 1}
             isStreaming={isStreaming}
-            onSelectStarter={onSend}
-            onRetryReset={onReset}
+            onSelectStarter={(prompt) => onSend(prompt)}
+            onRetry={onRetry ?? onReset}
+            onApprovalDecision={onApprovalDecision}
             onNavigate={onNavigate}
           />
         ))}
@@ -152,11 +171,7 @@ export function AiChatPanel({
           <div className="flex justify-start">
             <div className="rounded-lg px-3 py-2 bg-[var(--surface)] border border-[var(--line)] text-xs text-[var(--muted)] inline-flex items-center gap-2">
               <span className="w-3.5 h-3.5 border-2 border-[var(--accent)] border-t-transparent rounded-full animate-spin" />
-              <span>
-                {isReconnecting
-                  ? "Đang khôi phục kết nối..."
-                  : "Đang tổng hợp dữ liệu..."}
-              </span>
+              <span>{streamingStatusLabel}</span>
             </div>
           </div>
         )}
@@ -165,6 +180,7 @@ export function AiChatPanel({
       <AiChatComposer
         disabled={isStreaming}
         isStreaming={isStreaming}
+        onUploadImage={onUploadImage}
         onSubmit={onSend}
         onStop={onStop}
       />

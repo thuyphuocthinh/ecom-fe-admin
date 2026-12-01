@@ -74,4 +74,108 @@ describe("aiChatReducer (admin)", () => {
     expect(resetInv.messages[0].content).toBe(OPS_DOMAIN_MAP.inventory.greeting);
     expect(resetInv.messages[0].showStarters).toBe(true);
   });
+
+  it("tracks activeToolName, retries failed prompt without wiping prior turns, and hydrates history", () => {
+    let state = aiChatReducer(createInitialChatState("all"), {
+      type: "START_TURN",
+      userMsg: { id: "u-1", role: "user", content: "Kiểm tra tồn kho" },
+      assistantId: "a-1",
+    });
+    state = aiChatReducer(state, {
+      type: "SET_ACTIVE_TOOL",
+      toolName: "admin_pending_orders_stock_risk",
+    });
+    expect(state.activeToolName).toBe("admin_pending_orders_stock_risk");
+
+    state = aiChatReducer(state, {
+      type: "SET_TEXT",
+      assistantId: "a-1",
+      text: "Có 2 SKU rủi ro.",
+    });
+    expect(state.activeToolName).toBeNull();
+    state = aiChatReducer(state, { type: "FINISH_TURN" });
+
+    state = aiChatReducer(state, {
+      type: "START_TURN",
+      userMsg: { id: "u-2", role: "user", content: "Doanh thu 7 ngày?" },
+      assistantId: "a-2",
+    });
+    state = aiChatReducer(state, {
+      type: "SET_ERROR",
+      assistantId: "a-2",
+      message: "Lỗi tạm thời",
+    });
+    expect(state.lastFailedPrompt).toBe("Doanh thu 7 ngày?");
+
+    state = aiChatReducer(state, {
+      type: "RETRY_TURN",
+      userMsg: { id: "u-3", role: "user", content: "Doanh thu 7 ngày?" },
+      assistantId: "a-3",
+    });
+    expect(state.messages).toHaveLength(5);
+    expect(state.messages[2].content).toBe("Có 2 SKU rủi ro.");
+    expect(state.messages[4].errorMessage).toBeUndefined();
+
+    const hydrated = aiChatReducer(createInitialChatState("orders"), {
+      type: "HYDRATE_HISTORY",
+      messages: [
+        { id: "h-1", role: "user", content: "Đơn chờ giao" },
+        { id: "h-2", role: "assistant", content: "Có 3 đơn." },
+      ],
+    });
+    expect(hydrated.messages).toHaveLength(3);
+    expect(hydrated.messages[0].showStarters).toBe(false);
+  });
+
+  it("handles HITL approval lifecycle and preserves attached images on failed turn", () => {
+    let state = aiChatReducer(createInitialChatState("orders"), {
+      type: "START_TURN",
+      userMsg: {
+        id: "u-img",
+        role: "user",
+        content: "Hủy đơn theo ảnh biên bản này",
+        images: ["https://cdn.example.com/damage.webp"],
+      },
+      assistantId: "a-img",
+    });
+    expect(state.messages[1].images).toEqual([
+      "https://cdn.example.com/damage.webp",
+    ]);
+
+    state = aiChatReducer(state, {
+      type: "SET_APPROVAL",
+      assistantId: "a-img",
+      approval: {
+        sessionId: "sess-admin-1",
+        messageId: "ckpt-1",
+        toolName: "admin_cancel_order",
+        summary: "Hủy đơn #ORD-1",
+        status: "pending",
+      },
+    });
+    expect(state.messages[2].approval?.status).toBe("pending");
+
+    state = aiChatReducer(state, {
+      type: "APPROVAL_SUBMITTING",
+      assistantId: "a-img",
+    });
+    expect(state.isStreaming).toBe(true);
+    expect(state.messages[2].approval?.status).toBe("submitting");
+
+    state = aiChatReducer(state, {
+      type: "APPROVAL_SETTLED",
+      assistantId: "a-img",
+      status: "approved",
+    });
+    expect(state.messages[2].approval?.status).toBe("approved");
+
+    state = aiChatReducer(state, {
+      type: "SET_ERROR",
+      assistantId: "a-img",
+      message: "Lỗi mạng",
+    });
+    expect(state.lastFailedImages).toEqual([
+      "https://cdn.example.com/damage.webp",
+    ]);
+  });
 });

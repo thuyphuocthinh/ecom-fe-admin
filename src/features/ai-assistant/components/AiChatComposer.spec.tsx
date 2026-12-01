@@ -57,4 +57,43 @@ describe("AiChatComposer (admin)", () => {
 
     expect(onStop).toHaveBeenCalledTimes(1);
   });
+
+  it("uploads attached image via FileTrigger and submits URLs alongside prompt", async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn();
+    const onUploadImage = vi
+      .fn<(file: File) => Promise<string>>()
+      .mockResolvedValue("https://cdn.example.com/admin-evidence.webp");
+
+    const { container } = render(
+      <AiChatComposer onSubmit={onSubmit} onUploadImage={onUploadImage} />,
+    );
+
+    expect(
+      screen.getByRole("button", { name: "Đính kèm ảnh" }),
+    ).toBeInTheDocument();
+
+    const fileInput = container.querySelector(
+      'input[type="file"]',
+    ) as HTMLInputElement;
+    const file = new File([new Uint8Array([1, 2, 3])], "evidence.webp", {
+      type: "image/webp",
+    });
+    await user.upload(fileInput, file);
+
+    expect(onUploadImage).toHaveBeenCalledWith(file);
+    expect(await screen.findByAltText("Ảnh sắp gửi")).toHaveAttribute(
+      "src",
+      "https://cdn.example.com/admin-evidence.webp",
+    );
+
+    const textarea = screen.getByLabelText(
+      "Nội dung tin nhắn gửi trợ lý vận hành",
+    );
+    await user.type(textarea, "Đối chiếu đơn bị hỏng{Enter}");
+
+    expect(onSubmit).toHaveBeenCalledWith("Đối chiếu đơn bị hỏng", [
+      "https://cdn.example.com/admin-evidence.webp",
+    ]);
+  });
 });

@@ -8,7 +8,10 @@ import {
 import { adminAiService } from "../services/admin-ai.service";
 import type { AiStreamEventPayload } from "../types/ai-chat.types";
 import type { AiChatAction } from "./ai-chat.reducer";
-import { executeAdminChatTurn } from "./execute-chat-turn";
+import {
+  executeAdminApprovalDecision,
+  executeAdminChatTurn,
+} from "./execute-chat-turn";
 
 async function runTurnWithStreamEvents(events: AiStreamEventPayload[]) {
   const actions: AiChatAction[] = [];
@@ -148,6 +151,108 @@ describe("executeAdminChatTurn", () => {
       type: "SET_TEXT",
       assistantId: "a-1",
       text: "Đã nhận đủ nội dung.",
+    });
+  });
+
+  it("dispatches SET_APPROVAL on data-approval frame and streams approveAction decision", async () => {
+    const { actions } = await runTurnWithStreamEvents([
+      { type: AI_STREAM_EVENTS.START, messageId: "start-msg-1" },
+      {
+        type: AI_STREAM_EVENTS.DATA_APPROVAL,
+        data: {
+          messageId: "ckpt-cancel-1",
+          tool: "admin_cancel_order",
+          friendlySummary: "Hủy đơn hàng #ORD-99",
+          preview: "orderId: ord-99",
+        },
+      },
+    ]);
+
+    expect(actions).toContainEqual({
+      type: "SET_APPROVAL",
+      assistantId: "a-1",
+      approval: {
+        sessionId: "sess-admin-1",
+        messageId: "ckpt-cancel-1",
+        toolName: "admin_cancel_order",
+        summary: "Hủy đơn hàng #ORD-99",
+        preview: "orderId: ord-99",
+        status: "pending",
+      },
+    });
+
+    const decisionActions: AiChatAction[] = [];
+    const approveSpy = vi
+      .spyOn(adminAiService, "approveAction")
+      .mockImplementationOnce(async ({ onEvent }) => {
+        onEvent({
+          type: AI_STREAM_EVENTS.TEXT_DELTA,
+          delta: "Đã hủy đơn #ORD-99.",
+        });
+      });
+
+    await executeAdminApprovalDecision({
+      assistantId: "a-1",
+      approval: {
+        sessionId: "sess-admin-1",
+        messageId: "ckpt-cancel-1",
+        toolName: "admin_cancel_order",
+        summary: "Hủy đơn hàng #ORD-99",
+        status: "pending",
+      },
+      action: "approve",
+      sessionIdRef: { current: "sess-admin-1" },
+      signal: new AbortController().signal,
+      dispatch: (a) => decisionActions.push(a),
+    });
+
+    expect(approveSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        sessionId: "sess-admin-1",
+        messageId: "ckpt-cancel-1",
+        action: "approve",
+      }),
+    );
+    expect(decisionActions).toEqual([
+      { type: "APPROVAL_SUBMITTING", assistantId: "a-1" },
+      {
+        type: "APPEND_TEXT",
+        assistantId: "a-1",
+        delta: "Đã hủy đơn #ORD-99.",
+      },
+      { type: "APPROVAL_SETTLED", assistantId: "a-1", status: "approved" },
+      { type: "FINISH_TURN" },
+    ]);
+  });
+
+  it("resolves tool-output-available via toolCallId when toolName is omitted and strips provider prefix", async () => {
+    const { actions } = await runTurnWithStreamEvents([
+      {
+        type: AI_STREAM_EVENTS.TOOL_INPUT_AVAILABLE,
+        toolCallId: "tc-ops-1",
+        toolName: "ecom_ops_orders:admin_list_orders",
+      },
+      {
+        type: AI_STREAM_EVENTS.TOOL_OUTPUT_AVAILABLE,
+        toolCallId: "tc-ops-1",
+        output: {
+          items: [
+            { id: "o-1", orderNumber: "ORD-1", status: "CONFIRMED" },
+          ],
+        },
+      },
+    ]);
+
+    expect(actions).toContainEqual({
+      type: "SET_ACTIVE_TOOL",
+      toolName: "admin_list_orders",
+    });
+    expect(actions).toContainEqual({
+      type: "MERGE_CARDS",
+      assistantId: "a-1",
+      bundle: {
+        orders: [{ id: "o-1", orderNumber: "ORD-1", status: "CONFIRMED" }],
+      },
     });
   });
 });

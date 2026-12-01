@@ -1,6 +1,9 @@
 import { api } from "@/libs/api";
 import {
+  AI_ADMIN_APPROVE_PATH,
+  AI_ADMIN_HISTORY_PATH,
   AI_ADMIN_STOP_PATH,
+  AI_ADMIN_UPLOAD_IMAGE_PATH,
   AI_RECONNECT_PATH,
   AI_SESSION_HEADER,
   OPS_DOMAIN_MAP,
@@ -8,8 +11,11 @@ import {
 } from "../constants/ai-assistant.constants";
 import type {
   AdminAiStreamParams,
+  AiChatMessage,
   AiStreamEventPayload,
+  AiUploadedImage,
 } from "../types/ai-chat.types";
+import { parseHistoryMessages } from "../utils/parse-history";
 
 function bindSessionHeader(onSessionId: (id: string) => void) {
   return (headers: Headers) => {
@@ -23,18 +29,52 @@ export const adminAiService = {
     domain,
     prompt,
     sessionId,
+    images,
     signal,
     onEvent,
     onSessionId,
   }: AdminAiStreamParams): Promise<void> {
     const endpoint = OPS_DOMAIN_MAP[domain].chatPath;
     await api.postStream(endpoint, {
-      body: sessionId ? { prompt, sessionId } : { prompt },
+      body: {
+        prompt,
+        ...(sessionId ? { sessionId } : {}),
+        ...(images?.length ? { images } : {}),
+      },
       signal,
       silent: true,
       onEvent: (ev) => onEvent(ev as AiStreamEventPayload),
       onResponseHeaders: bindSessionHeader(onSessionId),
     });
+  },
+
+  async approveAction(params: {
+    sessionId: string;
+    messageId: string;
+    action: "approve" | "reject";
+    signal: AbortSignal;
+    onEvent: (event: AiStreamEventPayload) => void;
+  }): Promise<void> {
+    await api.postStream(AI_ADMIN_APPROVE_PATH, {
+      body: {
+        sessionId: params.sessionId,
+        messageId: params.messageId,
+        action: params.action,
+      },
+      signal: params.signal,
+      silent: true,
+      onEvent: (ev) => params.onEvent(ev as AiStreamEventPayload),
+    });
+  },
+
+  async uploadImage(file: File): Promise<AiUploadedImage> {
+    const formData = new FormData();
+    formData.append("file", file);
+    const result = await api.post(AI_ADMIN_UPLOAD_IMAGE_PATH, {
+      body: formData,
+      silent: true,
+    });
+    return result.data;
   },
 
   async reconnectStream(params: {
@@ -56,6 +96,22 @@ export const adminAiService = {
       body: params,
       silent: true,
     });
+  },
+
+  async getHistory(params: {
+    sessionId: string;
+    limit?: number;
+    signal?: AbortSignal;
+  }): Promise<AiChatMessage[]> {
+    const result = await api.get(AI_ADMIN_HISTORY_PATH, {
+      query: {
+        sessionId: params.sessionId,
+        ...(params.limit !== undefined ? { limit: params.limit } : {}),
+      },
+      signal: params.signal,
+      silent: true,
+    });
+    return parseHistoryMessages(result.data);
   },
 
   getChatPath(domain: OpsDomain): string {

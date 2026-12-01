@@ -6,8 +6,12 @@ import {
   type OpsDomain,
 } from "../constants/ai-assistant.constants";
 import { adminAiService } from "../services/admin-ai.service";
-import type { AiStreamEventPayload } from "../types/ai-chat.types";
+import type {
+  AiPendingApproval,
+  AiStreamEventPayload,
+} from "../types/ai-chat.types";
 import type { AiChatAction } from "./ai-chat.reducer";
+import { parseApprovalRequest } from "./parse-approval-request";
 import { extractOpsToolCards } from "./parse-ops-tool-cards";
 
 function isNetworkDisconnect(err: unknown): boolean {
@@ -54,28 +58,47 @@ function dispatchDataReply(
   });
 }
 
-export async function executeAdminChatTurn(params: {
-  domain: OpsDomain;
-  prompt: string;
+function normalizeToolName(raw: unknown): string | undefined {
+  if (typeof raw !== "string") return undefined;
+  const trimmed = raw.trim();
+  if (!trimmed) return undefined;
+  const colonIdx = trimmed.lastIndexOf(":");
+  if (colonIdx >= 0 && colonIdx < trimmed.length - 1) {
+    return trimmed.slice(colonIdx + 1).trim();
+  }
+  return trimmed;
+}
+
+function createEventHandler(params: {
   assistantId: string;
   sessionIdRef: { current: string | null };
-  signal: AbortSignal;
   dispatch: (action: AiChatAction) => void;
-}): Promise<void> {
-  let activeMessageId: string | null = null;
-  let receivedAnyDelta = false;
+  onActiveMessage?: (messageId: string) => void;
+  onReceivedContent?: () => void;
+}) {
+  const toolNamesByCallId = new Map<string, string>();
 
-  const handleEvent = (ev: AiStreamEventPayload) => {
+  return (ev: AiStreamEventPayload) => {
     if (ev.type === AI_STREAM_EVENTS.START && ev.messageId) {
-      activeMessageId = ev.messageId;
+      params.onActiveMessage?.(ev.messageId);
       params.dispatch({ type: "SET_ACTIVE_MESSAGE", messageId: ev.messageId });
+      return;
+    }
+    if (ev.type === AI_STREAM_EVENTS.TOOL_INPUT_AVAILABLE) {
+      const toolName = normalizeToolName(ev.toolName);
+      if (toolName) {
+        if (typeof ev.toolCallId === "string" && ev.toolCallId) {
+          toolNamesByCallId.set(ev.toolCallId, toolName);
+        }
+        params.dispatch({ type: "SET_ACTIVE_TOOL", toolName });
+      }
       return;
     }
     if (
       ev.type === AI_STREAM_EVENTS.TEXT_DELTA &&
       typeof ev.delta === "string"
     ) {
-      receivedAnyDelta = true;
+      params.onReceivedContent?.();
       params.dispatch({
         type: "APPEND_TEXT",
         assistantId: params.assistantId,
@@ -85,18 +108,36 @@ export async function executeAdminChatTurn(params: {
     }
     if (ev.type === AI_STREAM_EVENTS.DATA_REPLY) {
       dispatchDataReply(ev, params.assistantId, params.dispatch, () => {
-        receivedAnyDelta = true;
+        params.onReceivedContent?.();
       });
       return;
     }
+    if (ev.type === AI_STREAM_EVENTS.DATA_APPROVAL) {
+      const approval = parseApprovalRequest(ev, params.sessionIdRef.current);
+      if (approval) {
+        params.dispatch({
+          type: "SET_APPROVAL",
+          assistantId: params.assistantId,
+          approval,
+        });
+      }
+      return;
+    }
     if (ev.type === AI_STREAM_EVENTS.TOOL_OUTPUT_AVAILABLE) {
-      const bundle = extractOpsToolCards(ev.toolName, ev.output);
+      const resolvedToolName =
+        normalizeToolName(ev.toolName) ??
+        (typeof ev.toolCallId === "string"
+          ? toolNamesByCallId.get(ev.toolCallId)
+          : undefined);
+      const bundle = extractOpsToolCards(resolvedToolName, ev.output);
       if (bundle) {
         params.dispatch({
           type: "MERGE_CARDS",
           assistantId: params.assistantId,
           bundle,
         });
+      } else {
+        params.dispatch({ type: "SET_ACTIVE_TOOL", toolName: null });
       }
       return;
     }
@@ -108,15 +149,43 @@ export async function executeAdminChatTurn(params: {
       });
     }
   };
+}
+
+export async function executeAdminChatTurn(params: {
+  domain: OpsDomain;
+  prompt: string;
+  images?: string[];
+  assistantId: string;
+  sessionIdRef: { current: string | null };
+  onSessionBound?: (sessionId: string) => void;
+  signal: AbortSignal;
+  dispatch: (action: AiChatAction) => void;
+}): Promise<void> {
+  let activeMessageId: string | null = null;
+  let receivedAnyDelta = false;
+
+  const handleEvent = createEventHandler({
+    assistantId: params.assistantId,
+    sessionIdRef: params.sessionIdRef,
+    dispatch: params.dispatch,
+    onActiveMessage: (id) => {
+      activeMessageId = id;
+    },
+    onReceivedContent: () => {
+      receivedAnyDelta = true;
+    },
+  });
 
   try {
     await adminAiService.sendMessageStream({
       domain: params.domain,
       prompt: params.prompt,
       sessionId: params.sessionIdRef.current ?? undefined,
+      images: params.images,
       signal: params.signal,
       onSessionId: (sid) => {
         params.sessionIdRef.current = sid;
+        params.onSessionBound?.(sid);
       },
       onEvent: handleEvent,
     });
@@ -154,6 +223,57 @@ export async function executeAdminChatTurn(params: {
       }
     }
 
+    params.dispatch({
+      type: "SET_ERROR",
+      assistantId: params.assistantId,
+      message: toFriendlyError(err),
+    });
+  } finally {
+    if (!params.signal.aborted) {
+      params.dispatch({ type: "FINISH_TURN" });
+    }
+  }
+}
+
+export async function executeAdminApprovalDecision(params: {
+  assistantId: string;
+  approval: AiPendingApproval;
+  action: "approve" | "reject";
+  sessionIdRef: { current: string | null };
+  signal: AbortSignal;
+  dispatch: (action: AiChatAction) => void;
+}): Promise<void> {
+  params.dispatch({
+    type: "APPROVAL_SUBMITTING",
+    assistantId: params.assistantId,
+  });
+
+  const handleEvent = createEventHandler({
+    assistantId: params.assistantId,
+    sessionIdRef: params.sessionIdRef,
+    dispatch: params.dispatch,
+  });
+
+  try {
+    await adminAiService.approveAction({
+      sessionId: params.approval.sessionId,
+      messageId: params.approval.messageId,
+      action: params.action,
+      signal: params.signal,
+      onEvent: handleEvent,
+    });
+    params.dispatch({
+      type: "APPROVAL_SETTLED",
+      assistantId: params.assistantId,
+      status: params.action === "approve" ? "approved" : "rejected",
+    });
+  } catch (err) {
+    if (params.signal.aborted) return;
+    params.dispatch({
+      type: "APPROVAL_SETTLED",
+      assistantId: params.assistantId,
+      status: "pending",
+    });
     params.dispatch({
       type: "SET_ERROR",
       assistantId: params.assistantId,
