@@ -51,6 +51,7 @@ describe("executeAdminChatTurn", () => {
 
     expect(sessionIdRef.current).toBe("sess-admin-1");
     expect(actions).toEqual([
+      { type: "SET_ACTIVE_MESSAGE", messageId: "msg-1" },
       {
         type: "SET_TEXT",
         assistantId: "a-1",
@@ -71,6 +72,7 @@ describe("executeAdminChatTurn", () => {
     ]);
 
     expect(actions).toEqual([
+      { type: "SET_ACTIVE_MESSAGE", messageId: "msg-2" },
       { type: "APPEND_TEXT", assistantId: "a-1", delta: "Hiện có " },
       { type: "SET_TEXT", assistantId: "a-1", text: "Hiện có 5 đơn." },
       { type: "FINISH_TURN" },
@@ -90,6 +92,7 @@ describe("executeAdminChatTurn", () => {
     ]);
 
     expect(actions).toEqual([
+      { type: "SET_ACTIVE_MESSAGE", messageId: "msg-3" },
       {
         type: "SET_ERROR",
         assistantId: "a-1",
@@ -108,6 +111,7 @@ describe("executeAdminChatTurn", () => {
     ]);
 
     expect(emptyActions).toEqual([
+      { type: "SET_ACTIVE_MESSAGE", messageId: "msg-4" },
       { type: "APPEND_TEXT", assistantId: "a-1", delta: "Giữ nguyên" },
       { type: "FINISH_TURN" },
     ]);

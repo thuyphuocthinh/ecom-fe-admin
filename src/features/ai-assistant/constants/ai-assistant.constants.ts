@@ -52,6 +52,7 @@ export const AI_COMPOSER_LIMITS = {
 } as const;
 
 export const AI_RECONNECT_PATH = "/ai/stream" as const;
+export const AI_ADMIN_STOP_PATH = "/admin/ai/stop" as const;
 
 export const OPS_DOMAIN_CONFIGS: readonly OpsDomainConfig[] = [
   {

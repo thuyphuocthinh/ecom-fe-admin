@@ -68,6 +68,7 @@ export async function executeAdminChatTurn(params: {
   const handleEvent = (ev: AiStreamEventPayload) => {
     if (ev.type === AI_STREAM_EVENTS.START && ev.messageId) {
       activeMessageId = ev.messageId;
+      params.dispatch({ type: "SET_ACTIVE_MESSAGE", messageId: ev.messageId });
       return;
     }
     if (

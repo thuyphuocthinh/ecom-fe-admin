@@ -8,6 +8,7 @@ export interface AiChatState {
   domain: OpsDomain;
   messages: AiChatMessage[];
   isStreaming: boolean;
+  activeMessageId: string | null;
   isReconnecting: boolean;
   reconnectNotice: string | null;
 }
@@ -15,6 +16,7 @@ export interface AiChatState {
 export type AiChatAction =
   | { type: "RESET"; domain: OpsDomain }
   | { type: "START_TURN"; userMsg: AiChatMessage; assistantId: string }
+  | { type: "SET_ACTIVE_MESSAGE"; messageId: string }
   | { type: "APPEND_TEXT"; assistantId: string; delta: string }
   | { type: "SET_TEXT"; assistantId: string; text: string }
   | { type: "MERGE_CARDS"; assistantId: string; bundle: OpsResultBundle }
@@ -36,6 +38,7 @@ export function createInitialChatState(domain: OpsDomain): AiChatState {
     domain,
     messages: [createGreetingMessage(domain)],
     isStreaming: false,
+    activeMessageId: null,
     isReconnecting: false,
     reconnectNotice: null,
   };
@@ -61,6 +64,7 @@ export function aiChatReducer(
       return {
         ...state,
         isStreaming: true,
+        activeMessageId: null,
         isReconnecting: false,
         reconnectNotice: null,
         messages: [
@@ -70,6 +74,12 @@ export function aiChatReducer(
           action.userMsg,
           { id: action.assistantId, role: "assistant", content: "" },
         ],
+      };
+
+    case "SET_ACTIVE_MESSAGE":
+      return {
+        ...state,
+        activeMessageId: action.messageId,
       };
 
     case "APPEND_TEXT":
@@ -122,6 +132,7 @@ export function aiChatReducer(
       return {
         ...state,
         isStreaming: false,
+        activeMessageId: null,
         isReconnecting: false,
         reconnectNotice: null,
       };

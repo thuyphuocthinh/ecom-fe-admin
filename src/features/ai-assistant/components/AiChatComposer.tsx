@@ -5,15 +5,22 @@ import {
   type KeyboardEvent,
 } from "react";
 import { Icon } from "@/components/common/Icon";
-import { Button, Textarea } from "@/components/ui";
+import { Button, Textarea, Tooltip } from "@/components/ui";
 import { AI_COMPOSER_LIMITS } from "../constants/ai-assistant.constants";
 
 export interface AiChatComposerProps {
   disabled?: boolean;
+  isStreaming?: boolean;
   onSubmit: (value: string) => void;
+  onStop?: () => void;
 }
 
-export function AiChatComposer({ disabled, onSubmit }: AiChatComposerProps) {
+export function AiChatComposer({
+  disabled,
+  isStreaming = false,
+  onSubmit,
+  onStop,
+}: AiChatComposerProps) {
   const [draft, setDraft] = useState("");
   const [isOverflowing, setIsOverflowing] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
@@ -70,17 +77,32 @@ export function AiChatComposer({ disabled, onSubmit }: AiChatComposerProps) {
             isOverflowing ? "overflow-y-auto" : "overflow-y-hidden"
           }`}
         />
-        <Button
-          variant="primary"
-          size="icon"
-          shape="control"
-          disabled={disabled || !draft.trim()}
-          onClick={submitCurrent}
-          aria-label="Gửi tin nhắn"
-          className="shrink-0"
-        >
-          <Icon name="send" size={16} />
-        </Button>
+        {isStreaming ? (
+          <Tooltip content="Dừng phản hồi" side="top">
+            <Button
+              variant="danger-ghost"
+              size="icon"
+              shape="control"
+              onClick={onStop}
+              aria-label="Dừng phản hồi"
+              className="shrink-0 border border-[var(--line)]"
+            >
+              <Icon name="square" size={14} />
+            </Button>
+          </Tooltip>
+        ) : (
+          <Button
+            variant="primary"
+            size="icon"
+            shape="control"
+            disabled={disabled || !draft.trim()}
+            onClick={submitCurrent}
+            aria-label="Gửi tin nhắn"
+            className="shrink-0"
+          >
+            <Icon name="send" size={16} />
+          </Button>
+        )}
       </div>
     </div>
   );

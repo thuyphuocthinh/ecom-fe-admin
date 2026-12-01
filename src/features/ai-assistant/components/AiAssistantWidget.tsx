@@ -15,6 +15,7 @@ export function AiAssistantWidget() {
     reconnectNotice,
     selectDomain,
     sendMessage,
+    stopStreaming,
     resetConversation,
   } = useAiAssistantChat();
 
@@ -41,6 +42,7 @@ export function AiAssistantWidget() {
           reconnectNotice={reconnectNotice}
           onSelectDomain={selectDomain}
           onSend={sendMessage}
+          onStop={stopStreaming}
           onReset={resetConversation}
           onClose={() => setIsOpen(false)}
           onNavigate={() => setIsOpen(false)}

@@ -25,6 +25,7 @@ export interface AiChatPanelProps {
   reconnectNotice: string | null;
   onSelectDomain: (domain: OpsDomain) => void;
   onSend: (prompt: string) => void;
+  onStop?: () => void;
   onReset: () => void;
   onClose: () => void;
   onNavigate?: () => void;
@@ -39,6 +40,7 @@ export function AiChatPanel({
   reconnectNotice,
   onSelectDomain,
   onSend,
+  onStop,
   onReset,
   onClose,
   onNavigate,
@@ -160,7 +162,12 @@ export function AiChatPanel({
         )}
       </div>
 
-      <AiChatComposer disabled={isStreaming} onSubmit={onSend} />
+      <AiChatComposer
+        disabled={isStreaming}
+        isStreaming={isStreaming}
+        onSubmit={onSend}
+        onStop={onStop}
+      />
     </section>
   );
 }

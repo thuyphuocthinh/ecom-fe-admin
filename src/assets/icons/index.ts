@@ -43,6 +43,7 @@ import { BotIcon } from "./bot";
 import { SquarePenIcon } from "./square-pen";
 import { SendIcon } from "./send";
 import { RotateCcwIcon } from "./rotate-ccw";
+import { SquareIcon } from "./square";
 
 export const icons = {
   dashboard: DashboardIcon,
@@ -89,6 +90,7 @@ export const icons = {
   "square-pen": SquarePenIcon,
   send: SendIcon,
   "rotate-ccw": RotateCcwIcon,
+  square: SquareIcon,
 };
 
 export type IconName = keyof typeof icons;
@@ -138,4 +140,5 @@ export {
   SquarePenIcon,
   SendIcon,
   RotateCcwIcon,
+  SquareIcon,
 };

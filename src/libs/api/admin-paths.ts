@@ -1076,4 +1076,25 @@ export interface AdminPaths {
       };
     };
   };
+
+  "/api/v1/admin/ai/stop": {
+    post: {
+      requestBody: {
+        content: {
+          "application/json": { sessionId: string; messageId: string };
+        };
+      };
+      responses: {
+        200: {
+          content: {
+            "application/json": {
+              stopped: boolean;
+              sessionId?: string;
+              messageId?: string;
+            };
+          };
+        };
+      };
+    };
+  };
 }

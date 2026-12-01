@@ -1,5 +1,6 @@
 import { api } from "@/libs/api";
 import {
+  AI_ADMIN_STOP_PATH,
   AI_RECONNECT_PATH,
   AI_SESSION_HEADER,
   OPS_DOMAIN_MAP,
@@ -47,6 +48,13 @@ export const adminAiService = {
       signal: params.signal,
       silent: true,
       onEvent: (ev) => params.onEvent(ev as AiStreamEventPayload),
+    });
+  },
+
+  stopTurn(params: { sessionId: string; messageId: string }): Promise<unknown> {
+    return api.post(AI_ADMIN_STOP_PATH, {
+      body: params,
+      silent: true,
     });
   },
 

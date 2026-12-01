@@ -104,4 +104,55 @@ describe("useAiAssistantChat (admin)", () => {
     expect(result.current.messages).toHaveLength(1);
     expect(result.current.messages[0].showStarters).toBe(true);
   });
+
+  it("aborts active stream and calls adminAiService.stopTurn when stopStreaming is called", async () => {
+    mockStaffAuth([], "admin-1", true);
+
+    let capturedSignal: AbortSignal | undefined;
+    let resolvePending!: () => void;
+
+    vi.spyOn(adminAiService, "sendMessageStream").mockImplementationOnce(
+      async ({ signal, onSessionId, onEvent }) => {
+        capturedSignal = signal;
+        onSessionId("sess-admin-stop");
+        onEvent({ type: AI_STREAM_EVENTS.START, messageId: "msg-admin-stop" });
+        await new Promise<void>((resolve) => {
+          resolvePending = resolve;
+          signal.addEventListener("abort", () => resolve(), { once: true });
+        });
+      },
+    );
+
+    const stopTurnSpy = vi
+      .spyOn(adminAiService, "stopTurn")
+      .mockResolvedValueOnce(undefined);
+
+    const { result } = renderHook(() => useAiAssistantChat());
+
+    let pendingSend!: Promise<void>;
+    act(() => {
+      pendingSend = result.current.sendMessage("Kiểm tra đơn");
+    });
+
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(result.current.isStreaming).toBe(true);
+
+    act(() => {
+      result.current.stopStreaming();
+    });
+
+    expect(capturedSignal?.aborted).toBe(true);
+    expect(result.current.isStreaming).toBe(false);
+    expect(stopTurnSpy).toHaveBeenCalledWith({
+      sessionId: "sess-admin-stop",
+      messageId: "msg-admin-stop",
+    });
+
+    resolvePending?.();
+    await act(async () => {
+      await pendingSend;
+    });
+  });
 });
