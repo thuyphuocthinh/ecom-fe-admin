@@ -23,6 +23,16 @@ import type {
   KnowledgeSourceType,
   UpdateKnowledgeDocPayload,
 } from "@/features/knowledge/types/knowledge.types";
+import type {
+  AdminSupportTicketDetail,
+  AdminSupportTicketSummary,
+  StaffReplyTicketPayload,
+  SupportTicketCategory,
+  SupportTicketPriority,
+  SupportTicketStatus,
+  UpdateSupportTicketPayload,
+} from "@/features/support/types/support.types";
+import type { AdminAiChatSessionSummary } from "@/features/ai-assistant/types/ai-chat.types";
 import type { components, operations } from "./generated/schema";
 
 export type ProductDto = components["schemas"]["ProductResponseDto"];
@@ -1113,6 +1123,37 @@ export interface AdminPaths {
     };
   };
 
+  "/api/v1/admin/ai/sessions": {
+    get: {
+      parameters: {
+        query?: {
+          domain?: string;
+          page?: number;
+          limit?: number;
+        };
+      };
+      responses: {
+        200: {
+          content: {
+            "application/json": AdminAiChatSessionSummary[];
+          };
+        };
+      };
+    };
+  };
+
+  "/api/v1/admin/ai/sessions/{sessionId}": {
+    parameters: { path: { sessionId: string } };
+    delete: {
+      parameters: { path: { sessionId: string } };
+      responses: {
+        204: {
+          content?: never;
+        };
+      };
+    };
+  };
+
   "/api/v1/admin/ai/images": {
     post: {
       requestBody: {
@@ -1128,6 +1169,105 @@ export interface AdminPaths {
               mimeType: string;
               sizeBytes: number;
             };
+          };
+        };
+      };
+    };
+  };
+
+  // ── Customer Support & Escalation Tickets ──────────────────────────────
+  "/api/v1/admin/support/tickets": {
+    get: {
+      parameters: {
+        query?: {
+          status?: SupportTicketStatus;
+          category?: SupportTicketCategory;
+          priority?: SupportTicketPriority;
+          assignedToId?: string;
+          unassignedOnly?: boolean;
+          search?: string;
+          page?: number;
+          limit?: number;
+        };
+      };
+      responses: {
+        200: {
+          content: {
+            "application/json": AdminSupportTicketSummary[];
+          };
+        };
+      };
+    };
+  };
+
+  "/api/v1/admin/support/tickets/counts": {
+    get: {
+      responses: {
+        200: {
+          content: {
+            "application/json": Record<string, number>;
+          };
+        };
+      };
+    };
+  };
+
+  "/api/v1/admin/support/tickets/{id}": {
+    parameters: { path: { id: string } };
+    get: {
+      parameters: { path: { id: string } };
+      responses: {
+        200: {
+          content: {
+            "application/json": AdminSupportTicketDetail;
+          };
+        };
+      };
+    };
+    patch: {
+      parameters: { path: { id: string } };
+      requestBody: {
+        content: {
+          "application/json": UpdateSupportTicketPayload;
+        };
+      };
+      responses: {
+        200: {
+          content: {
+            "application/json": AdminSupportTicketDetail;
+          };
+        };
+      };
+    };
+  };
+
+  "/api/v1/admin/support/tickets/{id}/claim": {
+    parameters: { path: { id: string } };
+    post: {
+      parameters: { path: { id: string } };
+      responses: {
+        200: {
+          content: {
+            "application/json": AdminSupportTicketDetail;
+          };
+        };
+      };
+    };
+  };
+
+  "/api/v1/admin/support/tickets/{id}/reply": {
+    parameters: { path: { id: string } };
+    post: {
+      parameters: { path: { id: string } };
+      requestBody: {
+        content: {
+          "application/json": StaffReplyTicketPayload;
+        };
+      };
+      responses: {
+        201: {
+          content: {
+            "application/json": AdminSupportTicketDetail;
           };
         };
       };

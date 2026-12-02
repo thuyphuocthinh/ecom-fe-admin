@@ -80,6 +80,17 @@ export interface AiUploadedImage {
   sizeBytes: number;
 }
 
+export interface AdminAiChatSessionSummary {
+  id: string;
+  scope: "CUSTOMER" | "ADMIN";
+  domain: string | null;
+  title: string;
+  lastMessagePreview: string | null;
+  messageCount: number;
+  lastActiveAt: string;
+  createdAt: string;
+}
+
 export interface AiChatMessage {
   id: string;
   role: "user" | "assistant";

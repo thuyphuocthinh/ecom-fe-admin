@@ -8,13 +8,16 @@ export function AiAssistantWidget() {
   const [isOpen, setIsOpen] = useState(false);
   const {
     domain,
+    sessionId,
     allowedDomains,
     messages,
     isStreaming,
     isReconnecting,
+    isLoadingHistory,
     activeToolName,
     reconnectNotice,
     selectDomain,
+    selectSession,
     sendMessage,
     retryLastFailed,
     decideApproval,
@@ -39,13 +42,16 @@ export function AiAssistantWidget() {
       {isOpen && (
         <AiChatPanel
           domain={domain}
+          sessionId={sessionId}
           allowedDomains={allowedDomains}
           messages={messages}
           isStreaming={isStreaming}
           isReconnecting={isReconnecting}
+          isLoadingHistory={isLoadingHistory}
           activeToolName={activeToolName}
           reconnectNotice={reconnectNotice}
           onSelectDomain={selectDomain}
+          onSelectSession={selectSession}
           onSend={sendMessage}
           onRetry={retryLastFailed}
           onApprovalDecision={decideApproval}

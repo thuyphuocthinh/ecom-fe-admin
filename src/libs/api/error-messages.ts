@@ -172,6 +172,16 @@ export const MESSAGES: Record<string, string> = {
   "AI-010":
     "Không trích xuất được chữ từ tệp PDF (có thể là bản scan ảnh). Hãy dùng PDF có text layer hoặc file .md/.txt.",
   "AI-011": "Không tìm thấy tài liệu tri thức này.",
+  "AI-012": "Không tìm thấy phiên trò chuyện AI này.",
+
+  // Customer Support Tickets
+  "SUP-000": "Dữ liệu phiếu hỗ trợ chưa hợp lệ. Hãy kiểm tra lại.",
+  "SUP-001": "Không tìm thấy phiếu hỗ trợ này.",
+  "SUP-002": "Bạn không có quyền truy cập phiếu hỗ trợ này.",
+  "SUP-003": "Phiếu hỗ trợ này đã đóng, không thể thao tác thêm.",
+  "SUP-004": "Không thể chuyển sang trạng thái này từ trạng thái hiện tại.",
+  "SUP-005": "Phiếu hỗ trợ đã được nhân viên khác nhận xử lý.",
+  "SUP-006": "Phiếu hỗ trợ vừa được cập nhật bởi người khác. Đã tải lại dữ liệu mới nhất.",
 };
 
 /** Why the backend refused a password (AUTH-010), as `errors.reason` says. */

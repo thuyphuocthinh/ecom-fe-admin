@@ -1,14 +1,26 @@
-import { useCallback, useEffect, useMemo, useReducer, useRef } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useReducer,
+  useRef,
+  useState,
+} from "react";
 import { useAuth } from "@/features/auth";
 import { usePermission } from "@/hooks/usePermission";
 import {
   AI_ADMIN_SESSION_STORAGE_PREFIX,
   AI_HISTORY_LIMIT,
+  mapBackendDomainToOpsDomain,
   OPS_SINGLE_DOMAIN_CONFIGS,
   type OpsDomain,
 } from "../constants/ai-assistant.constants";
 import { adminAiService } from "../services/admin-ai.service";
-import type { AiChatMessage, AiPendingApproval } from "../types/ai-chat.types";
+import type {
+  AdminAiChatSessionSummary,
+  AiChatMessage,
+  AiPendingApproval,
+} from "../types/ai-chat.types";
 
 const inFlightAdminHistoryRequests = new Map<string, Promise<AiChatMessage[]>>();
 
@@ -94,8 +106,10 @@ export function useAiAssistantChat() {
     createInitialChatState,
   );
 
+  const [isLoadingHistory, setIsLoadingHistory] = useState(false);
   const sessionIdRef = useRef<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
+  const historyLoadSeqRef = useRef(0);
   const activeMessageIdRef = useRef<string | null>(null);
   activeMessageIdRef.current = state.activeMessageId;
 
@@ -105,18 +119,24 @@ export function useAiAssistantChat() {
     void adminAiService.stopTurn({ sessionId, messageId }).catch(() => {});
   }, []);
 
+  const cancelActiveStream = useCallback(() => {
+    notifyStopBackend(activeMessageIdRef.current);
+    abortRef.current?.abort();
+    abortRef.current = null;
+  }, [notifyStopBackend]);
+
   const resetToDomain = useCallback(
     (nextDomain: OpsDomain, options?: { clearStored?: boolean }) => {
-      notifyStopBackend(activeMessageIdRef.current);
-      abortRef.current?.abort();
-      abortRef.current = null;
+      historyLoadSeqRef.current += 1;
+      setIsLoadingHistory(false);
+      cancelActiveStream();
       sessionIdRef.current = null;
       if (options?.clearStored) {
         writeStoredSessionId(userId, nextDomain, null);
       }
       dispatch({ type: "RESET", domain: nextDomain });
     },
-    [notifyStopBackend, userId],
+    [cancelActiveStream, userId],
   );
 
   const scopeKey = `${userId ?? "none"}:${allowedDomains.join(",")}`;
@@ -128,14 +148,18 @@ export function useAiAssistantChat() {
   useEffect(() => {
     if (!userId || !allowedDomains.includes(state.domain)) return;
     const savedSessionId = readStoredSessionId(userId, state.domain);
-    if (!savedSessionId) return;
+    if (!savedSessionId || sessionIdRef.current === savedSessionId) return;
 
     let cancelled = false;
     void fetchAdminHistoryDeduped(savedSessionId)
       .then((historyMessages) => {
         if (cancelled) return;
         sessionIdRef.current = savedSessionId;
-        dispatch({ type: "HYDRATE_HISTORY", messages: historyMessages });
+        dispatch({
+          type: "HYDRATE_HISTORY",
+          sessionId: savedSessionId,
+          messages: historyMessages,
+        });
       })
       .catch(() => {
         if (!cancelled) {
@@ -165,6 +189,53 @@ export function useAiAssistantChat() {
   const resetConversation = useCallback(() => {
     resetToDomain(state.domain, { clearStored: true });
   }, [resetToDomain, state.domain]);
+
+  const selectSession = useCallback(
+    async (session: AdminAiChatSessionSummary): Promise<boolean> => {
+      if (!userId || !session.id) return false;
+      if (session.id === state.sessionId && !state.isStreaming) {
+        return true;
+      }
+
+      const mappedDomain = mapBackendDomainToOpsDomain(session.domain);
+      const targetDomain: OpsDomain =
+        mappedDomain && allowedDomains.includes(mappedDomain)
+          ? mappedDomain
+          : state.domain;
+
+      cancelActiveStream();
+
+      const seq = ++historyLoadSeqRef.current;
+      setIsLoadingHistory(true);
+      try {
+        const historyMessages = await fetchAdminHistoryDeduped(session.id);
+        if (historyLoadSeqRef.current !== seq) return false;
+        sessionIdRef.current = session.id;
+        writeStoredSessionId(userId, targetDomain, session.id);
+        dispatch({
+          type: "HYDRATE_HISTORY",
+          sessionId: session.id,
+          domain: targetDomain,
+          messages: historyMessages,
+        });
+        return true;
+      } catch {
+        return false;
+      } finally {
+        if (historyLoadSeqRef.current === seq) {
+          setIsLoadingHistory(false);
+        }
+      }
+    },
+    [
+      allowedDomains,
+      cancelActiveStream,
+      state.domain,
+      state.isStreaming,
+      state.sessionId,
+      userId,
+    ],
+  );
 
   const stopStreaming = useCallback(() => {
     const messageId = state.activeMessageId;
@@ -201,7 +272,10 @@ export function useAiAssistantChat() {
         images: normalizedImages,
         assistantId,
         sessionIdRef,
-        onSessionBound: (sid) => writeStoredSessionId(userId, activeDomain, sid),
+        onSessionBound: (sid) => {
+          writeStoredSessionId(userId, activeDomain, sid);
+          dispatch({ type: "SET_SESSION_ID", sessionId: sid });
+        },
         signal: controller.signal,
         dispatch,
       });
@@ -270,13 +344,16 @@ export function useAiAssistantChat() {
 
   return {
     domain: state.domain,
+    sessionId: state.sessionId,
     allowedDomains,
     messages: state.messages,
     isStreaming: state.isStreaming,
     isReconnecting: state.isReconnecting,
+    isLoadingHistory,
     activeToolName: state.activeToolName,
     reconnectNotice: state.reconnectNotice,
     selectDomain,
+    selectSession,
     sendMessage,
     retryLastFailed,
     decideApproval,

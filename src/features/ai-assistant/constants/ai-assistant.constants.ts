@@ -84,11 +84,29 @@ export const AI_COMPOSER_LIMITS = {
 export const AI_RECONNECT_PATH = "/admin/ai/stream" as const;
 export const AI_ADMIN_STOP_PATH = "/admin/ai/stop" as const;
 export const AI_ADMIN_HISTORY_PATH = "/admin/ai/history" as const;
+export const AI_ADMIN_SESSIONS_PATH = "/admin/ai/sessions" as const;
+export const AI_ADMIN_SESSION_BY_ID_PATH =
+  "/admin/ai/sessions/{sessionId}" as const;
 export const AI_ADMIN_APPROVE_PATH = "/admin/ai/approve" as const;
 export const AI_ADMIN_UPLOAD_IMAGE_PATH = "/admin/ai/images" as const;
 export const AI_ADMIN_SESSION_STORAGE_PREFIX =
   "ecom.admin.ai.session:" as const;
 export const AI_HISTORY_LIMIT = 40;
+export const AI_SESSIONS_PAGE_SIZE = 20;
+
+const BACKEND_DOMAIN_TO_OPS_DOMAIN: Readonly<Record<string, OpsDomain>> = {
+  "ops-all": "all",
+  "ops-orders": "orders",
+  "ops-inventory": "inventory",
+  "ops-analytics": "analytics",
+};
+
+export function mapBackendDomainToOpsDomain(
+  domain: string | null | undefined,
+): OpsDomain | null {
+  if (!domain) return null;
+  return BACKEND_DOMAIN_TO_OPS_DOMAIN[domain] ?? null;
+}
 
 export const AI_IMAGE_LIMITS = {
   MAX_ATTACHMENTS: 3,

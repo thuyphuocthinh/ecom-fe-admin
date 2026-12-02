@@ -64,3 +64,36 @@ export function formatDateTime(
     : `${hours}:${minutes}`;
   return `${timePart} ${day}/${month}/${year}`;
 }
+
+function isSameCalendarDay(a: Date, b: Date): boolean {
+  return (
+    a.getFullYear() === b.getFullYear() &&
+    a.getMonth() === b.getMonth() &&
+    a.getDate() === b.getDate()
+  );
+}
+
+/**
+ * Format ISO timestamp for compact lists:
+ * `HH:mm` today, `"Hôm qua"` yesterday, otherwise `dd/MM`.
+ */
+export function formatRelativeDateTime(iso: string, now = new Date()): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "";
+
+  if (isSameCalendarDay(date, now)) {
+    return date.toLocaleTimeString("vi-VN", {
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  }
+
+  const yesterday = new Date(now);
+  yesterday.setDate(now.getDate() - 1);
+  if (isSameCalendarDay(date, yesterday)) return "Hôm qua";
+
+  return date.toLocaleDateString("vi-VN", {
+    day: "2-digit",
+    month: "2-digit",
+  });
+}

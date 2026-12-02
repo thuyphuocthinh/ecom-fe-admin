@@ -72,6 +72,15 @@ const NAV_GROUPS: NavGroup[] = [
           { name: "Bị khóa", to: "/users?status=SUSPENDED" },
         ],
       },
+      {
+        id: "support",
+        name: "Hỗ trợ khách hàng",
+        to: "/support",
+        iconName: "headphones",
+        requiredPermission: PERMISSIONS.support.read,
+        badgeKey: "openSupportTickets",
+        badgeTone: "warn",
+      },
     ],
   },
   {

@@ -45,6 +45,9 @@ import { SendIcon } from "./send";
 import { RotateCcwIcon } from "./rotate-ccw";
 import { SquareIcon } from "./square";
 import { ImageIcon } from "./image";
+import { HeadphonesIcon } from "./headphones";
+import { HistoryIcon } from "./history";
+import { ArrowLeftIcon } from "./arrow-left";
 
 export const icons = {
   dashboard: DashboardIcon,
@@ -93,6 +96,9 @@ export const icons = {
   "rotate-ccw": RotateCcwIcon,
   square: SquareIcon,
   image: ImageIcon,
+  headphones: HeadphonesIcon,
+  history: HistoryIcon,
+  "arrow-left": ArrowLeftIcon,
 };
 
 export type IconName = keyof typeof icons;
@@ -144,4 +150,7 @@ export {
   RotateCcwIcon,
   SquareIcon,
   ImageIcon,
+  HeadphonesIcon,
+  HistoryIcon,
+  ArrowLeftIcon,
 };

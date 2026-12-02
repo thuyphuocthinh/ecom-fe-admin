@@ -10,6 +10,7 @@ import type {
 
 export interface AiChatState {
   domain: OpsDomain;
+  sessionId: string | null;
   messages: AiChatMessage[];
   isStreaming: boolean;
   activeMessageId: string | null;
@@ -24,7 +25,13 @@ export interface AiChatState {
 
 export type AiChatAction =
   | { type: "RESET"; domain: OpsDomain }
-  | { type: "HYDRATE_HISTORY"; messages: AiChatMessage[] }
+  | { type: "SET_SESSION_ID"; sessionId: string | null }
+  | {
+      type: "HYDRATE_HISTORY";
+      sessionId?: string | null;
+      domain?: OpsDomain;
+      messages: AiChatMessage[];
+    }
   | { type: "START_TURN"; userMsg: AiChatMessage; assistantId: string }
   | { type: "RETRY_TURN"; userMsg: AiChatMessage; assistantId: string }
   | { type: "SET_ACTIVE_MESSAGE"; messageId: string }
@@ -55,6 +62,7 @@ export function createGreetingMessage(domain: OpsDomain): AiChatMessage {
 export function createInitialChatState(domain: OpsDomain): AiChatState {
   return {
     domain,
+    sessionId: null,
     messages: [createGreetingMessage(domain)],
     isStreaming: false,
     activeMessageId: null,
@@ -96,16 +104,35 @@ export function aiChatReducer(
     case "RESET":
       return createInitialChatState(action.domain);
 
-    case "HYDRATE_HISTORY": {
-      if (action.messages.length === 0) return state;
-      const greeting = state.messages[0]
-        ? { ...state.messages[0], showStarters: false }
-        : null;
+    case "SET_SESSION_ID":
       return {
         ...state,
+        sessionId: action.sessionId,
+      };
+
+    case "HYDRATE_HISTORY": {
+      const nextDomain = action.domain ?? state.domain;
+      const hasMessages = action.messages.length > 0;
+      const baseGreeting =
+        nextDomain === state.domain && state.messages[0]
+          ? state.messages[0]
+          : createGreetingMessage(nextDomain);
+      const greeting = { ...baseGreeting, showStarters: !hasMessages };
+      return {
+        ...state,
+        domain: nextDomain,
+        sessionId:
+          action.sessionId !== undefined ? action.sessionId : state.sessionId,
+        isStreaming: false,
+        activeMessageId: null,
+        activeTurnPrompt: null,
+        activeTurnImages: [],
+        activeToolName: null,
+        isReconnecting: false,
+        reconnectNotice: null,
         lastFailedPrompt: null,
         lastFailedImages: [],
-        messages: greeting ? [greeting, ...action.messages] : action.messages,
+        messages: hasMessages ? [greeting, ...action.messages] : [greeting],
       };
     }
 

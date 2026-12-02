@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "@/components/common/Icon";
 import {
   Badge,
@@ -13,19 +13,27 @@ import {
   OPS_DOMAIN_MAP,
   type OpsDomain,
 } from "../constants/ai-assistant.constants";
-import type { AiChatMessage, AiPendingApproval } from "../types/ai-chat.types";
+import type {
+  AdminAiChatSessionSummary,
+  AiChatMessage,
+  AiPendingApproval,
+} from "../types/ai-chat.types";
 import { AiChatComposer } from "./AiChatComposer";
 import { AiMessageBubble } from "./AiMessageBubble";
+import { AiSessionHistoryPanel } from "./AiSessionHistoryPanel";
 
 export interface AiChatPanelProps {
   domain: OpsDomain;
+  sessionId?: string | null;
   allowedDomains: OpsDomain[];
   messages: AiChatMessage[];
   isStreaming: boolean;
   isReconnecting: boolean;
+  isLoadingHistory?: boolean;
   activeToolName?: string | null;
   reconnectNotice: string | null;
   onSelectDomain: (domain: OpsDomain) => void;
+  onSelectSession?: (session: AdminAiChatSessionSummary) => Promise<boolean>;
   onSend: (prompt: string, images?: string[]) => void;
   onRetry?: () => void;
   onApprovalDecision?: (
@@ -42,13 +50,16 @@ export interface AiChatPanelProps {
 
 export function AiChatPanel({
   domain,
+  sessionId = null,
   allowedDomains,
   messages,
   isStreaming,
   isReconnecting,
+  isLoadingHistory = false,
   activeToolName = null,
   reconnectNotice,
   onSelectDomain,
+  onSelectSession,
   onSend,
   onRetry,
   onApprovalDecision,
@@ -58,6 +69,7 @@ export function AiChatPanel({
   onClose,
   onNavigate,
 }: AiChatPanelProps) {
+  const [showHistory, setShowHistory] = useState(false);
   const feedRef = useRef<HTMLDivElement | null>(null);
   const streamingStatusLabel = isReconnecting
     ? "Đang khôi phục kết nối..."
@@ -67,10 +79,10 @@ export function AiChatPanel({
 
   useEffect(() => {
     const container = feedRef.current;
-    if (container) {
+    if (container && !showHistory) {
       container.scrollTop = container.scrollHeight;
     }
-  }, [messages, isStreaming]);
+  }, [messages, isStreaming, showHistory]);
 
   const domainTabs = useMemo<StatusTabItem<OpsDomain>[]>(
     () =>
@@ -107,11 +119,37 @@ export function AiChatPanel({
         </div>
 
         <div className="flex items-center gap-1 shrink-0">
+          {onSelectSession && (
+            <Tooltip
+              content={
+                showHistory ? "Quay lại cuộc trò chuyện" : "Lịch sử trò chuyện"
+              }
+              side="bottom"
+            >
+              <Button
+                variant="icon"
+                size="icon-sm"
+                onClick={() => setShowHistory((v) => !v)}
+                aria-label="Lịch sử trò chuyện"
+                aria-pressed={showHistory}
+                className={
+                  showHistory
+                    ? "text-[var(--accent-text)] bg-[var(--accent-soft)]"
+                    : undefined
+                }
+              >
+                <Icon name="history" size={16} />
+              </Button>
+            </Tooltip>
+          )}
           <Tooltip content="Cuộc trò chuyện mới" side="bottom">
             <Button
               variant="icon"
               size="icon-sm"
-              onClick={onReset}
+              onClick={() => {
+                setShowHistory(false);
+                onReset();
+              }}
               aria-label="Cuộc trò chuyện mới"
             >
               <Icon name="square-pen" size={16} />
@@ -130,60 +168,81 @@ export function AiChatPanel({
         </div>
       </header>
 
-      {domainTabs.length > 1 && (
-        <StatusTabs
-          tabs={domainTabs}
-          activeKey={domain}
-          onTabChange={onSelectDomain}
-          ariaLabel="Phạm vi trợ lý vận hành"
-          className="px-3 bg-[var(--surface)] shrink-0"
+      {showHistory && onSelectSession ? (
+        <AiSessionHistoryPanel
+          activeSessionId={sessionId}
+          onSelectSession={onSelectSession}
+          onNewChat={onReset}
+          onBack={() => setShowHistory(false)}
+          onActiveSessionArchived={onReset}
         />
-      )}
+      ) : (
+        <>
+          {domainTabs.length > 1 && (
+            <StatusTabs
+              tabs={domainTabs}
+              activeKey={domain}
+              onTabChange={onSelectDomain}
+              ariaLabel="Phạm vi trợ lý vận hành"
+              className="px-3 bg-[var(--surface)] shrink-0"
+            />
+          )}
 
-      {reconnectNotice && (
-        <div
-          role="status"
-          className="px-3.5 py-2 text-xs border-b border-[var(--line)] bg-[var(--warn-bg)] text-[var(--warn)] font-medium shrink-0"
-        >
-          {reconnectNotice}
-        </div>
-      )}
-
-      <div
-        ref={feedRef}
-        className="flex-1 overflow-y-auto p-3.5 space-y-3 bg-[var(--bg)]"
-      >
-        {messages.map((msg, index) => (
-          <AiMessageBubble
-            key={msg.id}
-            message={msg}
-            domain={domain}
-            isLast={index === messages.length - 1}
-            isStreaming={isStreaming}
-            onSelectStarter={(prompt) => onSend(prompt)}
-            onRetry={onRetry ?? onReset}
-            onApprovalDecision={onApprovalDecision}
-            onNavigate={onNavigate}
-          />
-        ))}
-
-        {isStreaming && (
-          <div className="flex justify-start">
-            <div className="rounded-lg px-3 py-2 bg-[var(--surface)] border border-[var(--line)] text-xs text-[var(--muted)] inline-flex items-center gap-2">
-              <span className="w-3.5 h-3.5 border-2 border-[var(--accent)] border-t-transparent rounded-full animate-spin" />
-              <span>{streamingStatusLabel}</span>
+          {reconnectNotice && (
+            <div
+              role="status"
+              className="px-3.5 py-2 text-xs border-b border-[var(--line)] bg-[var(--warn-bg)] text-[var(--warn)] font-medium shrink-0"
+            >
+              {reconnectNotice}
             </div>
-          </div>
-        )}
-      </div>
+          )}
 
-      <AiChatComposer
-        disabled={isStreaming}
-        isStreaming={isStreaming}
-        onUploadImage={onUploadImage}
-        onSubmit={onSend}
-        onStop={onStop}
-      />
+          <div
+            ref={feedRef}
+            className="flex-1 overflow-y-auto p-3.5 space-y-3 bg-[var(--bg)]"
+          >
+            {isLoadingHistory ? (
+              <div className="py-12 flex flex-col items-center justify-center gap-2 text-xs text-[var(--muted)]">
+                <span className="w-5 h-5 border-2 border-[var(--accent)] border-t-transparent rounded-full animate-spin" />
+                <span>Đang tải phiên trò chuyện...</span>
+              </div>
+            ) : (
+              <>
+                {messages.map((msg, index) => (
+                  <AiMessageBubble
+                    key={msg.id}
+                    message={msg}
+                    domain={domain}
+                    isLast={index === messages.length - 1}
+                    isStreaming={isStreaming}
+                    onSelectStarter={(prompt) => onSend(prompt)}
+                    onRetry={onRetry ?? onReset}
+                    onApprovalDecision={onApprovalDecision}
+                    onNavigate={onNavigate}
+                  />
+                ))}
+
+                {isStreaming && (
+                  <div className="flex justify-start">
+                    <div className="rounded-lg px-3 py-2 bg-[var(--surface)] border border-[var(--line)] text-xs text-[var(--muted)] inline-flex items-center gap-2">
+                      <span className="w-3.5 h-3.5 border-2 border-[var(--accent)] border-t-transparent rounded-full animate-spin" />
+                      <span>{streamingStatusLabel}</span>
+                    </div>
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+
+          <AiChatComposer
+            disabled={isStreaming || isLoadingHistory}
+            isStreaming={isStreaming}
+            onUploadImage={onUploadImage}
+            onSubmit={onSend}
+            onStop={onStop}
+          />
+        </>
+      )}
     </section>
   );
 }

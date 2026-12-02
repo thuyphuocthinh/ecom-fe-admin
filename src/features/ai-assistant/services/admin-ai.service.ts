@@ -1,7 +1,9 @@
-import { api } from "@/libs/api";
+import { api, type ApiResult } from "@/libs/api";
 import {
   AI_ADMIN_APPROVE_PATH,
   AI_ADMIN_HISTORY_PATH,
+  AI_ADMIN_SESSION_BY_ID_PATH,
+  AI_ADMIN_SESSIONS_PATH,
   AI_ADMIN_STOP_PATH,
   AI_ADMIN_UPLOAD_IMAGE_PATH,
   AI_RECONNECT_PATH,
@@ -10,6 +12,7 @@ import {
   type OpsDomain,
 } from "../constants/ai-assistant.constants";
 import type {
+  AdminAiChatSessionSummary,
   AdminAiStreamParams,
   AiChatMessage,
   AiStreamEventPayload,
@@ -112,6 +115,26 @@ export const adminAiService = {
       silent: true,
     });
     return parseHistoryMessages(result.data);
+  },
+
+  listSessions(params?: {
+    domain?: string;
+    page?: number;
+    limit?: number;
+  }): Promise<ApiResult<AdminAiChatSessionSummary[]>> {
+    return api.get(AI_ADMIN_SESSIONS_PATH, {
+      query: {
+        domain: params?.domain,
+        page: params?.page,
+        limit: params?.limit,
+      },
+    });
+  },
+
+  async archiveSession(sessionId: string): Promise<void> {
+    await api.delete(AI_ADMIN_SESSION_BY_ID_PATH, {
+      params: { sessionId },
+    });
   },
 
   getChatPath(domain: OpsDomain): string {

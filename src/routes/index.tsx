@@ -44,6 +44,11 @@ export const BackupsPage = lazy(() =>
 export const KnowledgePage = lazy(() =>
   import("@/pages/KnowledgePage").then((m) => ({ default: m.KnowledgePage }))
 );
+export const SupportTicketsPage = lazy(() =>
+  import("@/pages/SupportTicketsPage").then((m) => ({
+    default: m.SupportTicketsPage,
+  }))
+);
 export const RolesPage = lazy(() =>
   import("@/pages/RolesPage").then((m) => ({ default: m.RolesPage }))
 );
@@ -208,6 +213,16 @@ export const routes: RouteObject[] = [
           <LazyRoute>
             <PermissionGuard permission={PERMISSIONS.knowledge.read}>
               <KnowledgePage />
+            </PermissionGuard>
+          </LazyRoute>
+        ),
+      },
+      {
+        path: "support",
+        element: (
+          <LazyRoute>
+            <PermissionGuard permission={PERMISSIONS.support.read}>
+              <SupportTicketsPage />
             </PermissionGuard>
           </LazyRoute>
         ),
