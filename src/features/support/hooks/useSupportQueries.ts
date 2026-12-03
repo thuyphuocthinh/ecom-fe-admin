@@ -17,8 +17,6 @@ export function useSupportCountsQuery(options?: { enabled?: boolean }) {
     queryKey: queryKeys.support.counts(),
     queryFn: () => supportService.getCounts(),
     enabled: options?.enabled ?? true,
-    refetchInterval: 30_000,
-    refetchIntervalInBackground: false,
   });
 }
 

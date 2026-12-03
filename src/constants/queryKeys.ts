@@ -83,14 +83,16 @@ export const queryKeys = {
   },
   support: {
     all: ["admin", "support"] as const,
+    lists: () => [...queryKeys.support.all, "list"] as const,
     list: (filters?: unknown) =>
-      [...queryKeys.support.all, "list", (filters ?? {}) as object] as const,
+      [...queryKeys.support.lists(), (filters ?? {}) as object] as const,
     counts: () => [...queryKeys.support.all, "counts"] as const,
     detail: (id: string) => [...queryKeys.support.all, "detail", id] as const,
   },
   ai: {
     all: ["admin", "ai"] as const,
+    sessionLists: () => [...queryKeys.ai.all, "sessions"] as const,
     sessions: (filters?: unknown) =>
-      [...queryKeys.ai.all, "sessions", (filters ?? {}) as object] as const,
+      [...queryKeys.ai.sessionLists(), (filters ?? {}) as object] as const,
   },
 } as const;

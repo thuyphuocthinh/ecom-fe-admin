@@ -8,11 +8,15 @@ import type {
   StaffDetail,
 } from "../types/staff.types";
 
-export function useStaffQuery(filters: StaffFilterParams = {}) {
+export function useStaffQuery(
+  filters: StaffFilterParams = {},
+  options?: { enabled?: boolean },
+) {
   return useQuery<PagedList<StaffUser>>({
     queryKey: queryKeys.staff.list(filters),
     queryFn: () => staffService.getStaffList(filters),
     placeholderData: keepPreviousData,
+    enabled: options?.enabled ?? true,
   });
 }
 

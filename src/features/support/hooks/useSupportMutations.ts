@@ -26,10 +26,12 @@ export function useSupportMutations() {
   const replyTicket = useMutation({
     mutationFn: (input: { id: string; payload: StaffReplyTicketPayload }) =>
       supportService.replyTicket(input.id, input.payload),
-    onSuccess: (ticket) => {
+    onSuccess: (ticket, variables) => {
       queryClient.setQueryData(queryKeys.support.detail(ticket.id), ticket);
       toast.success(
-        `Đã gửi phản hồi & email thông báo cho phiếu #${ticket.ticketCode}`,
+        variables.payload.isInternal
+          ? `Đã lưu ghi chú nội bộ cho phiếu #${ticket.ticketCode}`
+          : `Đã gửi phản hồi & email thông báo cho phiếu #${ticket.ticketCode}`,
       );
     },
     onSettled: invalidateAll,

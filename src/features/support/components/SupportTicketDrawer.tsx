@@ -1,9 +1,21 @@
-import { useEffect } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { toast } from "sonner";
 import { Icon } from "@/components/common/Icon";
-import { Badge, Button, Drawer, Select, Textarea } from "@/components/ui";
+import {
+  Badge,
+  Button,
+  Drawer,
+  ImageAttachmentList,
+  ImageUploader,
+  Select,
+  Textarea,
+} from "@/components/ui";
+import { useStaffQuery } from "@/features/staff/hooks/useStaffQuery";
+import { ApiError } from "@/libs/api";
+import { uploadService } from "@/services/upload.service";
 import { formatDateTime } from "@/utils/format";
 import {
   SUPPORT_CATEGORY_LABELS,
@@ -56,6 +68,24 @@ export function SupportTicketDrawer({
 }: SupportTicketDrawerProps) {
   const { data: ticket, isLoading } = useSupportTicketDetailQuery(ticketId);
   const { claimTicket, replyTicket, updateTicket } = useSupportMutations();
+  const [isInternal, setIsInternal] = useState(false);
+  const [attachments, setAttachments] = useState<string[]>([]);
+
+  const { data: staffPage } = useStaffQuery(
+    { status: "ACTIVE", limit: 100 },
+    { enabled: canWrite && Boolean(ticketId) },
+  );
+
+  const assigneeOptions = useMemo(
+    () => [
+      { value: "", label: "Chưa phân công (hàng đợi)" },
+      ...(staffPage?.items ?? []).map((s) => ({
+        value: s.id,
+        label: `${s.name || s.email} (${s.roleName || s.role})`,
+      })),
+    ],
+    [staffPage],
+  );
 
   const {
     register,
@@ -70,6 +100,8 @@ export function SupportTicketDrawer({
 
   useEffect(() => {
     reset({ body: "" });
+    setIsInternal(false);
+    setAttachments([]);
   }, [ticketId, reset]);
 
   const onSubmitReply = async (values: StaffReplyTicketFormValues) => {
@@ -79,10 +111,13 @@ export function SupportTicketDrawer({
         id: ticket.id,
         payload: {
           body: values.body,
+          isInternal,
+          attachments: attachments.length > 0 ? attachments : undefined,
           expectedVersion: ticket.version,
         },
       });
       reset({ body: "" });
+      setAttachments([]);
     } catch {
       // Backend error is intercepted by api.onError and displayed as toast
     }
@@ -109,24 +144,86 @@ export function SupportTicketDrawer({
             noValidate
             className="space-y-2.5 w-full"
           >
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setIsInternal(false)}
+                className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer ${
+                  !isInternal
+                    ? "bg-[var(--accent)] text-white"
+                    : "bg-[var(--bg)] text-[var(--muted)] border border-[var(--line)]"
+                }`}
+              >
+                Phản hồi khách
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsInternal(true)}
+                className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer ${
+                  isInternal
+                    ? "bg-[var(--warn-bg)] text-[var(--warn)] border border-[var(--warn)]/40"
+                    : "bg-[var(--bg)] text-[var(--muted)] border border-[var(--line)]"
+                }`}
+              >
+                Ghi chú nội bộ
+              </button>
+            </div>
+
             <Textarea
               rows={2}
-              placeholder="Nhập phản hồi gửi khách hàng..."
+              placeholder={
+                isInternal
+                  ? "Nhập ghi chú nội bộ (chỉ nhân viên CSKH thấy, không gửi khách)..."
+                  : "Nhập phản hồi gửi khách hàng..."
+              }
+              className={
+                isInternal
+                  ? "bg-[var(--warn-bg)]/50 border-[var(--warn)]/40"
+                  : ""
+              }
               error={errors.body?.message}
               {...register("body")}
             />
+
+            <ImageUploader
+              urls={attachments}
+              disabled={replyTicket.isPending || isSubmitting}
+              maxCount={5}
+              onChange={setAttachments}
+              onUpload={async (file) => {
+                const uploaded = await uploadService.uploadImage(
+                  file,
+                  "support-tickets",
+                  { silent: true },
+                );
+                return uploaded.url;
+              }}
+              onLimitReached={(max) =>
+                toast.warning(`Tối đa ${max} ảnh đính kèm mỗi tin nhắn`)
+              }
+              extractErrorMessage={(err) =>
+                err instanceof ApiError
+                  ? err.userMessage
+                  : err instanceof Error
+                    ? err.message
+                    : "Không thể tải ảnh lên lúc này."
+              }
+            />
+
             <div className="flex items-center justify-between gap-3">
               <span className="text-[11px] text-[var(--muted)]">
-                Tự động gửi email &amp; chuyển sang Chờ khách phản hồi
+                {isInternal
+                  ? "Không gửi email & giữ nguyên trạng thái phiếu"
+                  : "Tự động gửi email & chuyển sang Chờ khách phản hồi"}
               </span>
               <Button
                 type="submit"
-                variant="primary"
+                variant={isInternal ? "secondary" : "primary"}
                 size="sm"
                 loading={replyTicket.isPending || isSubmitting}
               >
                 <Icon name="send" size={14} />
-                Gửi phản hồi
+                {isInternal ? "Lưu ghi chú nội bộ" : "Gửi phản hồi"}
               </Button>
             </div>
           </form>
@@ -139,7 +236,7 @@ export function SupportTicketDrawer({
         </div>
       ) : (
         <div className="space-y-4 text-xs">
-          {/* Thông tin phiếu & Trạng thái / Ưu tiên */}
+          {/* Thông tin phiếu & Trạng thái / Ưu tiên / Người phụ trách */}
           <div className="rounded-lg border border-[var(--line)] bg-[var(--bg)] p-3.5 space-y-3">
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div className="space-y-0.5 min-w-0">
@@ -199,7 +296,7 @@ export function SupportTicketDrawer({
             </div>
 
             {canWrite && ticket.status !== "CLOSED" && (
-              <div className="grid grid-cols-2 gap-2.5 pt-2.5 border-t border-[var(--line)]">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-2.5 border-t border-[var(--line)]">
                 <Select
                   label="Trạng thái phiếu"
                   value={ticket.status}
@@ -230,6 +327,21 @@ export function SupportTicketDrawer({
                   }
                   options={PRIORITY_OPTIONS}
                 />
+                <Select
+                  label="Người phụ trách"
+                  value={ticket.assignedTo?.id ?? ""}
+                  disabled={updateTicket.isPending}
+                  onChange={(e) =>
+                    updateTicket.mutate({
+                      id: ticket.id,
+                      payload: {
+                        assignedToId: e.target.value || null,
+                        expectedVersion: ticket.version,
+                      },
+                    })
+                  }
+                  options={assigneeOptions}
+                />
               </div>
             )}
           </div>
@@ -247,7 +359,7 @@ export function SupportTicketDrawer({
             </div>
           )}
 
-          {/* Luồng tin nhắn dạng chat bubble rõ ràng (Khách trái · CSKH phải) */}
+          {/* Luồng tin nhắn dạng chat bubble rõ ràng (Khách trái · CSKH phải · Nội bộ vàng) */}
           <div className="space-y-2.5">
             <div className="text-[11.5px] font-semibold text-[var(--muted)]">
               Lịch sử trao đổi ({ticket.messages.length})
@@ -255,6 +367,30 @@ export function SupportTicketDrawer({
 
             <div className="space-y-3.5">
               {ticket.messages.map((msg) => {
+                if (msg.isInternal) {
+                  return (
+                    <div
+                      key={msg.id}
+                      className="flex flex-col items-end gap-1"
+                    >
+                      <div className="flex items-center gap-1.5 text-[11px] text-[var(--muted)]">
+                        <span>{formatDateTime(msg.createdAt)}</span>
+                        <span className="font-semibold text-[var(--fg)]">
+                          {msg.senderName}
+                        </span>
+                        <Badge tone="warn">Nội bộ</Badge>
+                      </div>
+                      <div className="max-w-[84%] rounded-2xl rounded-tr-xs bg-[var(--warn-bg)] border border-[var(--warn)]/35 text-[var(--fg)] px-3.5 py-2.5 text-[13px] leading-relaxed whitespace-pre-wrap">
+                        {msg.body}
+                        <ImageAttachmentList
+                          urls={msg.attachments}
+                          className="mt-2 gap-1.5"
+                        />
+                      </div>
+                    </div>
+                  );
+                }
+
                 const isStaff = msg.senderType === "STAFF";
                 if (isStaff) {
                   return (
@@ -273,6 +409,10 @@ export function SupportTicketDrawer({
                       </div>
                       <div className="max-w-[84%] rounded-2xl rounded-tr-xs bg-[var(--accent)] text-white px-3.5 py-2.5 text-[13px] leading-relaxed shadow-xs whitespace-pre-wrap">
                         {msg.body}
+                        <ImageAttachmentList
+                          urls={msg.attachments}
+                          className="mt-2 gap-1.5"
+                        />
                       </div>
                     </div>
                   );
@@ -294,6 +434,10 @@ export function SupportTicketDrawer({
                       </div>
                       <div className="rounded-2xl rounded-tl-xs bg-[var(--bg)] border border-[var(--line)] px-3.5 py-2.5 text-[13px] text-[var(--fg)] leading-relaxed whitespace-pre-wrap">
                         {msg.body}
+                        <ImageAttachmentList
+                          urls={msg.attachments}
+                          className="mt-2 gap-1.5"
+                        />
                       </div>
                     </div>
                   </div>

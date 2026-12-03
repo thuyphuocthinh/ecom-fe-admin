@@ -28,6 +28,8 @@ export interface SupportTicketMessage {
   senderId: string | null;
   senderName: string;
   body: string;
+  attachments?: string[];
+  isInternal?: boolean;
   createdAt: string;
 }
 
@@ -68,6 +70,8 @@ export interface ListAdminSupportTicketsParams {
 export interface StaffReplyTicketPayload {
   body: string;
   nextStatus?: SupportTicketStatus;
+  isInternal?: boolean;
+  attachments?: string[];
   expectedVersion?: number;
 }
 

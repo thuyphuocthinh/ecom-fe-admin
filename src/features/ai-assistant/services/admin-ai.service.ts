@@ -1,11 +1,11 @@
 import { api, type ApiResult } from "@/libs/api";
+import { uploadService } from "@/services/upload.service";
 import {
   AI_ADMIN_APPROVE_PATH,
   AI_ADMIN_HISTORY_PATH,
   AI_ADMIN_SESSION_BY_ID_PATH,
   AI_ADMIN_SESSIONS_PATH,
   AI_ADMIN_STOP_PATH,
-  AI_ADMIN_UPLOAD_IMAGE_PATH,
   AI_RECONNECT_PATH,
   AI_SESSION_HEADER,
   OPS_DOMAIN_MAP,
@@ -70,14 +70,8 @@ export const adminAiService = {
     });
   },
 
-  async uploadImage(file: File): Promise<AiUploadedImage> {
-    const formData = new FormData();
-    formData.append("file", file);
-    const result = await api.post(AI_ADMIN_UPLOAD_IMAGE_PATH, {
-      body: formData,
-      silent: true,
-    });
-    return result.data;
+  uploadImage(file: File): Promise<AiUploadedImage> {
+    return uploadService.uploadImage(file, "ai-chat", { silent: true });
   },
 
   async reconnectStream(params: {
@@ -114,21 +108,34 @@ export const adminAiService = {
       signal: params.signal,
       silent: true,
     });
-    return parseHistoryMessages(result.data);
+    return parseHistoryMessages(result.data, params.sessionId);
   },
 
   listSessions(params?: {
     domain?: string;
+    q?: string;
     page?: number;
     limit?: number;
   }): Promise<ApiResult<AdminAiChatSessionSummary[]>> {
     return api.get(AI_ADMIN_SESSIONS_PATH, {
       query: {
-        domain: params?.domain,
+        ...(params?.domain ? { domain: params.domain } : {}),
+        ...(params?.q ? { q: params.q } : {}),
         page: params?.page,
         limit: params?.limit,
       },
     });
+  },
+
+  async renameSession(
+    sessionId: string,
+    title: string,
+  ): Promise<AdminAiChatSessionSummary> {
+    const res = await api.patch(AI_ADMIN_SESSION_BY_ID_PATH, {
+      params: { sessionId },
+      body: { title },
+    });
+    return res.data;
   },
 
   async archiveSession(sessionId: string): Promise<void> {

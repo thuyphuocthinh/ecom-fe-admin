@@ -1,5 +1,5 @@
 import { Icon } from "@/components/common/Icon";
-import { Button, Image, Tooltip } from "@/components/ui";
+import { Button, ImageAttachmentList, Tooltip } from "@/components/ui";
 import type { OpsDomain } from "../constants/ai-assistant.constants";
 import { useSmoothStreamedText } from "../hooks/useSmoothStreamedText";
 import type { AiChatMessage, AiPendingApproval } from "../types/ai-chat.types";
@@ -45,17 +45,13 @@ export function AiMessageBubble({
       <div className="flex justify-end">
         <div className="max-w-[85%] rounded-lg px-3 py-2 bg-[var(--accent)] text-white text-[13px] leading-relaxed whitespace-pre-line space-y-2">
           {message.images && message.images.length > 0 && (
-            <div className="flex flex-wrap gap-1.5">
-              {message.images.map((url) => (
-                <Image
-                  key={url}
-                  src={url}
-                  alt="Ảnh đính kèm"
-                  className="size-14 rounded-md object-cover border border-white/25"
-                  shimmer={false}
-                />
-              ))}
-            </div>
+            <ImageAttachmentList
+              urls={message.images}
+              size="md"
+              alt="Ảnh đính kèm"
+              className="gap-1.5"
+              imageClassName="border-white/25"
+            />
           )}
           <div>{message.content}</div>
         </div>

@@ -451,6 +451,8 @@ export function createApiClient(config: ApiClientConfig = {}) {
       openSseStream("POST", path, options),
     stream: (path: string, options: StreamCallOptions) =>
       openSseStream("GET", path, options),
+    /** Renews the current access token using the shared single-flight refresh flow. */
+    refreshSession: renewOnce,
     /** Every failed call of every app comes here (one listener, usually the shell's toast). Returns a function that stops listening. */
     onError,
   };

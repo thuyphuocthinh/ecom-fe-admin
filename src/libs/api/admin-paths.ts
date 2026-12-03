@@ -1128,6 +1128,7 @@ export interface AdminPaths {
       parameters: {
         query?: {
           domain?: string;
+          q?: string;
           page?: number;
           limit?: number;
         };
@@ -1144,11 +1145,52 @@ export interface AdminPaths {
 
   "/api/v1/admin/ai/sessions/{sessionId}": {
     parameters: { path: { sessionId: string } };
+    patch: {
+      parameters: { path: { sessionId: string } };
+      requestBody: {
+        content: {
+          "application/json": { title: string };
+        };
+      };
+      responses: {
+        200: {
+          content: {
+            "application/json": AdminAiChatSessionSummary;
+          };
+        };
+      };
+    };
     delete: {
       parameters: { path: { sessionId: string } };
       responses: {
         204: {
           content?: never;
+        };
+      };
+    };
+  };
+
+  "/api/v1/uploads/images": {
+    post: {
+      parameters: {
+        query?: {
+          folder?: "ai-chat" | "support-tickets";
+        };
+      };
+      requestBody: {
+        content: {
+          "multipart/form-data": FormData;
+        };
+      };
+      responses: {
+        201: {
+          content: {
+            "application/json": {
+              url: string;
+              mimeType: string;
+              sizeBytes: number;
+            };
+          };
         };
       };
     };

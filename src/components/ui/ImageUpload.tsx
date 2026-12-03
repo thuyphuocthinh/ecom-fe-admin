@@ -1,7 +1,13 @@
 import { useState, useRef, type DragEvent, type ChangeEvent } from "react";
 import { Button } from "./Button";
 import { Image } from "./Image";
+import { ImageViewer } from "./ImageViewer";
 import { Icon } from "@/components/common/Icon";
+import {
+  DEFAULT_IMAGE_MAX_BYTES,
+  IMAGE_UPLOAD_ACCEPT,
+  validateImageFile,
+} from "@/hooks/useImageUpload";
 import { productService } from "@/features/products/services/product.service";
 
 export interface ImageUploadProps {
@@ -18,7 +24,7 @@ export interface ImageUploadProps {
   aspectRatio?: "square" | "video" | "auto";
 }
 
-const DEFAULT_MAX_BYTES = 5 * 1024 * 1024; // 5 MB
+const DEFAULT_MAX_BYTES = DEFAULT_IMAGE_MAX_BYTES;
 
 export function ImageUpload({
   value,
@@ -35,23 +41,18 @@ export function ImageUpload({
 }: ImageUploadProps) {
   const [isDragging, setIsDragging] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
+  const [isViewerOpen, setIsViewerOpen] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleFileProcess = async (file: File) => {
     setErrorMessage(null);
 
-    // 1. Kiểm tra định dạng client-side
-    const validTypes = ["image/jpeg", "image/png", "image/webp"];
-    if (!validTypes.includes(file.type)) {
-      setErrorMessage("Định dạng ảnh không hợp lệ (chỉ chấp nhận JPG, PNG, WebP)");
-      return;
-    }
-
-    // 2. Kiểm tra dung lượng
-    if (file.size > maxSizeBytes) {
-      const maxMb = (maxSizeBytes / (1024 * 1024)).toFixed(0);
-      setErrorMessage(`Dung lượng ảnh vượt quá giới hạn ${maxMb}MB`);
+    const validationError = validateImageFile(file, {
+      maxBytes: maxSizeBytes,
+    });
+    if (validationError) {
+      setErrorMessage(validationError);
       return;
     }
 
@@ -165,7 +166,7 @@ export function ImageUpload({
       <input
         ref={fileInputRef}
         type="file"
-        accept="image/jpeg,image/png,image/webp"
+        accept={IMAGE_UPLOAD_ACCEPT}
         className="hidden"
         onChange={onFileInputChange}
         disabled={disabled || isUploading}
@@ -190,7 +191,16 @@ export function ImageUpload({
             />
 
             {/* Overlay actions khi hover */}
-            <div className="absolute inset-0 bg-slate-900/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2 p-2">
+            <div className="absolute inset-0 bg-slate-900/40 opacity-0 group-hover:opacity-100 transition-opacity flex flex-wrap items-center justify-center gap-2 p-2">
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={() => setIsViewerOpen(true)}
+              >
+                <Icon name="image" size={14} />
+                Xem
+              </Button>
               <Button
                 type="button"
                 variant="secondary"
@@ -213,6 +223,13 @@ export function ImageUpload({
               </Button>
             </div>
           </div>
+          <ImageViewer
+            images={[{ src: value, alt: label || "Ảnh đã tải lên" }]}
+            open={isViewerOpen}
+            index={0}
+            onIndexChange={() => {}}
+            onClose={() => setIsViewerOpen(false)}
+          />
         </div>
       ) : (
         // STATE 2: CHƯA CÓ ẢNH (DROPZONE)

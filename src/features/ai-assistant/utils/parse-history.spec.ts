@@ -35,4 +35,44 @@ describe("parseHistoryMessages (admin)", () => {
       },
     ]);
   });
+
+  it("hydrates Ops resultCards and pendingApproval from history metadata and root payload", () => {
+    const messages = parseHistoryMessages(
+      {
+        pendingApproval: {
+          messageId: "t-2",
+          toolName: "admin_cancel_order",
+          summary: "Xác nhận hủy đơn #ORD-1",
+        },
+        turns: [
+          {
+            id: "t-2",
+            role: "assistant",
+            text: "Đã thống kê đơn hàng.",
+            metadata: {
+              toolCalls: [
+                {
+                  tool: "admin_order_counts",
+                  result: { OPEN: 4, CONFIRMED: 2 },
+                },
+              ],
+            },
+          },
+        ],
+      },
+      "admin-sess-1",
+    );
+
+    expect(messages).toHaveLength(1);
+    expect(messages[0].resultCards?.orderCounts).toEqual([
+      { status: "OPEN", count: 4 },
+      { status: "CONFIRMED", count: 2 },
+    ]);
+    expect(messages[0].approval).toMatchObject({
+      sessionId: "admin-sess-1",
+      messageId: "t-2",
+      toolName: "admin_cancel_order",
+      status: "pending",
+    });
+  });
 });
