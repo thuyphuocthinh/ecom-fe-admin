@@ -46,13 +46,13 @@ const sampleTicket = {
   updatedAt: "2026-12-01T10:00:00Z",
 };
 
-function renderPage() {
+function renderPage(initialEntries: string[] = ["/support"]) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
   return render(
     <QueryClientProvider client={queryClient}>
-      <MemoryRouter>
+      <MemoryRouter initialEntries={initialEntries}>
         <SupportTicketsPage />
       </MemoryRouter>
     </QueryClientProvider>,
@@ -117,11 +117,21 @@ describe("SupportTicketsPage (Admin)", () => {
       await screen.findByText("Tóm tắt hội thoại bàn giao từ AI"),
     ).toBeInTheDocument();
     expect(screen.getByText("Đơn bị thiếu 1 áo size M.")).toBeInTheDocument();
+    const scrollBox = screen.getByRole("log", { name: "Lịch sử trao đổi" });
+    expect(scrollBox.className).toContain("overflow-y-auto");
+    expect(scrollBox.className).toContain("max-h-");
 
     fireEvent.click(screen.getByRole("button", { name: "Nhận xử lý" }));
 
     await waitFor(() => {
       expect(supportService.claimTicket).toHaveBeenCalledWith("tkt_1");
     });
+  });
+
+  it("auto-opens SupportTicketDrawer when ?ticketId= deep-link is present", async () => {
+    renderPage(["/support?ticketId=tkt_1"]);
+
+    expect(await screen.findByText("Đơn bị thiếu 1 áo size M.")).toBeInTheDocument();
+    expect(supportService.getDetail).toHaveBeenCalledWith("tkt_1");
   });
 });

@@ -184,4 +184,39 @@ describe("Sidebar Component", () => {
 
     vi.useRealTimers();
   });
+
+  it("hides large badge text from collapsed icon dot and displays count inside hover tooltip", async () => {
+    vi.spyOn(productService, "getProductCounts").mockResolvedValue({
+      "": 3007,
+      PUBLISHED: 2856,
+      DRAFT: 151,
+      ARCHIVED: 0,
+    });
+    localStorage.setItem("ecom_admin_collapsed", "true");
+
+    render(
+      <AdminUIProvider>
+        <MemoryRouter>
+          <Sidebar />
+        </MemoryRouter>
+      </AdminUIProvider>,
+    );
+
+    const productsLink = await screen.findByLabelText("Sản phẩm & SKU (3007)");
+    expect(productsLink).toBeInTheDocument();
+    // Numeric text must not render directly inside the collapsed 8px dot over the icon
+    expect(screen.queryByText("3007")).not.toBeInTheDocument();
+
+    vi.useFakeTimers();
+    act(() => {
+      fireEvent.mouseEnter(productsLink);
+      vi.advanceTimersByTime(100);
+    });
+
+    const tooltip = screen.getByRole("tooltip");
+    expect(tooltip).toHaveTextContent("Sản phẩm & SKU");
+    expect(tooltip).toHaveTextContent("3007");
+
+    vi.useRealTimers();
+  });
 });

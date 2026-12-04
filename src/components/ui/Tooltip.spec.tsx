@@ -92,4 +92,53 @@ describe("Tooltip Component", () => {
 
     vi.useRealTimers();
   });
+
+  it("clamps coordinates inside viewport bounds when trigger sits near an edge", () => {
+    vi.useFakeTimers();
+    const originalInnerHeight = window.innerHeight;
+    Object.defineProperty(window, "innerHeight", {
+      configurable: true,
+      writable: true,
+      value: 600,
+    });
+    const rectSpy = vi
+      .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+      .mockReturnValue({
+        left: 0,
+        right: 64,
+        top: 590,
+        bottom: 620,
+        width: 64,
+        height: 30,
+        x: 0,
+        y: 590,
+        toJSON: () => ({}),
+      } as DOMRect);
+
+    try {
+      render(
+        <Tooltip content="Sản phẩm & SKU" side="right" delay={50}>
+          <button type="button">Bottom Item</button>
+        </Tooltip>,
+      );
+
+      act(() => {
+        fireEvent.mouseEnter(screen.getByRole("button", { name: "Bottom Item" }));
+        vi.advanceTimersByTime(60);
+      });
+
+      const tooltip = screen.getByRole("tooltip");
+      // 605 would overflow innerHeight=600, clamped to innerHeight - 16 = 584
+      expect(tooltip.style.top).toBe("584px");
+      expect(tooltip.style.left).toBe("74px");
+    } finally {
+      rectSpy.mockRestore();
+      Object.defineProperty(window, "innerHeight", {
+        configurable: true,
+        writable: true,
+        value: originalInnerHeight,
+      });
+      vi.useRealTimers();
+    }
+  });
 });

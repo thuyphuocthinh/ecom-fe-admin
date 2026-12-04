@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -66,10 +66,19 @@ export function SupportTicketDrawer({
   canWrite,
   onClose,
 }: SupportTicketDrawerProps) {
-  const { data: ticket, isLoading } = useSupportTicketDetailQuery(ticketId);
+  const { data: ticket, isLoading, isError, refetch } =
+    useSupportTicketDetailQuery(ticketId);
   const { claimTicket, replyTicket, updateTicket } = useSupportMutations();
   const [isInternal, setIsInternal] = useState(false);
   const [attachments, setAttachments] = useState<string[]>([]);
+  const messagesContainerRef = useRef<HTMLDivElement>(null);
+  const messageCount = ticket?.messages.length ?? 0;
+
+  useEffect(() => {
+    const el = messagesContainerRef.current;
+    if (!el || messageCount === 0) return;
+    el.scrollTop = el.scrollHeight;
+  }, [ticket?.id, messageCount]);
 
   const { data: staffPage } = useStaffQuery(
     { status: "ACTIVE", limit: 100 },
@@ -230,11 +239,34 @@ export function SupportTicketDrawer({
         ) : undefined
       }
     >
-      {isLoading || !ticket ? (
+      {isLoading && (
         <div className="py-12 text-center text-xs text-[var(--muted)]">
           Đang tải chi tiết phiếu hỗ trợ…
         </div>
-      ) : (
+      )}
+
+      {!isLoading && (isError || !ticket) && (
+        <div className="py-12 text-center space-y-3">
+          <p className="text-xs text-[var(--muted)]">
+            Không tìm thấy phiếu hỗ trợ hoặc đã có lỗi xảy ra.
+          </p>
+          <div className="flex items-center justify-center gap-2">
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              onClick={() => void refetch()}
+            >
+              Thử lại
+            </Button>
+            <Button type="button" size="sm" variant="ghost" onClick={onClose}>
+              Đóng
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {!isLoading && !isError && ticket && (
         <div className="space-y-4 text-xs">
           {/* Thông tin phiếu & Trạng thái / Ưu tiên / Người phụ trách */}
           <div className="rounded-lg border border-[var(--line)] bg-[var(--bg)] p-3.5 space-y-3">
@@ -365,7 +397,13 @@ export function SupportTicketDrawer({
               Lịch sử trao đổi ({ticket.messages.length})
             </div>
 
-            <div className="space-y-3.5">
+            <div
+              ref={messagesContainerRef}
+              role="log"
+              aria-label="Lịch sử trao đổi"
+              tabIndex={0}
+              className="max-h-[min(420px,46dvh)] overflow-y-auto overscroll-contain rounded-lg border border-[var(--line)] bg-[var(--subtle)]/25 p-3 space-y-3.5"
+            >
               {ticket.messages.map((msg) => {
                 if (msg.isInternal) {
                   return (
@@ -380,7 +418,7 @@ export function SupportTicketDrawer({
                         </span>
                         <Badge tone="warn">Nội bộ</Badge>
                       </div>
-                      <div className="max-w-[84%] rounded-2xl rounded-tr-xs bg-[var(--warn-bg)] border border-[var(--warn)]/35 text-[var(--fg)] px-3.5 py-2.5 text-[13px] leading-relaxed whitespace-pre-wrap">
+                      <div className="max-w-[84%] rounded-2xl rounded-tr-xs bg-[var(--warn-bg)] border border-[var(--warn)]/35 text-[var(--fg)] px-3.5 py-2.5 text-[13px] leading-relaxed whitespace-pre-wrap break-words">
                         {msg.body}
                         <ImageAttachmentList
                           urls={msg.attachments}
@@ -407,7 +445,7 @@ export function SupportTicketDrawer({
                           CSKH
                         </span>
                       </div>
-                      <div className="max-w-[84%] rounded-2xl rounded-tr-xs bg-[var(--accent)] text-white px-3.5 py-2.5 text-[13px] leading-relaxed shadow-xs whitespace-pre-wrap">
+                      <div className="max-w-[84%] rounded-2xl rounded-tr-xs bg-[var(--accent)] text-white px-3.5 py-2.5 text-[13px] leading-relaxed shadow-xs whitespace-pre-wrap break-words">
                         {msg.body}
                         <ImageAttachmentList
                           urls={msg.attachments}
@@ -432,7 +470,7 @@ export function SupportTicketDrawer({
                           {formatDateTime(msg.createdAt)}
                         </span>
                       </div>
-                      <div className="rounded-2xl rounded-tl-xs bg-[var(--bg)] border border-[var(--line)] px-3.5 py-2.5 text-[13px] text-[var(--fg)] leading-relaxed whitespace-pre-wrap">
+                      <div className="rounded-2xl rounded-tl-xs bg-[var(--bg)] border border-[var(--line)] px-3.5 py-2.5 text-[13px] text-[var(--fg)] leading-relaxed whitespace-pre-wrap break-words">
                         {msg.body}
                         <ImageAttachmentList
                           urls={msg.attachments}

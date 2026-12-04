@@ -70,6 +70,17 @@ export function Tooltip({
   const calculateCoords = () => {
     if (!triggerRef.current) return;
     const rect = triggerRef.current.getBoundingClientRect();
+    const hasMeasuredBox = rect.width > 0 || rect.height > 0;
+    const edgePadding = 16;
+
+    const clampY = (val: number) =>
+      hasMeasuredBox && typeof window !== "undefined"
+        ? Math.min(window.innerHeight - edgePadding, Math.max(edgePadding, val))
+        : val;
+    const clampX = (val: number) =>
+      hasMeasuredBox && typeof window !== "undefined"
+        ? Math.min(window.innerWidth - edgePadding, Math.max(edgePadding, val))
+        : val;
 
     let x = 0;
     let y = 0;
@@ -78,21 +89,21 @@ export function Tooltip({
     switch (side) {
       case "right":
         x = rect.right + offset;
-        y = rect.top + rect.height / 2;
+        y = clampY(rect.top + rect.height / 2);
         transform = "translateY(-50%)";
         break;
       case "left":
         x = rect.left - offset;
-        y = rect.top + rect.height / 2;
+        y = clampY(rect.top + rect.height / 2);
         transform = "translate(-100%, -50%)";
         break;
       case "top":
-        x = rect.left + rect.width / 2;
+        x = clampX(rect.left + rect.width / 2);
         y = rect.top - offset;
         transform = "translate(-50%, -100%)";
         break;
       case "bottom":
-        x = rect.left + rect.width / 2;
+        x = clampX(rect.left + rect.width / 2);
         y = rect.bottom + offset;
         transform = "translate(-50%, 0)";
         break;
@@ -159,7 +170,9 @@ export function Tooltip({
   const trigger = cloneElement(children, {
     ref: (node: HTMLElement | null) => {
       triggerRef.current = node;
-      const childRef = (children as ReactElement & { ref?: React.Ref<HTMLElement> }).ref;
+      const childRef =
+        childProps.ref ??
+        (children as ReactElement & { ref?: React.Ref<HTMLElement> }).ref;
       if (typeof childRef === "function") {
         childRef(node);
       } else if (childRef && "current" in childRef) {
@@ -200,7 +213,7 @@ export function Tooltip({
               transform: coords.transform,
             }}
             className={cx(
-              "z-[9999] pointer-events-none px-2.5 py-1 text-xs font-medium text-[var(--fg)] bg-[var(--surface)] border border-[var(--line-strong)] rounded-lg shadow-xl whitespace-nowrap animate-in fade-in zoom-in-95 duration-100",
+              "z-[9999] pointer-events-none px-2.5 py-1 text-xs font-medium text-[var(--fg)] bg-[var(--surface)] border border-[var(--line-strong)] rounded-lg shadow-xl w-max max-w-[min(320px,calc(100vw-24px))] whitespace-normal break-words animate-in fade-in zoom-in-95 duration-100",
               className
             )}
           >

@@ -306,7 +306,7 @@ export function Sidebar() {
                           badgeOf(item) !== undefined ? (
                             <span className="flex items-center gap-1.5">
                               <span>{item.name}</span>
-                              <span className="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-[var(--subtle)] text-[var(--muted)]">
+                              <span className="tabular-nums px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-[var(--subtle)] text-[var(--muted)]">
                                 {badgeOf(item)}
                               </span>
                             </span>
@@ -320,6 +320,13 @@ export function Sidebar() {
                         <NavLink
                           to={item.to}
                           end={item.to === "/"}
+                          aria-label={
+                            isCollapsed
+                              ? badgeOf(item) !== undefined
+                                ? `${item.name} (${badgeOf(item)})`
+                                : item.name
+                              : undefined
+                          }
                           className={({ isActive }) =>
                             `flex-1 flex items-center gap-2.5 h-8.5 px-2.5 rounded-lg text-xs font-medium transition-colors relative select-none ${
                               isActive || isParentActive
@@ -333,22 +340,28 @@ export function Sidebar() {
                             <span className="flex-1 truncate">{item.name}</span>
                           )}
 
-                          {/* Badge */}
-                          {badgeOf(item) !== undefined && (
-                            <span
-                              className={`text-[10px] font-bold px-1.5 py-0.2 rounded-full shrink-0 ${
-                                item.badgeTone === "warn"
-                                  ? "bg-[var(--warn-bg)] text-[var(--warn)]"
-                                  : "bg-[var(--subtle)] text-[var(--muted)]"
-                              } ${
-                                isCollapsed
-                                  ? "absolute top-1 right-2 w-2 h-2 p-0 rounded-full bg-[var(--warn)] font-mono text-[0px]"
-                                  : ""
-                              }`}
-                            >
-                              {badgeOf(item)}
-                            </span>
-                          )}
+                          {/* Badge: indicator dot only when collapsed so large counts never spill onto the icon */}
+                          {badgeOf(item) !== undefined &&
+                            (isCollapsed ? (
+                              <span
+                                aria-hidden="true"
+                                className={`absolute top-1.5 right-2.5 w-2 h-2 rounded-full ring-2 ring-[var(--surface)] ${
+                                  item.badgeTone === "warn"
+                                    ? "bg-[var(--warn)]"
+                                    : "bg-[var(--accent)]"
+                                }`}
+                              />
+                            ) : (
+                              <span
+                                className={`tabular-nums text-[10px] font-bold px-1.5 py-0.5 rounded-full shrink-0 ${
+                                  item.badgeTone === "warn"
+                                    ? "bg-[var(--warn-bg)] text-[var(--warn)]"
+                                    : "bg-[var(--subtle)] text-[var(--muted)]"
+                                }`}
+                              >
+                                {badgeOf(item)}
+                              </span>
+                            ))}
                         </NavLink>
                       </Tooltip>
 
