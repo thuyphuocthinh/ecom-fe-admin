@@ -108,4 +108,17 @@ describe("Header Component with Admin Auth Profile", () => {
     expect(mockLogout).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole("menu")).not.toBeInTheDocument();
   });
+
+  it("renders interactive NotificationBell without requiring SocketProvider", async () => {
+    const user = userEvent.setup();
+    renderHeader();
+
+    const bellButton = screen.getByRole("button", { name: /thông báo/i });
+    expect(bellButton).toBeInTheDocument();
+
+    await user.click(bellButton);
+    expect(
+      screen.getByRole("dialog", { name: "Hộp thông báo quản trị" }),
+    ).toBeInTheDocument();
+  });
 });

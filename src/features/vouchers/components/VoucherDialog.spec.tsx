@@ -69,4 +69,40 @@ describe("VoucherDialog", () => {
     ).toBeInTheDocument();
     expect(onSubmit).not.toHaveBeenCalled();
   });
+
+  it("shows notifyCustomers checkbox only in create mode and forwards checked state", async () => {
+    const user = userEvent.setup();
+    const onSubmitCreate = open(null);
+
+    const codeInput = screen.getByLabelText(/Mã voucher/i);
+    await user.clear(codeInput);
+    await user.type(codeInput, "FLASH20");
+    await user.type(screen.getByLabelText(/Tên chiến dịch/i), "Flash Sale Cuối Tuần");
+    const discountInput = screen.getByLabelText(/^Mức giảm\s*\*/i);
+    await user.clear(discountInput);
+    await user.type(discountInput, "20");
+
+    const notifyCheckbox = screen.getByRole("checkbox", {
+      name: /Gửi thông báo ngay tới toàn bộ khách hàng/i,
+    });
+    expect(notifyCheckbox).not.toBeChecked();
+    await user.click(notifyCheckbox);
+    expect(notifyCheckbox).toBeChecked();
+
+    await user.click(screen.getByRole("button", { name: "Tạo voucher" }));
+    await waitFor(() => expect(onSubmitCreate).toHaveBeenCalledTimes(1));
+    expect(onSubmitCreate.mock.calls[0][0]).toMatchObject({
+      code: "FLASH20",
+      notifyCustomers: true,
+    });
+  });
+
+  it("hides notifyCustomers checkbox in edit mode", () => {
+    open(VOUCHER);
+    expect(
+      screen.queryByRole("checkbox", {
+        name: /Gửi thông báo ngay tới toàn bộ khách hàng/i,
+      }),
+    ).toBeNull();
+  });
 });

@@ -6,6 +6,7 @@ import { useAdminUI } from "@/context/AdminUIContext";
 import { useCommandPalette } from "@/context/CommandPaletteContext";
 import { useAuth } from "@/features/auth/context/AuthContext";
 import { ChangePasswordDialog } from "@/features/auth";
+import { NotificationBell } from "@/features/notifications";
 import { Breadcrumbs } from "./Breadcrumbs";
 
 export function Header() {
@@ -97,14 +98,7 @@ export function Header() {
         </button>
 
         {/* Notifications */}
-        <button
-          type="button"
-          className="relative inline-flex items-center justify-center w-8 h-8 rounded-md text-[var(--muted)] hover:bg-[var(--subtle)] hover:text-[var(--fg)] cursor-pointer transition-colors"
-          aria-label="Thông báo"
-        >
-          <Icon name="bell" className="w-4 h-4" />
-          <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[var(--bad)] ring-2 ring-[var(--surface)]" />
-        </button>
+        <NotificationBell />
 
         {/* Theme Toggle */}
         <button

@@ -18,9 +18,11 @@ import type { Voucher } from "../types/voucher.types";
 export interface VouchersTableProps {
   vouchers: Voucher[];
   isLoading?: boolean;
+  isNotifying?: boolean;
   onEditVoucher: (voucher: Voucher) => void;
   onToggleStatus: (voucher: Voucher) => void;
   onDeleteVoucher: (voucher: Voucher) => void;
+  onNotifyVoucher?: (voucher: Voucher) => Promise<void> | void;
   /** Rows of all pages that match: the backend counts them */
   total: number;
   page: number;
@@ -32,9 +34,11 @@ export interface VouchersTableProps {
 export function VouchersTable({
   vouchers,
   isLoading,
+  isNotifying = false,
   onEditVoucher,
   onToggleStatus,
   onDeleteVoucher,
+  onNotifyVoucher,
   total,
   page,
   limit,
@@ -46,6 +50,7 @@ export function VouchersTable({
   const canDelete = hasPermission(PERMISSIONS.vouchers.delete);
 
   const [voucherToDelete, setVoucherToDelete] = useState<Voucher | null>(null);
+  const [voucherToNotify, setVoucherToNotify] = useState<Voucher | null>(null);
 
   const handleCopyCode = async (code: string) => {
     try {
@@ -64,6 +69,13 @@ export function VouchersTable({
     if (voucherToDelete) {
       onDeleteVoucher(voucherToDelete);
       setVoucherToDelete(null);
+    }
+  };
+
+  const handleConfirmNotify = async () => {
+    if (voucherToNotify && onNotifyVoucher) {
+      await onNotifyVoucher(voucherToNotify);
+      setVoucherToNotify(null);
     }
   };
 
@@ -157,6 +169,24 @@ export function VouchersTable({
                 icon: <Icon name="download" size={13} className="text-[var(--muted)]" />,
                 onClick: () => handleCopyCode(v.code),
               },
+              ...(canUpdate &&
+              onNotifyVoucher &&
+              (v.status === "ACTIVE" || v.status === "UPCOMING")
+                ? [
+                    {
+                      key: "notify",
+                      label: "Gửi thông báo tới khách",
+                      icon: (
+                        <Icon
+                          name="bell"
+                          size={13}
+                          className="text-[var(--accent-text)]"
+                        />
+                      ),
+                      onClick: () => setVoucherToNotify(v),
+                    },
+                  ]
+                : []),
               ...(canUpdate
                 ? [
                     {
@@ -318,6 +348,31 @@ export function VouchersTable({
                 {voucherToDelete.code}
               </strong>{" "}
               ({voucherToDelete.name})? Toàn bộ thiết lập và quyền sử dụng mã này sẽ bị hủy bỏ vĩnh viễn.
+            </>
+          ) : undefined
+        }
+      />
+
+      {/* Broadcast Notification Confirmation Dialog */}
+      <ConfirmDialog
+        isOpen={Boolean(voucherToNotify)}
+        onClose={() => {
+          if (!isNotifying) setVoucherToNotify(null);
+        }}
+        onConfirm={handleConfirmNotify}
+        isLoading={isNotifying}
+        variant="info"
+        icon="bell"
+        title="Gửi thông báo voucher tới khách hàng?"
+        confirmText="Gửi thông báo"
+        description={
+          voucherToNotify ? (
+            <>
+              Bạn muốn gửi thông báo về mã{" "}
+              <strong className="font-mono text-[var(--accent)]">
+                {voucherToNotify.code}
+              </strong>{" "}
+              ({voucherToNotify.name}) tới tất cả khách hàng đang hoạt động?
             </>
           ) : undefined
         }

@@ -34,6 +34,7 @@ export const voucherFormSchema = z
     usagePerUser: number("Vui lòng nhập lượt dùng mỗi khách."),
     startDate: z.string().min(1, "Vui lòng chọn ngày bắt đầu."),
     endDate: z.string().min(1, "Vui lòng chọn ngày kết thúc."),
+    notifyCustomers: z.boolean().optional(),
   })
   .superRefine((data, ctx) => {
     const issue = (path: keyof typeof data, message: string) =>

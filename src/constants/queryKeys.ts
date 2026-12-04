@@ -95,4 +95,11 @@ export const queryKeys = {
     sessions: (filters?: unknown) =>
       [...queryKeys.ai.sessionLists(), (filters ?? {}) as object] as const,
   },
+  notifications: {
+    all: ["admin", "notifications"] as const,
+    lists: () => [...queryKeys.notifications.all, "list"] as const,
+    list: (filters: { category?: string; unreadOnly?: boolean } = {}) =>
+      [...queryKeys.notifications.lists(), filters] as const,
+    unreadCount: () => [...queryKeys.notifications.all, "unread-count"] as const,
+  },
 } as const;

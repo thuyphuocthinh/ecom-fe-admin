@@ -93,7 +93,7 @@ describe("VouchersPage Integration", () => {
       permissions: [],
     });
 
-    vouchers = [...INITIAL_MOCK_VOUCHERS];
+    vouchers = INITIAL_MOCK_VOUCHERS.map((v) => ({ ...v }));
 
     vi.spyOn(voucherService, "getVouchers").mockImplementation(async (params) => {
       let filtered = [...vouchers];
@@ -360,5 +360,60 @@ describe("VouchersPage Integration", () => {
     });
 
     expect(screen.queryByRole("button", { name: /Tạo voucher mới/i })).not.toBeInTheDocument();
+  });
+
+  it("auto-opens edit dialog from ?voucherId= deep-link via getVoucherById when absent from current page", async () => {
+    vi.spyOn(voucherService, "getVoucherById").mockResolvedValue({
+      ...INITIAL_MOCK_VOUCHERS[0],
+      id: "vouch-999",
+      code: "VIP999",
+      name: "Ưu đãi VIP riêng",
+    });
+
+    renderWithProviders(["/vouchers?voucherId=vouch-999"]);
+
+    expect(
+      await screen.findByRole("heading", { name: /Chỉnh sửa voucher/i }),
+    ).toBeInTheDocument();
+    expect(screen.getByDisplayValue("VIP999")).toBeInTheDocument();
+    expect(voucherService.getVoucherById).toHaveBeenCalledWith("vouch-999");
+  });
+
+  it("broadcasts active voucher via ConfirmDialog and hides notify action for DISABLED vouchers", async () => {
+    const user = userEvent.setup();
+    const notifySpy = vi
+      .spyOn(voucherService, "notifyVoucher")
+      .mockResolvedValue({
+        voucherId: "vouch-001",
+        code: "SUMMER2026",
+        queued: true,
+      });
+
+    renderWithProviders();
+
+    await waitFor(() => {
+      expect(screen.getByText("SUMMER2026")).toBeInTheDocument();
+    });
+
+    // ACTIVE voucher offers notify action and opens ConfirmDialog
+    await user.click(screen.getByLabelText("Thao tác cho voucher SUMMER2026"));
+    await user.click(
+      screen.getByRole("button", { name: /Gửi thông báo tới khách/i }),
+    );
+
+    expect(
+      screen.getByRole("heading", {
+        name: "Gửi thông báo voucher tới khách hàng?",
+      }),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Gửi thông báo" }));
+    await waitFor(() => expect(notifySpy).toHaveBeenCalledWith("vouch-001"));
+
+    // DISABLED voucher does not offer notify action
+    await user.click(screen.getByLabelText("Thao tác cho voucher OFFLINE_PROMO"));
+    expect(
+      screen.queryByRole("button", { name: /Gửi thông báo tới khách/i }),
+    ).not.toBeInTheDocument();
   });
 });

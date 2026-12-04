@@ -1,4 +1,4 @@
-import { useState, useEffect, lazy, Suspense } from "react";
+import { useEffect, lazy, Suspense } from "react";
 import {
   OrdersFilterBar,
   OrdersTable,
@@ -9,6 +9,7 @@ import {
 
 import { usePagination } from "@/hooks/usePagination";
 import { useUrlFilters } from "@/hooks/useUrlFilters";
+import { useUrlSelection } from "@/hooks/useUrlSelection";
 
 const OrderDrawer = lazy(() =>
   import("@/features/orders/components/OrderDrawer").then((m) => ({
@@ -29,8 +30,8 @@ export function OrdersPage() {
     },
   });
 
-  // Drawer state
-  const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
+  // Drawer state synced with ?orderId= deep-link
+  const [selectedOrderId, setSelectedOrderId] = useUrlSelection("orderId");
 
   // Queries
   const pagination = usePagination(

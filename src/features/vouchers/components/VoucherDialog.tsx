@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { useForm, useWatch, type Control } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Button, Input, Select } from "@/components/ui";
+import { Button, Checkbox, Input, Select } from "@/components/ui";
 import { Icon } from "@/components/common/Icon";
 import { formatCurrency } from "@/utils/format";
 import {
@@ -126,6 +126,7 @@ export function VoucherDialog({
     usagePerUser: 1,
     startDate: today(),
     endDate: isoToDay(new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString()),
+    notifyCustomers: false,
   };
 
   const {
@@ -427,6 +428,16 @@ export function VoucherDialog({
                     />
                   </div>
                 </div>
+
+                {!isEditMode && (
+                  <div className="pt-1">
+                    <Checkbox
+                      id="voucher-notify-customers"
+                      label="Gửi thông báo ngay tới toàn bộ khách hàng"
+                      {...register("notifyCustomers")}
+                    />
+                  </div>
+                )}
               </div>
 
               {/* Right Column: Live Voucher Preview Card (5 cols) */}

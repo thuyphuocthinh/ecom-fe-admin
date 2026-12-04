@@ -3,6 +3,7 @@ import { PERMISSIONS } from "@/constants/permissions";
 import { usePermission } from "@/hooks/usePermission";
 import { usePagination } from "@/hooks/usePagination";
 import { useUrlFilters } from "@/hooks/useUrlFilters";
+import { useUrlSelection } from "@/hooks/useUrlSelection";
 import { StatusTabs } from "@/components/ui";
 import {
   VoucherKpiCards,
@@ -12,6 +13,7 @@ import {
   useVouchersQuery,
   useVoucherKpisQuery,
   useVoucherCountsQuery,
+  useVoucherDetailQuery,
   useVoucherMutations,
   type Voucher,
   type VoucherFormValues,
@@ -37,9 +39,9 @@ export function VouchersPage() {
     defaultValues: { status: "", discountType: "", q: "" },
   });
 
-  // Dialog State
-  const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const [selectedVoucher, setSelectedVoucher] = useState<Voucher | null>(null);
+  // Dialog State (create modal or ?voucherId= deep-link edit)
+  const [voucherIdFromUrl, setVoucherIdParam] = useUrlSelection("voucherId");
+  const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
 
   // Queries
   const pagination = usePagination(
@@ -58,6 +60,22 @@ export function VouchersPage() {
   }, [pagination.fit, vouchersPage?.totalPages]);
 
   const vouchers = vouchersPage?.items ?? [];
+  const matchedVoucher = voucherIdFromUrl
+    ? vouchers.find((v) => v.id === voucherIdFromUrl) ?? null
+    : null;
+
+  const { data: fetchedVoucher, isError: isVoucherDetailError } =
+    useVoucherDetailQuery(voucherIdFromUrl, {
+      enabled: Boolean(voucherIdFromUrl) && !matchedVoucher,
+    });
+  const selectedVoucher = matchedVoucher ?? fetchedVoucher ?? null;
+  const isDialogOpen = isCreateDialogOpen || Boolean(voucherIdFromUrl && selectedVoucher);
+
+  useEffect(() => {
+    if (voucherIdFromUrl && !matchedVoucher && isVoucherDetailError) {
+      setVoucherIdParam(null);
+    }
+  }, [voucherIdFromUrl, matchedVoucher, isVoucherDetailError, setVoucherIdParam]);
 
   const {
     data: kpis = {
@@ -80,23 +98,29 @@ export function VouchersPage() {
   } = useVoucherCountsQuery();
 
   // Mutations
-  const { createVoucher, updateVoucher, toggleStatus, deleteVoucher, isPending } =
-    useVoucherMutations();
+  const {
+    createVoucher,
+    updateVoucher,
+    toggleStatus,
+    deleteVoucher,
+    notifyVoucher,
+    isPending,
+  } = useVoucherMutations();
 
   // Dialog & Actions
   const handleOpenCreateDialog = () => {
-    setSelectedVoucher(null);
-    setIsDialogOpen(true);
+    setVoucherIdParam(null);
+    setIsCreateDialogOpen(true);
   };
 
   const handleEditVoucher = (voucher: Voucher) => {
-    setSelectedVoucher(voucher);
-    setIsDialogOpen(true);
+    setIsCreateDialogOpen(false);
+    setVoucherIdParam(voucher.id);
   };
 
   const handleCloseDialog = () => {
-    setIsDialogOpen(false);
-    setSelectedVoucher(null);
+    setIsCreateDialogOpen(false);
+    setVoucherIdParam(null);
   };
 
   const handleSubmitVoucher = async (formData: VoucherFormValues) => {
@@ -117,6 +141,10 @@ export function VouchersPage() {
 
   const handleDeleteVoucher = async (voucher: Voucher) => {
     await deleteVoucher.mutateAsync(voucher.id);
+  };
+
+  const handleNotifyVoucher = async (voucher: Voucher) => {
+    await notifyVoucher.mutateAsync(voucher.id);
   };
 
   return (
@@ -173,9 +201,11 @@ export function VouchersPage() {
         onPageChange={pagination.setPage}
         onLimitChange={pagination.setLimit}
         isLoading={isVouchersLoading}
+        isNotifying={notifyVoucher.isPending}
         onEditVoucher={handleEditVoucher}
         onToggleStatus={handleToggleStatus}
         onDeleteVoucher={handleDeleteVoucher}
+        onNotifyVoucher={handleNotifyVoucher}
       />
 
       {/* Create / Edit Dialog */}

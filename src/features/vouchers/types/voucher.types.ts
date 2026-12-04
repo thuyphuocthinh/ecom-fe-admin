@@ -35,6 +35,12 @@ export interface VoucherKpiSummary {
   totalDiscountAmount: number;
 }
 
+export interface NotifyVoucherResponse {
+  voucherId: string;
+  code: string;
+  queued: boolean;
+}
+
 export const DISCOUNT_TYPE_LABELS: Record<DiscountType, string> = {
   PERCENTAGE: "Giảm theo phần trăm (%)",
   FIXED_AMOUNT: "Giảm số tiền cố định (₫)",

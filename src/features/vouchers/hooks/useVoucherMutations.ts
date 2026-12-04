@@ -13,8 +13,12 @@ export function useVoucherMutations() {
 
   const createVoucher = useMutation({
     mutationFn: (data: VoucherFormValues) => voucherService.createVoucher(data),
-    onSuccess: (voucher) => {
-      toast.success(`Đã tạo thành công voucher "${voucher.code}"`);
+    onSuccess: (voucher, variables) => {
+      toast.success(
+        variables.notifyCustomers
+          ? `Đã tạo voucher "${voucher.code}" và đưa thông báo vào hàng đợi gửi tới khách hàng`
+          : `Đã tạo thành công voucher "${voucher.code}"`,
+      );
     },
     onSettled: () => {
       invalidate();
@@ -54,15 +58,26 @@ export function useVoucherMutations() {
     },
   });
 
+  const notifyVoucher = useMutation({
+    mutationFn: (id: string) => voucherService.notifyVoucher(id),
+    onSuccess: (res) => {
+      toast.success(
+        `Đã đưa thông báo voucher "${res.code}" vào hàng đợi gửi tới khách hàng`,
+      );
+    },
+  });
+
   return {
     createVoucher,
     updateVoucher,
     toggleStatus,
     deleteVoucher,
+    notifyVoucher,
     isPending:
       createVoucher.isPending ||
       updateVoucher.isPending ||
       toggleStatus.isPending ||
-      deleteVoucher.isPending,
+      deleteVoucher.isPending ||
+      notifyVoucher.isPending,
   };
 }

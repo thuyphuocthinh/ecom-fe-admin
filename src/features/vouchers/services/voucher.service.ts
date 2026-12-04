@@ -1,5 +1,11 @@
-import { api, toPagedList, type PagedList } from "@/libs/api";
+import {
+  api,
+  createIdempotencyKey,
+  toPagedList,
+  type PagedList,
+} from "@/libs/api";
 import type {
+  NotifyVoucherResponse,
   Voucher,
   VoucherFilterParams,
   VoucherKpiSummary,
@@ -89,6 +95,7 @@ export const voucherService = {
         startsAt: dayToIso(data.startDate, "start"),
         endsAt: dayToIso(data.endDate, "end"),
         active: true,
+        ...(data.notifyCustomers ? { notifyCustomers: true } : {}),
       },
     });
     return res.data;
@@ -161,5 +168,16 @@ export const voucherService = {
     await api.delete("/admin/vouchers/{id}", {
       params: { id },
     });
+  },
+
+  /**
+   * Broadcasts an active voucher notification to customers (backend enforces 5-minute cooldown).
+   */
+  async notifyVoucher(id: string): Promise<NotifyVoucherResponse> {
+    const res = await api.post("/admin/vouchers/{id}/notify", {
+      params: { id },
+      idempotencyKey: createIdempotencyKey(),
+    });
+    return res.data;
   },
 };

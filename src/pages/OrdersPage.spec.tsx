@@ -364,4 +364,19 @@ describe("OrdersPage Integration", () => {
       );
     });
   });
+
+  it("auto-opens OrderDrawer from ?orderId= deep-link and clears query param on close", async () => {
+    window.history.pushState({}, "", "/orders?orderId=ord-1002");
+    renderWithProviders();
+
+    expect(await screen.findByText("Đơn #1002")).toBeInTheDocument();
+    expect(orderService.getOrderDetail).toHaveBeenCalledWith("ord-1002");
+
+    fireEvent.click(screen.getByRole("button", { name: "Đóng ngăn kéo" }));
+
+    await waitFor(() => {
+      expect(window.location.search).toBe("");
+    });
+    window.history.pushState({}, "", "/");
+  });
 });

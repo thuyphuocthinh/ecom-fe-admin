@@ -1,4 +1,9 @@
 import type {
+  AdminNotificationItem,
+  NotificationCategory,
+  NotificationScope,
+} from "@/features/notifications/types/notification.types";
+import type {
   SupportTicketMessage,
   SupportTicketPriority,
   SupportTicketStatus,
@@ -18,6 +23,10 @@ export const SOCKET_EVENT = {
   SUPPORT_TICKET_UPDATED: "support:ticket:updated",
   SUPPORT_TICKET_CREATED: "support:ticket:created",
   SUPPORT_COUNTS_CHANGED: "support:counts:changed",
+
+  NOTIFICATION_NEW: "notification:new",
+  NOTIFICATION_READ: "notification:read",
+  NOTIFICATION_READ_ALL: "notification:read_all",
 } as const;
 
 export interface WsEnvelope<T> {
@@ -49,4 +58,22 @@ export interface SupportTicketCreatedPayload {
 
 export interface SupportCountsChangedPayload {
   reason: "CREATED" | "REPLIED" | "UPDATED";
+}
+
+export interface NotificationNewWsPayload {
+  notification: AdminNotificationItem;
+}
+
+export interface NotificationReadWsPayload {
+  scope: NotificationScope;
+  notificationId: string;
+  readAt: string;
+  unreadCount: number;
+}
+
+export interface NotificationReadAllWsPayload {
+  scope: NotificationScope;
+  category: NotificationCategory | null;
+  readAt: string;
+  unreadCount: number;
 }

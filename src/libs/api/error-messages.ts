@@ -182,6 +182,12 @@ export const MESSAGES: Record<string, string> = {
   "SUP-004": "Không thể chuyển sang trạng thái này từ trạng thái hiện tại.",
   "SUP-005": "Phiếu hỗ trợ đã được nhân viên khác nhận xử lý.",
   "SUP-006": "Phiếu hỗ trợ vừa được cập nhật bởi người khác. Đã tải lại dữ liệu mới nhất.",
+
+  // Notifications
+  "NTF-000": "Dữ liệu thông báo chưa hợp lệ. Hãy kiểm tra lại.",
+  "NTF-001": "Thông báo này không còn tồn tại.",
+  "NTF-002": "Không thể gửi thông báo cho voucher đang tạm ngưng hoặc đã hết hạn.",
+  "NTF-003": "Thông báo cho voucher này vừa được gửi gần đây. Hãy chờ ít phút trước khi gửi lại.",
 };
 
 /** Why the backend refused a password (AUTH-010), as `errors.reason` says. */

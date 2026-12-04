@@ -3,6 +3,7 @@ import { Icon } from "@/components/common/Icon";
 import { Button, StatusTabs } from "@/components/ui";
 import { PERMISSIONS } from "@/constants/permissions";
 import { usePermission } from "@/hooks/usePermission";
+import { useUrlSelection } from "@/hooks/useUrlSelection";
 import { SupportFilterBar } from "../components/SupportFilterBar";
 import { SupportTicketDrawer } from "../components/SupportTicketDrawer";
 import { SupportTicketTable } from "../components/SupportTicketTable";
@@ -28,7 +29,7 @@ export function SupportTicketsPage() {
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(20);
-  const [selectedTicketId, setSelectedTicketId] = useState<string | null>(null);
+  const [selectedTicketId, setSelectedTicketId] = useUrlSelection("ticketId");
 
   const { data: counts } = useSupportCountsQuery();
   const { data, isLoading, isError, isFetching, refetch } =

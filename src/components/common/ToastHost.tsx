@@ -1,6 +1,17 @@
 import { useEffect } from "react";
-import { Toaster, toast } from "sonner";
+import { Toaster, toast, useSonner, type ExternalToast } from "sonner";
 import { api } from "@/libs/api";
+
+export const REALTIME_TOASTER_ID = "realtime-notifications";
+
+function dismissDefaultToasts() {
+  for (const active of toast.getToasts()) {
+    if ("toasterId" in active && active.toasterId === REALTIME_TOASTER_ID) {
+      continue;
+    }
+    toast.dismiss(active.id);
+  }
+}
 
 // Initialize Singleton Toast interceptor so any new toast immediately dismisses all previous toasts
 let isToastConfigured = false;
@@ -22,14 +33,17 @@ function configureSingletonToasts() {
   for (const method of methods) {
     const original = toast[method] as (...args: unknown[]) => unknown;
     (toast as unknown as Record<string, unknown>)[method] = (...args: unknown[]) => {
-      toast.dismiss();
+      const opts = args[1] as ExternalToast | undefined;
+      if (opts?.toasterId !== REALTIME_TOASTER_ID) {
+        dismissDefaultToasts();
+      }
       return original(...args);
     };
   }
 
   const origPromise = toast.promise;
   toast.promise = ((promise: any, data: any) => {
-    toast.dismiss();
+    dismissDefaultToasts();
     return origPromise(promise, data);
   }) as any;
 }
@@ -42,6 +56,18 @@ configureSingletonToasts();
  * Configured as a singleton toast host: at any time, at most 1 toast is displayed.
  */
 export function ToastHost() {
+  const { toasts } = useSonner();
+
+  useEffect(() => {
+    const defaultToasts = toasts.filter(
+      (item) => item.toasterId !== REALTIME_TOASTER_ID,
+    );
+    if (defaultToasts.length <= 1) return;
+    for (const oldToast of defaultToasts.slice(1)) {
+      toast.dismiss(oldToast.id);
+    }
+  }, [toasts]);
+
   useEffect(() => {
     return api.onError((error) => {
       if (
@@ -57,12 +83,22 @@ export function ToastHost() {
   }, []);
 
   return (
-    <Toaster
-      position="top-right"
-      closeButton
-      richColors
-      visibleToasts={1}
-      duration={5000}
-    />
+    <>
+      <Toaster
+        position="top-right"
+        closeButton
+        richColors
+        visibleToasts={1}
+        duration={5000}
+      />
+      <Toaster
+        id={REALTIME_TOASTER_ID}
+        position="bottom-right"
+        closeButton
+        richColors
+        visibleToasts={3}
+        duration={6000}
+      />
+    </>
   );
 }

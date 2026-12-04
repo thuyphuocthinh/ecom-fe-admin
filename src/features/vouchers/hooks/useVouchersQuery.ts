@@ -38,3 +38,17 @@ export function useVoucherCountsQuery() {
     queryFn: () => voucherService.getStatusCounts(),
   });
 }
+
+/**
+ * Hook to retrieve single voucher detail by ID (e.g. from notification ?voucherId= deep-link).
+ */
+export function useVoucherDetailQuery(
+  id: string | null,
+  options?: { enabled?: boolean },
+) {
+  return useQuery<Voucher>({
+    queryKey: queryKeys.vouchers.detail(id ?? ""),
+    queryFn: () => voucherService.getVoucherById(id!),
+    enabled: Boolean(id) && (options?.enabled ?? true),
+  });
+}

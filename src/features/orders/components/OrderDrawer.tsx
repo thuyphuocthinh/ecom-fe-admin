@@ -40,7 +40,8 @@ export function OrderDrawer({
 }: OrderDrawerProps) {
   const [isCancelModalOpen, setIsCancelModalOpen] = useState(false);
   const [isShipModalOpen, setIsShipModalOpen] = useState(false);
-  const { data: order, isLoading } = useOrderDetailQuery(orderId);
+  const { data: order, isLoading, isError, refetch } =
+    useOrderDetailQuery(orderId);
   const { hasPermission } = usePermission();
   const canUpdateStatus = hasPermission(PERMISSIONS.orders.updateStatus);
   const canCancelOrder = hasPermission(PERMISSIONS.orders.cancel);
@@ -104,12 +105,35 @@ export function OrderDrawer({
       badge={order && <OrderStatusBadge status={order.status} />}
       footer={footerContent}
     >
-      {isLoading || !order ? (
+      {isLoading && (
         <div className="flex flex-col items-center justify-center py-20 text-[var(--muted)] gap-2">
           <span className="w-5 h-5 border-2 border-[var(--accent)] border-t-transparent rounded-full animate-spin" />
           <span>Đang tải chi tiết đơn hàng...</span>
         </div>
-      ) : (
+      )}
+
+      {!isLoading && (isError || !order) && (
+        <div className="flex flex-col items-center justify-center py-16 text-center gap-3">
+          <p className="text-xs text-[var(--muted)]">
+            Không tìm thấy đơn hàng hoặc không thể tải chi tiết đơn hàng.
+          </p>
+          <div className="flex items-center gap-2">
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              onClick={() => void refetch()}
+            >
+              Thử lại
+            </Button>
+            <Button type="button" size="sm" variant="ghost" onClick={onClose}>
+              Đóng
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {!isLoading && !isError && order && (
         <>
           {/* Stepper / Timeline */}
           {order.status === "CANCELLED" ? (

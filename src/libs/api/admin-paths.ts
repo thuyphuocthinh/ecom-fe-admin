@@ -1,4 +1,8 @@
-import type { Voucher, VoucherKpiSummary } from "@/features/vouchers/types/voucher.types";
+import type {
+  NotifyVoucherResponse,
+  Voucher,
+  VoucherKpiSummary,
+} from "@/features/vouchers/types/voucher.types";
 import type { InventoryItem, InventoryStats } from "@/features/inventory/types/inventory.types";
 import type { Order, AdminOrderDetail } from "@/features/orders/types/order.types";
 import type { User, AdminUserDetail } from "@/features/users/types/user.types";
@@ -33,6 +37,13 @@ import type {
   UpdateSupportTicketPayload,
 } from "@/features/support/types/support.types";
 import type { AdminAiChatSessionSummary } from "@/features/ai-assistant/types/ai-chat.types";
+import type {
+  AdminNotificationItem,
+  MarkAllNotificationsReadResponse,
+  MarkNotificationReadResponse,
+  NotificationCategory,
+  NotificationUnreadCountResponse,
+} from "@/features/notifications/types/notification.types";
 import type { components, operations } from "./generated/schema";
 
 export type ProductDto = components["schemas"]["ProductResponseDto"];
@@ -90,6 +101,7 @@ export interface AdminPaths {
             startsAt: string;
             endsAt: string;
             active?: boolean;
+            notifyCustomers?: boolean;
           };
         };
       };
@@ -1297,6 +1309,20 @@ export interface AdminPaths {
     };
   };
 
+  "/api/v1/admin/vouchers/{id}/notify": {
+    parameters: { path: { id: string } };
+    post: {
+      parameters: { path: { id: string } };
+      responses: {
+        202: {
+          content: {
+            "application/json": NotifyVoucherResponse;
+          };
+        };
+      };
+    };
+  };
+
   "/api/v1/admin/support/tickets/{id}/reply": {
     parameters: { path: { id: string } };
     post: {
@@ -1310,6 +1336,70 @@ export interface AdminPaths {
         201: {
           content: {
             "application/json": AdminSupportTicketDetail;
+          };
+        };
+      };
+    };
+  };
+
+  // ── Notifications ──────────────────────────────────────────────────────
+  "/api/v1/admin/notifications": {
+    get: {
+      parameters: {
+        query?: {
+          cursor?: string;
+          limit?: number;
+          category?: NotificationCategory;
+          unreadOnly?: boolean;
+        };
+      };
+      responses: {
+        200: {
+          content: {
+            "application/json": AdminNotificationItem[];
+          };
+        };
+      };
+    };
+  };
+
+  "/api/v1/admin/notifications/unread-count": {
+    get: {
+      responses: {
+        200: {
+          content: {
+            "application/json": NotificationUnreadCountResponse;
+          };
+        };
+      };
+    };
+  };
+
+  "/api/v1/admin/notifications/{id}/read": {
+    parameters: { path: { id: string } };
+    patch: {
+      parameters: { path: { id: string } };
+      responses: {
+        200: {
+          content: {
+            "application/json": MarkNotificationReadResponse;
+          };
+        };
+      };
+    };
+  };
+
+  "/api/v1/admin/notifications/read-all": {
+    post: {
+      requestBody: {
+        content: {
+          "application/json": { category?: NotificationCategory };
+        };
+      };
+      responses: {
+        200: {
+          content: {
+            "application/json": MarkAllNotificationsReadResponse;
           };
         };
       };
