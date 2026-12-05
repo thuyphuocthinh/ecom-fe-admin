@@ -184,7 +184,9 @@ describe("OrderDrawer Component", () => {
     );
   });
 
-  it("hiển thị khối bưu kiện GHN với mã vận đơn và nút tra cứu, in tem A5 khi có shipment", () => {
+  it("hiển thị khối bưu kiện GHN với mã vận đơn và nút tra cứu, in tem A5 khi có shipment", async () => {
+    const user = userEvent.setup();
+    const openSpy = vi.spyOn(window, "open").mockImplementation(() => null);
     const orderWithShipment: AdminOrderDetail = {
       ...mockShippingOrder,
       shipment: {
@@ -217,6 +219,21 @@ describe("OrderDrawer Component", () => {
     expect(screen.getByText("Tra cứu")).toBeInTheDocument();
     expect(screen.getByText("In tem A5")).toBeInTheDocument();
     expect(screen.getByText("Phí vận chuyển (GHN)")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /tra cứu/i }));
+    expect(openSpy).toHaveBeenCalledWith(
+      "https://tracking.ghn.dev/?order_code=GHN987654VN",
+      "_blank",
+      "noopener,noreferrer",
+    );
+
+    await user.click(screen.getByRole("button", { name: /in tem a5/i }));
+    expect(openSpy).toHaveBeenCalledWith(
+      "https://dev-online-gateway.ghn.vn/a5/public-api/printA5?token=token-a5-test",
+      "_blank",
+      "noopener,noreferrer",
+    );
+    openSpy.mockRestore();
   });
 
   it("triggers onDeliverOrder callback when clicking Xác nhận đã giao button for SHIPPING orders", async () => {

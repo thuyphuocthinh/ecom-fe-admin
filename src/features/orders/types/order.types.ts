@@ -68,6 +68,7 @@ export interface OrderTimeline {
 export interface Shipment {
   carrier: string;
   trackingCode: string;
+  trackingUrl?: string | null;
   shippingFee: number;
   codAmount: number;
   weightInGrams: number;

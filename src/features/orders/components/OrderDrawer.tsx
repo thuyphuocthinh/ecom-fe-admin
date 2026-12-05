@@ -236,7 +236,12 @@ export function OrderDrawer({
                   type="button"
                   variant="secondary"
                   size="sm"
-                  onClick={() => window.open(`https://donhang.ghn.vn/?order_code=${order.shipment?.trackingCode}`, "_blank")}
+                  onClick={() => {
+                    const trackingUrl =
+                      order.shipment?.trackingUrl ||
+                      `https://tracking.ghn.dev/?order_code=${encodeURIComponent(order.shipment?.trackingCode ?? "")}`;
+                    window.open(trackingUrl, "_blank", "noopener,noreferrer");
+                  }}
                 >
                   <Icon name="arrow-right" size={13} />
                   <span>Tra cứu</span>
@@ -247,8 +252,10 @@ export function OrderDrawer({
                     variant="primary"
                     size="sm"
                     onClick={() => {
-                      const printUrl = order.shipment?.printA5Url || `https://dev-online-gateway.ghn.vn/a5/public-api/printA5?token=${order.shipment?.printToken}`;
-                      window.open(printUrl, "_blank");
+                      const printUrl =
+                        order.shipment?.printA5Url ||
+                        `https://dev-online-gateway.ghn.vn/a5/public-api/printA5?token=${encodeURIComponent(order.shipment?.printToken ?? "")}`;
+                      window.open(printUrl, "_blank", "noopener,noreferrer");
                     }}
                   >
                     <Icon name="download" size={13} />
