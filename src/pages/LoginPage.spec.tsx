@@ -126,4 +126,63 @@ describe("LoginPage Integration", () => {
     );
     expect(mockNavigate).not.toHaveBeenCalled();
   });
+
+  it("requires Turnstile verification before enabling submit and resets on failure", async () => {
+    let capturedCallback: ((token: string) => void) | undefined;
+    const renderMock = vi.fn((_container: HTMLElement, opts: { callback: (t: string) => void }) => {
+      capturedCallback = opts.callback;
+      return "admin-widget-1";
+    });
+    const resetMock = vi.fn();
+    const removeMock = vi.fn();
+
+    vi.stubEnv("VITE_TURNSTILE_SITE_KEY", "1x00000000000000000000AA");
+    window.turnstile = {
+      render: renderMock,
+      reset: resetMock,
+      remove: removeMock,
+    };
+
+    try {
+      const user = userEvent.setup();
+      mockLogin.mockRejectedValueOnce(new Error("Invalid credentials"));
+      renderLoginPage();
+
+      await waitFor(() => {
+        expect(renderMock).toHaveBeenCalledWith(
+          expect.any(HTMLElement),
+          expect.objectContaining({
+            sitekey: "1x00000000000000000000AA",
+            action: "admin_login",
+          })
+        );
+      });
+
+      const submitBtn = screen.getByRole("button", { name: /đăng nhập/i });
+      expect(submitBtn).toBeDisabled();
+
+      await user.type(screen.getByLabelText(/email quản trị/i), "admin@ecom.local");
+      await user.type(screen.getByLabelText(/^mật khẩu/i), "securePass123");
+
+      capturedCallback?.("cf-admin-token-123");
+
+      await waitFor(() => {
+        expect(submitBtn).toBeEnabled();
+      });
+
+      await user.click(submitBtn);
+
+      await waitFor(() => {
+        expect(mockLogin).toHaveBeenCalledWith({
+          email: "admin@ecom.local",
+          password: "securePass123",
+          turnstileToken: "cf-admin-token-123",
+        });
+        expect(resetMock).toHaveBeenCalledWith("admin-widget-1");
+      });
+    } finally {
+      vi.unstubAllEnvs();
+      delete window.turnstile;
+    }
+  });
 });

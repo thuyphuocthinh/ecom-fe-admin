@@ -27,6 +27,7 @@ interface UntypedOptions {
   query?: Record<string, unknown>;
   body?: unknown;
   idempotencyKey?: string;
+  turnstileToken?: string;
   signal?: AbortSignal;
   /** The page handles the failure itself: do not report it to the error listeners. */
   silent?: boolean;
@@ -135,6 +136,8 @@ export function createApiClient(config: ApiClientConfig = {}) {
     if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
     if (options.idempotencyKey)
       headers["Idempotency-Key"] = options.idempotencyKey;
+    if (options.turnstileToken)
+      headers["X-Turnstile-Token"] = options.turnstileToken;
     const isFormData =
       typeof FormData !== "undefined" && options.body instanceof FormData;
 

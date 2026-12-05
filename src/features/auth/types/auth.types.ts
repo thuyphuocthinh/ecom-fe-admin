@@ -17,6 +17,7 @@ export interface AdminUser {
 export interface LoginCredentials {
   email: string;
   password: string;
+  turnstileToken?: string;
 }
 
 export interface AuthTokens {

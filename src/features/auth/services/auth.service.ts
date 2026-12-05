@@ -3,15 +3,18 @@ import type { AdminUser, AuthTokens, LoginCredentials } from "../types/auth.type
 
 export const authService = {
   /**
-   * Submit login credentials directly to Backend API (/api/v1/auth/login)
+   * Submit login credentials to Admin Backoffice endpoint (/api/v1/admin/auth/login)
    * to get real access and refresh tokens.
    */
   async login(credentials: LoginCredentials): Promise<AuthTokens> {
-    const response = await api.post("/auth/login", {
+    const response = await api.post("/admin/auth/login", {
       body: {
         email: credentials.email,
         password: credentials.password,
       },
+      ...(credentials.turnstileToken
+        ? { turnstileToken: credentials.turnstileToken }
+        : {}),
     });
 
     return {

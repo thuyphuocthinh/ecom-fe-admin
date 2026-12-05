@@ -22,6 +22,9 @@ describe("userMessageFor (admin)", () => {
       "AUTH-021",
       "AUTH-022",
       "AUTH-023",
+      "AUTH-029",
+      "AUTH-030",
+      "AUTH-031",
       ...Array.from({ length: 8 }, (_, i) => `AI-${String(i + 1).padStart(3, "0")}`),
     ];
 

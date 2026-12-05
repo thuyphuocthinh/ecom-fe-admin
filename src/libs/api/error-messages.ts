@@ -49,6 +49,9 @@ export const MESSAGES: Record<string, string> = {
   "AUTH-018": "Đăng nhập bằng Google hiện chưa dùng được.",
   "AUTH-019": "Chưa có tài khoản Google nào được liên kết.",
   "AUTH-020": "Tài khoản này đã bị tạm khóa. Vui lòng liên hệ hỗ trợ.",
+  "AUTH-029": "Vui lòng hoàn tất xác minh bảo mật trước khi tiếp tục.",
+  "AUTH-030": "Xác minh bảo mật chưa hợp lệ hoặc đã hết hạn. Hãy thử lại.",
+  "AUTH-031": "Hệ thống xác minh bảo mật tạm thời bận. Hãy thử lại sau ít giây.",
 
   // Product images
   "STO-001": "Chưa tải ảnh lên được: dịch vụ lưu ảnh chưa được cấu hình.",

@@ -26,11 +26,37 @@ describe("authService", () => {
       });
 
       expect(result).toEqual(mockTokens);
-      expect(api.post).toHaveBeenCalledWith("/auth/login", {
+      expect(api.post).toHaveBeenCalledWith("/admin/auth/login", {
         body: {
           email: "admin@ecom.local",
           password: "Admin#Secure2026!",
         },
+      });
+    });
+
+    it("forwards turnstileToken when provided", async () => {
+      const mockTokens = {
+        accessToken: "admin-access-token",
+        refreshToken: "admin-refresh-token",
+      };
+      vi.spyOn(api, "post").mockResolvedValueOnce({
+        data: mockTokens,
+        replayed: false,
+      });
+
+      const result = await authService.login({
+        email: "admin@ecom.local",
+        password: "Admin#Secure2026!",
+        turnstileToken: "cf-admin-token",
+      });
+
+      expect(result).toEqual(mockTokens);
+      expect(api.post).toHaveBeenCalledWith("/admin/auth/login", {
+        body: {
+          email: "admin@ecom.local",
+          password: "Admin#Secure2026!",
+        },
+        turnstileToken: "cf-admin-token",
       });
     });
 

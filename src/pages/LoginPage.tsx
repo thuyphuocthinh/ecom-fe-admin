@@ -4,8 +4,10 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useNavigate, useSearchParams } from "react-router";
 import { Button, Input } from "@/components/ui";
 import { Icon } from "@/components/common/Icon";
+import { TurnstileWidget } from "@/components/common/TurnstileWidget";
 import { useAdminUI } from "@/context/AdminUIContext";
 import { useAuth } from "@/features/auth/context/AuthContext";
+import { useTurnstile } from "@/features/auth/hooks/useTurnstile";
 import {
   loginSchema,
   type LoginFormValues,
@@ -17,6 +19,7 @@ export function LoginPage() {
   const [searchParams] = useSearchParams();
   const { login } = useAuth();
   const { theme, setTheme } = useAdminUI();
+  const turnstile = useTurnstile();
 
   const [authError, setAuthError] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
@@ -39,9 +42,13 @@ export function LoginPage() {
   const onSubmit = async (values: LoginFormValues) => {
     setAuthError(null);
     try {
-      await login(values);
+      await login({
+        ...values,
+        ...(turnstile.isEnabled ? { turnstileToken: turnstile.token } : {}),
+      });
       navigate(redirectTarget, { replace: true });
     } catch (err) {
+      turnstile.reset();
       if (err instanceof ApiError) {
         setAuthError(err.userMessage || "Đăng nhập thất bại. Vui lòng kiểm tra lại thông tin.");
       } else if (err instanceof Error) {
@@ -148,10 +155,23 @@ export function LoginPage() {
               </div>
             </div>
 
+            {turnstile.isEnabled && (
+              <TurnstileWidget
+                siteKey={turnstile.siteKey}
+                action="admin_login"
+                resetKey={turnstile.resetKey}
+                theme={theme === "dark" ? "dark" : "light"}
+                onVerify={turnstile.onVerify}
+                onExpire={turnstile.onExpireOrError}
+                onError={turnstile.onExpireOrError}
+              />
+            )}
+
             <Button
               type="submit"
               variant="primary"
               loading={isSubmitting}
+              disabled={!turnstile.isReady}
               className="w-full h-9 text-sm font-medium mt-2 shadow-xs"
             >
               {isSubmitting ? "Đang xác thực..." : "Đăng nhập"}

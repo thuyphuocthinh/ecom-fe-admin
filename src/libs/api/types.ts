@@ -112,6 +112,8 @@ export type RequestOptions<P extends string, M extends HttpMethod> = Optional<
   Optional<"body", RequestBody<Operation<P, M>>> & {
     /** One key per attempt, for placing an order and paying. Keep it the same on every retry. */
     idempotencyKey?: string;
+    /** Optional Cloudflare Turnstile token attached as X-Turnstile-Token. */
+    turnstileToken?: string;
     signal?: AbortSignal;
     /** The page handles the failure itself: the error is not reported to `api.onError`. */
     silent?: boolean;
