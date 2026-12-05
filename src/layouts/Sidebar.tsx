@@ -30,6 +30,23 @@ interface NavGroup {
   items: NavItem[];
 }
 
+function isNavParentActive(item: NavItem, pathname: string): boolean {
+  if (item.to === "/") return pathname === "/";
+  return pathname === item.to || pathname.startsWith(`${item.to}/`);
+}
+
+function getMatchingParentIds(pathname: string): string[] {
+  const ids: string[] = [];
+  for (const group of NAV_GROUPS) {
+    for (const item of group.items) {
+      if (item.children && isNavParentActive(item, pathname)) {
+        ids.push(item.id);
+      }
+    }
+  }
+  return ids;
+}
+
 const NAV_GROUPS: NavGroup[] = [
   {
     items: [
@@ -193,40 +210,22 @@ export function Sidebar() {
   })).filter((group) => group.items.length > 0);
 
   // Track expanded parent items
-  const [expandedIds, setExpandedIds] = useState<Set<string>>(() => {
-    const initial = new Set<string>();
-    // Auto-expand current active section on load
-    visibleNavGroups.forEach((g) => {
-      g.items.forEach((item) => {
-        if (
-          item.children &&
-          (location.pathname === item.to ||
-            (item.to !== "/" && location.pathname.startsWith(item.to)))
-        ) {
-          initial.add(item.id);
-        }
-      });
-    });
-    return initial;
-  });
+  const [expandedIds, setExpandedIds] = useState<Set<string>>(
+    () => new Set(getMatchingParentIds(location.pathname))
+  );
 
-  // Keep active section expanded when location changes
+  // Only auto-expand when entering a different route path; avoids re-opening
+  // an active section right after the user collapses it.
   useEffect(() => {
-    visibleNavGroups.forEach((g) => {
-      g.items.forEach((item) => {
-        if (
-          item.children &&
-          (location.pathname === item.to ||
-            (item.to !== "/" && location.pathname.startsWith(item.to)))
-        ) {
-          setExpandedIds((prev) => {
-            if (prev.has(item.id)) return prev;
-            return new Set([...prev, item.id]);
-          });
-        }
-      });
+    const matchingIds = getMatchingParentIds(location.pathname);
+    if (matchingIds.length === 0) return;
+
+    setExpandedIds((prev) => {
+      const missing = matchingIds.filter((id) => !prev.has(id));
+      if (missing.length === 0) return prev;
+      return new Set([...prev, ...missing]);
     });
-  }, [location.pathname, visibleNavGroups]);
+  }, [location.pathname]);
 
   const toggleExpand = (id: string, e: React.MouseEvent) => {
     e.preventDefault();
@@ -293,9 +292,7 @@ export function Sidebar() {
 
               {/* Items in Group */}
               {group.items.map((item) => {
-                const isParentActive =
-                  location.pathname === item.to ||
-                  (item.to !== "/" && location.pathname.startsWith(item.to));
+                const isParentActive = isNavParentActive(item, location.pathname);
                 const isExpanded = expandedIds.has(item.id);
 
                 return (
@@ -370,7 +367,12 @@ export function Sidebar() {
                         <button
                           type="button"
                           onClick={(e) => toggleExpand(item.id, e)}
-                          aria-label={`Mở rộng ${item.name}`}
+                          aria-expanded={isExpanded}
+                          aria-label={
+                            isExpanded
+                              ? `Thu gọn ${item.name}`
+                              : `Mở rộng ${item.name}`
+                          }
                           className="w-6 h-8 flex items-center justify-center text-[var(--muted)] hover:text-[var(--fg)] hover:bg-[var(--subtle)] rounded cursor-pointer transition-colors"
                         >
                           <Icon

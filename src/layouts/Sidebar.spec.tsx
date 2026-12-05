@@ -7,7 +7,7 @@ import {
   type RenderResult,
 } from "@testing-library/react";
 import type { ReactElement } from "react";
-import { MemoryRouter } from "react-router";
+import { MemoryRouter, useNavigate } from "react-router";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AdminUIProvider } from "@/context/AdminUIContext";
 import * as UsePermissionModule from "@/hooks/usePermission";
@@ -218,5 +218,73 @@ describe("Sidebar Component", () => {
     expect(tooltip).toHaveTextContent("3007");
 
     vi.useRealTimers();
+  });
+
+  it("collapses and re-expands an active parent section even when a sub-item is selected", async () => {
+    render(
+      <AdminUIProvider>
+        <MemoryRouter initialEntries={["/vouchers?status=ACTIVE"]}>
+          <Sidebar />
+        </MemoryRouter>
+      </AdminUIProvider>
+    );
+
+    expect(screen.getByText("Tất cả voucher")).toBeInTheDocument();
+    expect(screen.getByText("Đang diễn ra")).toBeInTheDocument();
+
+    const collapseBtn = screen.getByRole("button", {
+      name: "Thu gọn Voucher & Giảm giá",
+    });
+    expect(collapseBtn).toHaveAttribute("aria-expanded", "true");
+
+    fireEvent.click(collapseBtn);
+
+    // Flush async badge query resolution to ensure background re-renders do not re-open it
+    await act(async () => {});
+
+    expect(screen.queryByText("Tất cả voucher")).not.toBeInTheDocument();
+    expect(screen.queryByText("Đang diễn ra")).not.toBeInTheDocument();
+
+    const expandBtn = screen.getByRole("button", {
+      name: "Mở rộng Voucher & Giảm giá",
+    });
+    expect(expandBtn).toHaveAttribute("aria-expanded", "false");
+
+    fireEvent.click(expandBtn);
+    expect(screen.getByText("Tất cả voucher")).toBeInTheDocument();
+  });
+
+  it("auto-expands the new section when navigating to another parent route", () => {
+    function NavTester() {
+      const navigate = useNavigate();
+      return (
+        <>
+          <Sidebar />
+          <button type="button" onClick={() => navigate("/orders?status=CONFIRMED")}>
+            Go orders
+          </button>
+        </>
+      );
+    }
+
+    render(
+      <AdminUIProvider>
+        <MemoryRouter initialEntries={["/vouchers"]}>
+          <NavTester />
+        </MemoryRouter>
+      </AdminUIProvider>
+    );
+
+    // Collapse active vouchers section first
+    fireEvent.click(
+      screen.getByRole("button", { name: "Thu gọn Voucher & Giảm giá" })
+    );
+    expect(screen.queryByText("Tất cả voucher")).not.toBeInTheDocument();
+    expect(screen.queryByText("Chờ giao")).not.toBeInTheDocument();
+
+    // Navigating to another parent section expands it automatically
+    fireEvent.click(screen.getByRole("button", { name: "Go orders" }));
+    expect(screen.getByText("Tất cả đơn")).toBeInTheDocument();
+    expect(screen.getByText("Chờ giao")).toBeInTheDocument();
   });
 });
